@@ -9,6 +9,10 @@ history (see [Left out of the baseline](#left-out-of-the-baseline)). New changes
 migration files after it:
 - `20261128100000_organizations.sql`: the company settings (`organizations`),
   `get_branding()` and the public `branding` bucket (phase 1 step 3).
+- `20261128200000_db_follows_settings.sql`: the database follows those settings (phase 1
+  step 4): tags from the company code (locked after the first asset), `employees.nid` renamed
+  `staff_id` and checked by the company's ID type, and `org_today()` in place of every Colombo
+  date.
 
 Notation used below:
 
@@ -18,9 +22,9 @@ Notation used below:
 - Display numbers (`CHG-0001` etc.) come from a column default that reads a sequence. This lets the
   importer insert the existing numbers from Excel and then move the sequence past them with
   `setval`.
-- `today (Colombo)`: the Sri Lanka date, `(now() at time zone 'Asia/Colombo')::date`. The database
-  itself runs in UTC, whose date is still yesterday until 05:30 in Sri Lanka, so `current_date` is
-  never a column default. (Phase 1 step 4 makes the timezone a company setting.)
+- `org_today()`: today's date in the company's timezone (`organizations.timezone`). The database
+  itself runs in UTC, whose date differs from the company's for part of each day, so
+  `current_date` is never a column default and no function uses it.
 
 ## Code lists
 
@@ -61,8 +65,14 @@ is_active   boolean not null default true
 ```
 id             uuid PK default gen_random_uuid()
 full_name      text not null
-nid            text not null unique -- normalised: no "NIC" prefix, no spaces, uppercase
-                                    -- check: ^[0-9]{12}$ or ^[0-9]{9}[VX]$
+staff_id       text not null unique -- the company's ID type (organizations.staff_id_type);
+                                    -- checked and tidied by trigger employees_staff_id_check:
+                                    --   sri_lanka_nic: no "NIC" prefix, no spaces, uppercase;
+                                    --     ^[0-9]{12}$ or ^[0-9]{9}[VX]$
+                                    --   employee_number: trimmed; ^[A-Za-z0-9-]{1,20}$
+                                    --   passport: trimmed, uppercase; ^[A-Z0-9]{6,9}$
+                                    --   free_text: trimmed; 1–40 characters
+                                    -- (was nid until phase 1 step 4)
 department_id  smallint FK departments
 designation    text
 contact_no     text
@@ -148,7 +158,7 @@ is_active      boolean not null default true
 ### assets
 ```
 id                    uuid PK default gen_random_uuid()
-asset_tag             text not null unique        -- check ^PBS-[A-Z]{3}-[0-9]{3,}$ (step 4: company code)
+asset_tag             text not null unique        -- check ^[A-Z]{2,5}-[A-Z]{3}-[0-9]{3,}$ (company code-prefix-number)
 category_id           smallint FK categories not null
 make                  text
 model                 text
@@ -203,7 +213,7 @@ PK (asset_id, accessory_type_id)
 ```
 id                bigint identity PK
 form_no           text not null unique default 'HO-' || lpad(nextval('handover_no_seq')::text, 4, '0')
-form_date         date not null default today (Colombo)
+form_date         date not null default org_today()
 purpose           text not null           -- handover_purpose
 employee_id       uuid FK employees not null  -- receiver (issue/transfer) or returner (return)
 from_employee_id  uuid FK employees           -- transfer only
@@ -218,7 +228,7 @@ created_at, created_by
 ```
 id                   bigint identity PK
 change_no            text not null unique default 'CHG-' || lpad(nextval('change_no_seq')::text, 4, '0')
-change_date          date not null default today (Colombo)
+change_date          date not null default org_today()
 asset_id             uuid FK assets not null
 change_type          text not null                -- change_type
 from_employee_id     uuid FK employees
@@ -238,7 +248,7 @@ created_at, created_by
 id                       bigint identity PK
 fault_no                 text not null unique default 'FLT-' || lpad(nextval('fault_no_seq')::text, 4, '0')
 asset_id                 uuid FK assets not null
-date_reported            date not null default today (Colombo)
+date_reported            date not null default org_today()
 source                   text not null default 'admin'  -- fault_source
 reported_by_employee_id  uuid FK employees
 reported_by_name         text                 -- as typed on the public QR form
@@ -263,7 +273,7 @@ id             bigint identity PK
 job_no         text not null unique default 'SRV-' || lpad(nextval('service_no_seq')::text, 4, '0')
 vendor_id      bigint FK vendors
 job_type       text not null              -- service_job_type
-service_date   date not null default today (Colombo)
+service_date   date not null default org_today()
 invoice_no     text
 invoice_total  numeric(12,2)              -- as printed on the invoice; UI warns if lines don't add up
 notes          text
@@ -285,7 +295,7 @@ notes          text
 ```
 id             bigint identity PK
 stock_item_id  bigint FK stock_items not null
-movement_date  date not null default today (Colombo)
+movement_date  date not null default org_today()
 movement_type  text not null              -- stock_movement_type
 qty_change     int  not null              -- check <> 0; received/returned > 0; issued/written_off < 0; adjusted either way
 employee_id    uuid FK employees
@@ -340,6 +350,9 @@ updated_at                timestamptz            -- set by the trigger on every 
 unique index organizations_one_row on ((true)): exactly one row in phase 1 (phase 2 drops it).
 trigger organizations_validate (security definer): a real timezone, no blank sentence, and a
   new logo_path must already be uploaded to `branding`; keeps created_at, sets updated_at.
+trigger organizations_locks (security definer): refuses a new company_code once any asset
+  exists (tags are printed on labels), and a new staff_id_type that an existing staff ID does
+  not fit as stored ("Correct those IDs first").
 audited (audit_log), like the other settings tables.
 ```
 The migration inserts one neutral row ("My company", code `ORG`, USD, UTC); `seed.sql` sets the
@@ -382,11 +395,11 @@ Every write function except the public ones:
 - runs as a single transaction
 - sets `app.via_rpc` before touching asset movement columns, and restores it before returning
 
-**Dates.** A function that falls back to `current_date` (a date left out means today) runs with
-`set timezone = 'Asia/Colombo'`, so that today is the Sri Lanka date. The trigger function
-`fault_log_fill` (closing without a date means today) does too. `create or replace` drops a
-setting it does not repeat, so a new version of such a function must keep the line;
-`supabase/tests/dates.sql` fails otherwise.
+**Dates.** A function that falls back to today (a date left out means today) uses
+`public.org_today()`, never `current_date` or its own `set timezone`. The trigger function
+`fault_log_fill` (closing without a date means today) does too. `supabase/tests/dates.sql` and
+`settings.sql` fail on any `current_date`, `set timezone`, `Asia/Colombo` or `PBS-` left in a
+function.
 
 **Execute grants.** New functions in `public` are not callable by `anon` by default: the baseline
 switches off both the Supabase default grant to `anon` and the Postgres built-in grant to
@@ -407,7 +420,10 @@ Optional trailing parameters added beyond the signatures below (all default to n
 
 | Function | What it does |
 |---|---|
-| `next_asset_tag(category_id)` | Locks the category row and returns `PBS-<prefix>-<NNN>` (at least 3 digits), then increments `next_tag_number`. |
+| `next_asset_tag(category_id)` | Locks the category row and returns `<company code>-<prefix>-<NNN>` (at least 3 digits, code from `organizations`), then increments `next_tag_number`. |
+| `org_today(at timestamptz default now())` | **Logged in** (and inside the definer functions). The date at `at` in the company's timezone. `org_timezone()` returns that timezone name. Both security definer; they read only `organizations.timezone`. |
+| `company_code_locked()` | **Admin and viewers.** True once any asset exists, so Settings → Company shows the code as locked. |
+| `normalise_staff_id(type, value)`, `staff_id_rule(type)` | Logged in. The tidied staff ID for an ID type (null if it doesn't fit), and the plain-words rule used in the error message. The message never contains the ID. |
 | `add_assets(category_id, qty, fields jsonb, serials text[])` | Bulk-creates Spare assets with tags and writes a `received_new` change row for each. Returns the tags. |
 | `issue_assets(employee_id, items jsonb, issue_date, reason, make_form bool)` | `items` is `[{asset_id, condition, accessory_type_ids[]}]`. Sets each asset to In Use with the person, department (from the employee) and `date_assigned`. Writes `issued` rows, sets `asset_accessories`, and takes 1 from stock for each ticked accessory that is linked to a stock item and newly handed over (one still with the asset from before is not counted twice). If any of those is at 0 the whole issue is refused with "<item> stock is 0. Untick <accessory>, or receive stock first." Each stock movement carries the `issued` row's `change_log_id`. Optionally creates the HO form. Returns the `form_no`. |
 | `return_assets(items jsonb, return_condition, data_backed_up, remarks, make_form bool)` | `items` is `[{asset_id, condition, accessories_returned[], accessories_missing[], next_status, fault_description?}]`, where `next_status` is spare, under_repair or faulty. All items must have the same holder (or none); a form needs a holder. Clears the person and the department. Returned accessories linked to a stock item go back to stock and come off the asset; other returned ones (charger, bag) stay with it; missing ones come off. Writes `returned` rows and puts 1 back in stock for each returned stock-linked accessory (a missing one puts nothing back). A `fault_description` opens a fault (reporter and holder: the person returning it), and the row's `reason` gets `FLT-0001: <description>`. |
@@ -420,7 +436,7 @@ Optional trailing parameters added beyond the signatures below (all default to n
 | `record_service_job(header jsonb, lines jsonb)` | `header` is `{vendor_id, job_type, service_date, invoice_no, invoice_total, notes}`; `lines` is `[{asset_id, work_done, cost, next_due_date?, notes?, fault_id?}]`. Creates the job and its lines and fills `next_due_date`. A line's `fault_id` links that fault (which must be on the same asset) to the line, closes it on the job date and sets its cost to 0 (rule 7). Retired and Disposed assets are refused. Returns `job_no`. |
 | `get_public_asset(tag)` | **Public (anon and logged in).** Returns only `asset_tag, category, make, model` for an active asset, or no row (retired, disposed and unknown tags look the same). The tag is trimmed and upper-cased. |
 | `submit_fault_report(tag, reporter_name, description, photo_path)` | **Public (anon only):** a viewer writes nothing, so logged-in users are refused. Tidies the text (control characters out; a description keeps its line breaks) and checks it: name 1–80, description 5–1000. Refuses an unknown or retired tag. Rate limits, checked under one lock so two phones cannot slip past together: `report_rate_limit` QR reports per asset per hour, and `report_rate_limit_total` across all assets. An optional `photo_path` must be `reports/<uuid>.jpg`, must exist in the bucket, and must not belong to another fault; it is then recorded in `photos` (kind `report`). Inserts a fault with `source = 'qr'`; `holder_employee_id` is filled from the asset. Returns `fault_no`. Every refusal is a short plain sentence with no data in it; a bad input is SQLSTATE `22023` (HTTP 400) and a rate-limit refusal is `PT429` (HTTP 429). |
-| `import_workbook(payload jsonb)` | **Admin.** Brings the Excel workbook in, in one transaction. Takes names, not ids: `categories`, `employees`, `assets` (with an `accessories` list of names), `change_log`, `faults` (FLT number, tag, reporter by NID or typed name, vendor name, status, cost) and `stock` (name, reorder level, quantity received and issued). Safe to re-run: everything is matched on its natural key (tag, NID, change number, fault number, name), so a second run updates rather than duplicates; a vendor set in the app survives a row that leaves it blank, and each consumable's opening balance (a `received` and an `issued` movement, reference "Opening balance from Excel") is written once only. Keeps the workbook's CHG and FLT numbers and dates, writes no change rows of its own, and afterwards moves each category's `next_tag_number` and the CHG and FLT sequences past the numbers used. Returns the counts: `categories`, `employees`, `assets`, `accessories`, `changes`, `faults` and `stock_items` (opening balances written by this run). The browser parses the file (`src/features/import-export/`); nothing is uploaded. |
+| `import_workbook(payload jsonb)` | **Admin.** Brings the Excel workbook in, in one transaction. Takes names, not ids: `categories`, `employees` (`full_name, staff_id, department`), `assets` (holder by `staff_id`) (with an `accessories` list of names), `change_log` (`to_staff_id`), `faults` (`reported_by_staff_id`, FLT number, tag, reporter by staff ID or typed name, vendor name, status, cost) and `stock` (name, reorder level, quantity received and issued). Safe to re-run: everything is matched on its natural key (tag, staff ID, change number, fault number, name), so a second run updates rather than duplicates; a vendor set in the app survives a row that leaves it blank, and each consumable's opening balance (a `received` and an `issued` movement, reference "Opening balance from Excel") is written once only. Keeps the workbook's CHG and FLT numbers and dates, writes no change rows of its own, and afterwards moves each category's `next_tag_number` and the CHG and FLT sequences past the numbers used. Returns the counts: `categories`, `employees`, `assets`, `accessories`, `changes`, `faults` and `stock_items` (opening balances written by this run). The browser parses the file (`src/features/import-export/`); nothing is uploaded. |
 | `ping()` | **Public (anon and logged in).** Returns 1. For a keep-alive job. |
 | `get_branding()` | **Public (anon and logged in).** Takes nothing; returns only `name, short_name, logo_path, main_colour` of the company, for the sign-in and QR report pages before anyone signs in. The app turns `logo_path` into a URL with `storage.from('branding').getPublicUrl()`. |
 
@@ -446,7 +462,7 @@ Internal helpers, callable only from the functions above (no grants): `_require_
 | Object | admin | viewer | anon (logged out) |
 |---|---|---|---|
 | select on all tables and views (except `audit_log`) | ✅ | ✅ | ❌ |
-| select on `audit_log` | ✅ | ❌ (it holds before/after copies of rows, NIDs included; policy `audit_log_admin_read`) | ❌ |
+| select on `audit_log` | ✅ | ❌ (it holds before/after copies of rows, staff IDs included; policy `audit_log_admin_read`) | ❌ |
 | insert / update on lookups, employees, assets (non-movement columns), faults, service, stock | ✅ (assets: update only; new assets come from `add_assets`) | ❌ | ❌ |
 | asset movement columns | only through the RPCs | ❌ | ❌ |
 | update on `organizations` (the settings columns only) | ✅ | ❌ | ❌ |
@@ -455,6 +471,7 @@ Internal helpers, callable only from the functions above (no grants): `_require_
 | change_log, audit_log, handover_forms, asset_accessories | insert through the RPCs (audit_log: through its trigger); change_log, audit_log and handover_forms are never updated or deleted | ❌ | ❌ |
 | execute write RPCs | ✅ | ❌ (raises `not allowed`) | ❌ |
 | execute `get_public_asset`, `ping`, `get_branding` | ✅ | ✅ | ✅ |
+| execute `org_today`, `org_timezone`, `company_code_locked`, `normalise_staff_id`, `staff_id_rule` | ✅ | ✅ | ❌ |
 | execute `submit_fault_report` | ❌ | ❌ | ✅ (rate-limited) |
 
 ## Storage
