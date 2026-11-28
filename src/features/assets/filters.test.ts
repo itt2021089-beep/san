@@ -28,7 +28,6 @@ function asset(over: Partial<AssetListRow>): AssetListRow {
     accessories_note: null,
     category_id: 1,
     department_id: 4,
-    location_id: 2,
     assigned_employee_id: 'e1',
     category: { name: 'Laptop', tag_prefix: 'LAP' },
     employee: { full_name: 'Test Person One', nid: '200012345678' },
@@ -81,7 +80,7 @@ describe('filterAssets', () => {
     expect(q('dell nothing')).toEqual([])
   })
 
-  it('filters by category, department (including Common) and location', () => {
+  it('filters by category and department (including Common)', () => {
     expect(tags(filterAssets(ROWS, { ...EMPTY_FILTERS, status: 'all', category: '4' }))).toEqual([
       'PBS-HST-001',
     ])
@@ -152,7 +151,6 @@ describe('groupAssets', () => {
       employee: null,
       department_id: null,
       department: null,
-      location_id: null,
     }),
   ]
 

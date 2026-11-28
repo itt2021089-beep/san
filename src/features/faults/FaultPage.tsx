@@ -500,7 +500,7 @@ function FaultPhotos({ fault: f, isAdmin }: { fault: FaultRow; isAdmin: boolean 
 /**
  * A QR report carries only the name typed on the phone. If it is someone in the register, one
  * click records who it was; the typed name stays on the fault. This is the reporter only: who
- * held the item and who was responsible are separate facts (CLAUDE.md, rule 8).
+ * held the item is a separate fact (CLAUDE.md, rule 8).
  */
 function MatchReporter({ fault: f }: { fault: FaultRow }) {
   const people = usePeople()

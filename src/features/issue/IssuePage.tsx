@@ -178,7 +178,6 @@ function IssueForm({
       {
         employeeId: person.id,
         items: issueItems(lines),
-        locationId: null,
         date,
         reason,
         makeForm,

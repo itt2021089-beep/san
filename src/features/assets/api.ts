@@ -13,7 +13,7 @@ export const assetKeys = {
 
 const LIST_SELECT = `
   id, asset_tag, make, model, serial_number, status, condition, date_assigned,
-  specification, notes, accessories_note, category_id, department_id, location_id,
+  specification, notes, accessories_note, category_id, department_id,
   assigned_employee_id, label_printed_at,
   category:categories!assets_category_id_fkey ( name, tag_prefix ),
   employee:employees!assets_assigned_employee_id_fkey ( full_name, nid ),
@@ -35,7 +35,6 @@ export type AssetListRow = {
   accessories_note: string | null
   category_id: number
   department_id: number | null
-  location_id: number | null
   assigned_employee_id: string | null
   label_printed_at?: string | null
   category: { name: string; tag_prefix: string } | null

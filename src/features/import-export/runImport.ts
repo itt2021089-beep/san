@@ -5,7 +5,6 @@ import type { ImportPayload } from './parseWorkbook'
 
 export type ImportCounts = {
   categories: number
-  locations: number
   employees: number
   assets: number
   accessories: number
@@ -17,7 +16,6 @@ export type ImportCounts = {
 
 const COUNT_KEYS: (keyof ImportCounts)[] = [
   'categories',
-  'locations',
   'employees',
   'assets',
   'accessories',

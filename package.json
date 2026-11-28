@@ -14,7 +14,7 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "test:rls": "vitest run --config vitest.rls.config.ts",
-    "gen:types": "supabase gen types typescript --linked > src/lib/database.types.ts",
+    "gen:types": "supabase gen types typescript --local > src/lib/database.types.ts",
     "preview": "vite preview",
     "smoke": "node scripts/smoke.mjs",
     "backup": "bash scripts/backup.sh"

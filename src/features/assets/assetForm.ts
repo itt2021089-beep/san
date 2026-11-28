@@ -73,7 +73,10 @@ export function effectiveQuantity(quantity: number, serials: string[]): number {
 }
 
 /** Custom field inputs -> typed jsonb values. Blank fields are left out, not stored as ''. */
-export function customValuesToJson(fields: CustomField[], values: Record<string, string>): Json {
+export function customValuesToJson(
+  fields: CustomField[],
+  values: Record<string, string>,
+): { [key: string]: Json } {
   const out: Record<string, Json> = {}
   for (const f of fields) {
     const raw = (values[f.key] ?? '').trim()

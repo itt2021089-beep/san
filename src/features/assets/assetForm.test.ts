@@ -36,7 +36,6 @@ const base = {
   warranty_until: '',
   notes: '',
   custom_values: {},
-  location_id: '',
   department_id: '',
   received_date: '2026-10-14',
   reason: '',
@@ -88,7 +87,7 @@ describe('toAddAssetsArgs', () => {
     expect(args.p_fields.make).toBe('Dell')
     expect(args.p_fields.specification).toBeNull()
     expect(args.p_fields.purchase_price).toBe(125000.5)
-    expect(args.p_fields).not.toHaveProperty('location_id') // location is no longer used
+    expect(args.p_fields).not.toHaveProperty('location_id') // there is no location
   })
 
   it('refuses a bad quantity, price or date', () => {

@@ -14,13 +14,11 @@ export const faultKeys = {
 /** No NIDs here: names only (CLAUDE.md, Security and privacy). */
 export const FAULT_SELECT = `
   id, fault_no, asset_id, date_reported, source, reported_by_name, description, status,
-  action_taken, cost, under_warranty, service_line_id, date_closed, cause, finding_notes,
-  remarks, vendor_id, reported_by_employee_id, holder_employee_id, responsible_employee_id,
-  created_at, updated_at,
+  action_taken, cost, under_warranty, service_line_id, date_closed, remarks, vendor_id,
+  reported_by_employee_id, holder_employee_id, created_at, updated_at,
   asset:assets!fault_log_asset_id_fkey ( asset_tag, status, make, model, category:categories!assets_category_id_fkey ( name ) ),
   reporter:employees!fault_log_reported_by_employee_id_fkey ( full_name ),
   holder:employees!fault_log_holder_employee_id_fkey ( full_name ),
-  responsible:employees!fault_log_responsible_employee_id_fkey ( full_name ),
   vendor:vendors!fault_log_vendor_id_fkey ( name ),
   service_line:service_lines!fault_log_service_line_id_fkey ( id, cost, job:service_jobs!service_lines_job_id_fkey ( job_no, service_date ) )
 `
@@ -39,13 +37,10 @@ export type FaultRow = {
   under_warranty: boolean
   service_line_id: number | null
   date_closed: string | null
-  cause: string | null
-  finding_notes: string | null
   remarks: string | null
   vendor_id: number | null
   reported_by_employee_id: string | null
   holder_employee_id: string | null
-  responsible_employee_id: string | null
   created_at: string
   updated_at: string | null
   asset: {
@@ -57,7 +52,6 @@ export type FaultRow = {
   } | null
   reporter: { full_name: string } | null
   holder: { full_name: string } | null
-  responsible: { full_name: string } | null
   vendor: { name: string } | null
   service_line: {
     id: number
