@@ -31,7 +31,6 @@ export function useIssue() {
     mutationFn: async (a: {
       employeeId: string
       items: Json
-      locationId: number | null
       date: string
       reason: string
       makeForm: boolean
@@ -39,7 +38,6 @@ export function useIssue() {
       const { data, error } = await supabase.rpc('issue_assets', {
         p_employee_id: a.employeeId,
         p_items: a.items,
-        p_location_id: (a.locationId ?? undefined) as number,
         p_issue_date: a.date,
         p_reason: a.reason || undefined,
         p_make_form: a.makeForm,
@@ -61,7 +59,6 @@ export function useReturn() {
       remarks: string
       makeForm: boolean
       date: string
-      locationId: number | null
     }) => {
       const { data, error } = await supabase.rpc('return_assets', {
         p_items: a.items,
@@ -70,7 +67,6 @@ export function useReturn() {
         p_remarks: a.remarks || undefined,
         p_make_form: a.makeForm,
         p_return_date: a.date,
-        p_location_id: (a.locationId ?? undefined) as number,
       })
       if (error) throw error
       return data as string | null

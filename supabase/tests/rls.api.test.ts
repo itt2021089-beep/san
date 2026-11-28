@@ -152,7 +152,6 @@ describe('admin', () => {
 // ---------------------------------------------------------------------------
 const PHASE1_READABLE = [
   'departments',
-  'locations',
   'categories',
   'vendors',
   'stock_items',
@@ -182,7 +181,9 @@ const WRITE_ACTIONS: [string, Record<string, unknown>][] = [
   ['issue_assets', { p_employee_id: NOWHERE, p_items: [] }],
   ['return_assets', { p_items: [] }],
   ['transfer_assets', { p_from_employee_id: NOWHERE, p_to_employee_id: NOWHERE, p_asset_ids: [] }],
-  ['move_asset', { p_asset_id: NOWHERE, p_location_id: null, p_department_id: null }],
+  ['change_asset_status', { p_asset_id: NOWHERE, p_status: 'spare', p_reason: 'rls test' }],
+  ['change_asset_department', { p_asset_id: NOWHERE, p_department_id: null }],
+  ['set_asset_accessories', { p_asset_id: NOWHERE, p_accessory_type_ids: [] }],
   ['retire_asset', { p_asset_id: NOWHERE, p_reason: 'rls test' }],
   ['dispose_asset', { p_asset_id: NOWHERE, p_reason: 'rls test' }],
 ]
@@ -219,14 +220,15 @@ describe('2. viewer: Phase 1', () => {
   beforeAll(async () => (s = await signedIn('VIEWER')))
   afterAll(async () => void (await s?.c.auth.signOut()))
 
-  it('reads the seeded lists', async () => {
+  it('reads the starting lists', async () => {
     const deps = await s.c.from('departments').select('name')
     expect(deps.error).toBeNull()
-    expect(deps.data?.map((d) => d.name)).toEqual(
-      expect.arrayContaining(['HR', 'Sales', 'Retention', 'Travel', 'IT']),
-    )
     const cats = await s.c.from('categories').select('tag_prefix')
     expect(cats.data?.length).toBeGreaterThanOrEqual(21)
+    const accessories = await s.c.from('accessory_types').select('name')
+    expect(accessories.data?.map((a) => a.name)).toEqual(
+      expect.arrayContaining(['Charger', 'Mouse', 'Mouse pad', 'Bag', 'Keyboard']),
+    )
   })
 
   it('reads the dashboard', async () => {
@@ -492,21 +494,9 @@ describe('2. viewer: the QR report is for logged-out phones only', () => {
 })
 
 // ---------------------------------------------------------------------------
-// Phase 4: reminder and repair-vs-replace views, spend report, swap and thresholds.
+// Phase 4: reminder, stock and open-fault views, and the settings.
 // ---------------------------------------------------------------------------
-const PHASE4_VIEWS = [
-  'v_asset_costs',
-  'v_due_soon',
-  'v_stock_levels',
-  'v_open_faults',
-  'v_spend_monthly',
-] as const
-
-const SWAP_ARGS = {
-  p_faulty_asset_id: NOWHERE,
-  p_spare_asset_id: NOWHERE,
-  p_fault_description: 'rls test',
-}
+const PHASE4_VIEWS = ['v_due_soon', 'v_stock_levels', 'v_open_faults'] as const
 
 describe('1. logged out: Phase 4', () => {
   const anon = client()
@@ -517,16 +507,11 @@ describe('1. logged out: Phase 4', () => {
     else expect(data).toHaveLength(0)
   })
 
-  it('cannot swap an asset', async () => {
-    const { error } = await anon.rpc('swap_asset', SWAP_ARGS)
-    expect(error?.code, error?.message).toBe(PERMISSION_DENIED)
-  })
-
-  it('cannot read or change the thresholds', async () => {
+  it('cannot read or change the settings', async () => {
     const read = await anon.from('settings').select('key').limit(1)
     if (read.error) expect(read.error.code).toBe(PERMISSION_DENIED)
     else expect(read.data).toHaveLength(0)
-    const write = await anon.from('settings').update({ value: 1 }).eq('key', 'repair_replace_pct')
+    const write = await anon.from('settings').update({ value: 1 }).eq('key', 'reminder_window_days')
     expect(write.error?.code, write.error?.message).toBe(PERMISSION_DENIED)
   })
 })
@@ -569,28 +554,22 @@ describe('2. viewer: Phase 4', () => {
         'stock_to_reorder',
         'due_soon',
         'overdue',
-        'flagged_assets',
       ]),
     )
   })
 
-  it('is told "not allowed" by swap_asset', async () => {
-    const { error } = await s.c.rpc('swap_asset', SWAP_ARGS)
-    expect(error?.message).toBe('not allowed')
-  })
-
-  it('cannot change a threshold', async () => {
+  it('cannot change a setting', async () => {
     // Under RLS the update matches no rows: no error, and the value must be unchanged.
     const before = await s.c
       .from('settings')
       .select('value')
-      .eq('key', 'repair_replace_pct')
+      .eq('key', 'reminder_window_days')
       .single()
-    await s.c.from('settings').update({ value: 999 }).eq('key', 'repair_replace_pct')
+    await s.c.from('settings').update({ value: 99 }).eq('key', 'reminder_window_days')
     const after = await s.c
       .from('settings')
       .select('value')
-      .eq('key', 'repair_replace_pct')
+      .eq('key', 'reminder_window_days')
       .single()
     expect(after.data?.value).toEqual(before.data?.value)
   })

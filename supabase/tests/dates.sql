@@ -1,4 +1,4 @@
--- Business dates the database fills in itself are the Sri Lanka date (migration colombo_dates).
+-- Business dates the database fills in itself are the Sri Lanka date (see the baseline migration).
 --
 --   psql "$DB_URL" -v ON_ERROR_STOP=1 -f supabase/tests/dates.sql
 --
@@ -63,7 +63,7 @@ begin
   perform pg_temp.check((select change_date from change_log where asset_id = l1 and change_type = 'received_new') = today,
     'add_assets: the Received (New) row is dated today in Colombo');
 
-  no := issue_assets(e1, jsonb_build_array(jsonb_build_object('asset_id', l1)), null, null, null, true);
+  no := issue_assets(e1, jsonb_build_array(jsonb_build_object('asset_id', l1)), null, null, true);
   perform pg_temp.check((select date_assigned from assets where id = l1) = today, 'issue: date assigned is today in Colombo');
   perform pg_temp.check((select change_date from change_log where asset_id = l1 and change_type = 'issued') = today,
     'issue: the Issued row is dated today in Colombo');

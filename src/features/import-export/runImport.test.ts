@@ -6,7 +6,6 @@ describe('toImportCounts', () => {
   it('accepts the counts the function returns', () => {
     const counts = {
       categories: 0,
-      locations: 6,
       employees: 6,
       assets: 11,
       accessories: 13,
@@ -24,7 +23,6 @@ describe('toImportCounts', () => {
     expect(() =>
       toImportCounts({
         categories: 0,
-        locations: 0,
         employees: 0,
         assets: '11',
         accessories: 0,

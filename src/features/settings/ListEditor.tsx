@@ -32,7 +32,7 @@ export type Column = {
 }
 
 type Row = Record<string, unknown> & { id: number; is_active: boolean }
-type Table = 'departments' | 'locations' | 'vendors' | 'accessory_types'
+type Table = 'departments' | 'vendors' | 'accessory_types'
 
 /**
  * Add / edit / deactivate rows of a short reference list. No delete: a row that is no longer

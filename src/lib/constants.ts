@@ -3,7 +3,6 @@ import type {
   CategoryGroup,
   ChangeType,
   Condition,
-  FaultCause,
   FaultStatus,
   ServiceJobType,
   StockMovementType,
@@ -72,15 +71,6 @@ export const FAULT_STATUS_LABELS: Record<FaultStatus, string> = {
   in_progress: 'In Progress',
   with_vendor: 'With Vendor',
   closed: 'Closed',
-}
-
-export const FAULT_CAUSE_LABELS: Record<FaultCause, string> = {
-  wear_and_tear: 'Wear and tear',
-  accident: 'Accident',
-  misuse: 'Misuse',
-  power_issue: 'Power issue',
-  manufacturing_defect: 'Manufacturing defect',
-  unknown: 'Unknown',
 }
 
 export const SERVICE_JOB_TYPE_LABELS: Record<ServiceJobType, string> = {

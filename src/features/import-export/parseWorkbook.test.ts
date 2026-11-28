@@ -183,8 +183,9 @@ describe('parseWorkbook', () => {
         ],
       }),
     )
-    expect(r.payload.locations).toEqual([])
-    expect(r.payload.assets.every((a) => a.location === null)).toBe(true)
+    expect(r.payload).not.toHaveProperty('locations')
+    expect(r.payload.assets.every((a) => !('location' in a))).toBe(true)
+    expect(r.warnings).toEqual([])
   })
 
   it('turns a TBC model into a note, and converts labels to codes', () => {
@@ -259,8 +260,6 @@ describe('parseWorkbook', () => {
       change_date: '2026-10-01',
       asset_tag: 'PBS-LAP-001',
       change_type: 'issued',
-      from_location: null,
-      to_location: null,
       to_nid: '200012345678',
       from_text: null,
       to_text: null,
@@ -352,8 +351,6 @@ describe('the Fault Log tab', () => {
       status: 'closed',
       date_closed: '2026-10-01',
       under_warranty: false,
-      cause: null,
-      responsible_nid: null,
       remarks: null,
     })
   })
@@ -380,8 +377,6 @@ describe('the Fault Log tab', () => {
             'Cost (LKR)': 'LKR 4,500',
             Vendor: 'Abans Service',
             'Under Warranty': 'Yes',
-            Cause: 'Wear and tear',
-            Responsible: 'test person one',
           }),
         ],
       }),
@@ -392,9 +387,16 @@ describe('the Fault Log tab', () => {
       cost: 4500,
       vendor: 'Abans Service',
       under_warranty: true,
-      cause: 'wear_and_tear',
-      responsible_nid: '200012345678',
     })
+  })
+
+  it('ignores the old Cause and Responsible columns', () => {
+    const r = parseWorkbook(
+      sheets({ 'Fault Log': [fault({ Cause: 'Wear and tear', Responsible: 'nobody we know' })] }),
+    )
+    expect(r.payload.faults[0]).not.toHaveProperty('cause')
+    expect(r.payload.faults[0]).not.toHaveProperty('responsible_nid')
+    expect(r.warnings.some((w) => /Responsible/.test(w.message))).toBe(false)
   })
 
   it('skips bad rows with a reason, and never puts an NID in a warning', () => {
@@ -405,7 +407,7 @@ describe('the Fault Log tab', () => {
           fault(),
           fault(),
           fault({ 'Fault ID': 'FLT-0002', 'Fault / Issue': '' }),
-          fault({ 'Fault ID': 'FLT-0003', Responsible: 'Someone Else', 'Cost (LKR)': 'n/a' }),
+          fault({ 'Fault ID': 'FLT-0003', 'Cost (LKR)': 'n/a' }),
           { 'Fault ID': '', 'Asset Tag': '', 'Fault / Issue': '' },
         ],
       }),
@@ -417,7 +419,6 @@ describe('the Fault Log tab', () => {
       'Fault Log row 4: FLT-0001 appears more than once; only the first is imported.',
       'FLT-0002: there is no Fault / Issue text, so it is skipped.',
       'FLT-0003: the cost "n/a" is not a number, so it is imported as 0.',
-      'FLT-0003: "Responsible" names someone not in the Asset Register, so it is left blank.',
     ])
     expect(r.warnings.some((w) => w.message.includes('200012345678'))).toBe(false)
   })

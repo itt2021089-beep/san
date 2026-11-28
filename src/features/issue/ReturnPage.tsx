@@ -187,7 +187,6 @@ function ReturnForm({
         remarks: [remarks.trim(), missing].filter(Boolean).join('. '),
         makeForm: makeForm && !!person,
         date,
-        locationId: null,
       },
       {
         onSuccess: (formNo) => {

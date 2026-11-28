@@ -11,10 +11,9 @@ import {
   ASSET_STATUS_LABELS,
   CHANGE_TYPE_LABELS,
   CONDITION_LABELS,
-  FAULT_CAUSE_LABELS,
   FAULT_STATUS_LABELS,
 } from '@/lib/constants'
-import type { AssetStatus, Condition, FaultCause, FaultStatus } from '@/lib/db'
+import type { AssetStatus, Condition, FaultStatus } from '@/lib/db'
 import { tidyName } from '@/lib/names'
 import { isValidNid, normalizeNid } from '@/lib/nid'
 
@@ -25,12 +24,10 @@ export type Warning = { level: 'warning' | 'info'; message: string }
 
 export type ImportPayload = {
   categories: { name: string; tag_prefix: string }[]
-  locations: { name: string }[]
   employees: {
     full_name: string
     nid: string
     department: string | null
-    location: string | null
   }[]
   assets: {
     asset_tag: string
@@ -42,7 +39,6 @@ export type ImportPayload = {
     condition: Condition
     nid: string | null
     department: string | null
-    location: string | null
     date_assigned: string | null
     specification: string | null
     accessories_note: string | null
@@ -54,8 +50,6 @@ export type ImportPayload = {
     change_date: string | null
     asset_tag: string
     change_type: string
-    from_location: string | null
-    to_location: string | null
     to_nid: string | null
     from_text: string | null
     to_text: string | null
@@ -75,8 +69,6 @@ export type ImportPayload = {
     status: FaultStatus
     date_closed: string | null
     under_warranty: boolean
-    cause: FaultCause | null
-    responsible_nid: string | null
     remarks: string | null
   }[]
   /** Consumables: each becomes a stock item with two opening movements. */
@@ -93,7 +85,6 @@ export type ParseResult = {
   warnings: Warning[]
   counts: {
     categories: number
-    locations: number
     employees: number
     assets: number
     changes: number
@@ -248,7 +239,6 @@ export function parseWorkbook(sheets: Sheets): ParseResult {
       full_name: tidyName(clean(r.row['Assigned To'])),
       nid: r.nid,
       department: orNull(r.row['Department']),
-      location: null,
     })
   }
 
@@ -340,7 +330,6 @@ export function parseWorkbook(sheets: Sheets): ParseResult {
       nid,
       // Someone's item serves their department (CLAUDE.md rule 3), whatever its own row says.
       department: (nid && employees.get(nid)?.department) || orNull(r.row['Department']),
-      location: null,
       date_assigned: toIsoDate(r.row['Date Assigned']),
       specification: orNull(r.row['Specification']),
       accessories_note: notes.accessoriesNote,
@@ -382,10 +371,6 @@ export function parseWorkbook(sheets: Sheets): ParseResult {
       change_date: toIsoDate(r['Date']),
       asset_tag: tag,
       change_type: type,
-      from_location: null,
-      // Where it ended up. The workbook's "To" was a person, so the row would otherwise read
-      // "IT store ->" with no destination.
-      to_location: null,
       // The log used placeholders like "Travel User 1"; the register says who really holds it.
       to_nid: type === 'issued' || type === 'reassigned' ? (holderOf.get(tag) ?? null) : null,
       from_text: isStore ? null : from || null,
@@ -451,12 +436,6 @@ export function parseWorkbook(sheets: Sheets): ParseResult {
     if (costText && cost === null) {
       warn(`${no}: the cost "${costText}" is not a number, so it is imported as 0.`)
     }
-    const responsible = clean(r['Responsible'])
-    const responsibleNid = personNid(responsible)
-    if (responsible && !responsibleNid) {
-      warn(`${no}: "Responsible" names someone not in the Asset Register, so it is left blank.`)
-    }
-
     faults.push({
       fault_no: no.toUpperCase(),
       asset_tag: tag,
@@ -470,8 +449,6 @@ export function parseWorkbook(sheets: Sheets): ParseResult {
       status,
       date_closed: status === 'closed' ? dateClosed : null,
       under_warranty: /^(yes|y|true)$/i.test(clean(r['Under Warranty'])),
-      cause: byLabel(FAULT_CAUSE_LABELS, clean(r['Cause'])),
-      responsible_nid: responsibleNid,
       remarks: orNull(r['Remarks']),
     })
   }
@@ -505,13 +482,10 @@ export function parseWorkbook(sheets: Sheets): ParseResult {
     })
   }
 
-  // Locations are no longer used (Sahan, 15/10/2026): a Location / Desk column is ignored.
-  const locations: { name: string }[] = []
-
+  // There are no locations: a Location / Desk column is ignored (department is enough).
   return {
     payload: {
       categories,
-      locations,
       employees: [...employees.values()],
       assets,
       change_log,
@@ -521,7 +495,6 @@ export function parseWorkbook(sheets: Sheets): ParseResult {
     warnings,
     counts: {
       categories: categories.length,
-      locations: locations.length,
       employees: employees.size,
       assets: assets.length,
       changes: change_log.length,

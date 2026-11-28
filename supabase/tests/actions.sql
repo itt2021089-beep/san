@@ -33,7 +33,7 @@ begin
   if p_ok is not true then raise exception 'FAIL: %', p_label; end if;
 end $$;
 
--- New functions are not executable by PUBLIC by default (migration revoke_anon_function_execute),
+-- New functions are not executable by PUBLIC by default (the baseline's default privileges),
 -- and that includes these temporary helpers.
 grant execute on function pg_temp.act_as(uuid), pg_temp.expect_error(text, text, text),
   pg_temp.check(boolean, text) to anon, authenticated;
@@ -53,28 +53,27 @@ declare
   hst  smallint := (select id from categories where tag_prefix = 'HST');
   charger smallint := (select id from accessory_types where name = 'Charger');
   mouse   smallint := (select id from accessory_types where name = 'Mouse');
-  mouse_stock bigint := (select stock_item_id from accessory_types where name = 'Mouse');
-  store   smallint := (select id from locations where name = 'IT store');
-  travel  smallint := (select id from departments where name = 'Travel');
-  sales   smallint := (select id from departments where name = 'Sales');
-  desk1 smallint; desk2 smallint;
+  mouse_stock bigint;
+  travel  smallint;
+  sales   smallint;
   e1 uuid; e2 uuid;
   tags text[]; l1 uuid; l2 uuid; h1 uuid;
   form text; r record; n int; moves int;
 begin
   perform pg_temp.act_as(admin_id);
 
-  -- Lookups the admin can add directly.
-  insert into locations (name, kind) values ('Travel section / Desk 1', 'desk') returning id into desk1;
-  insert into locations (name, kind) values ('Sales room / Desk 4', 'desk') returning id into desk2;
-  perform pg_temp.expect_error($q$insert into locations (name) values ('travel section / desk 1')$q$,
-    '%duplicate key%', 'locations are unique case-insensitively');
+  -- Lookups the admin can add directly. The suite makes its own, so it does not depend on
+  -- what supabase/seed.sql holds.
+  insert into departments (name) values ('Test Travel') returning id into travel;
+  insert into departments (name) values ('Test Sales') returning id into sales;
+  insert into stock_items (name) values ('Test mouse') returning id into mouse_stock;
+  update accessory_types set stock_item_id = mouse_stock where id = mouse;
 
   -- People. NIDs are stored normalised; the app normalises before saving.
-  insert into employees (full_name, nid, department_id, default_location_id)
-  values ('Test Person One', '200012345678', travel, desk1) returning id into e1;
-  insert into employees (full_name, nid, department_id, default_location_id)
-  values ('Test Person Two', '901234567V', sales, desk2) returning id into e2;
+  insert into employees (full_name, nid, department_id)
+  values ('Test Person One', '200012345678', travel) returning id into e1;
+  insert into employees (full_name, nid, department_id)
+  values ('Test Person Two', '901234567V', sales) returning id into e2;
   perform pg_temp.expect_error($q$insert into employees (full_name, nid) values ('Bad', 'NIC 2000 1234 5678')$q$,
     '%employees_nid_check%', 'NID must be normalised');
 
@@ -86,7 +85,6 @@ begin
   perform pg_temp.check((select count(*) from change_log where change_type = 'received_new') = 2,
     'one Received row per new asset');
   perform pg_temp.check((select status from assets where asset_tag = 'PBS-LAP-001') = 'spare', 'new assets are Spare');
-  perform pg_temp.check((select location_id from assets where asset_tag = 'PBS-LAP-001') = store, 'new assets sit in the IT store');
   perform pg_temp.check((select serial_number from assets where asset_tag = 'PBS-LAP-002') is null, 'unlisted serial is null');
   perform pg_temp.expect_error($q$select add_assets((select id from categories where tag_prefix='LAP'), 1, '{}', array['sn-aaa'])$q$,
     '%assets_serial_ci%', 'serial numbers are unique case-insensitively');
@@ -108,8 +106,8 @@ begin
     '%only through the Issue%', 'direct status change is refused');
   perform pg_temp.expect_error(format($q$update assets set assigned_employee_id = %L where id = %L$q$, e1, l1),
     '%only through the Issue%', 'direct holder change is refused');
-  perform pg_temp.expect_error(format($q$update assets set location_id = %s where id = %L$q$, desk1, l1),
-    '%only through the Issue%', 'direct location change is refused');
+  perform pg_temp.expect_error(format($q$update assets set department_id = %s where id = %L$q$, sales, l1),
+    '%only through the Issue%', 'direct department change is refused');
   perform pg_temp.expect_error(format($q$update assets set asset_tag = 'PBS-LAP-999' where id = %L$q$, l1),
     '%never changes%', 'the tag never changes');
   perform pg_temp.expect_error($q$insert into assets (asset_tag, category_id) values ('PBS-LAP-050', 1)$q$,
@@ -138,20 +136,18 @@ begin
   form := issue_assets(e1, jsonb_build_array(
             jsonb_build_object('asset_id', l1, 'condition', 'good', 'accessory_type_ids', jsonb_build_array(charger, mouse)),
             jsonb_build_object('asset_id', h1, 'condition', 'new')),
-          null, '2026-10-01', 'New joiner', true);
+          '2026-10-01', 'New joiner', true);
   -- Sequences never roll back, so check the shape, not the exact number.
   perform pg_temp.check(form ~ '^HO-[0-9]{4}$', 'issue makes the HO form');
   select * into r from assets where id = l1;
   perform pg_temp.check(r.status = 'in_use' and r.assigned_employee_id = e1, 'issued to the person');
   perform pg_temp.check(r.department_id = travel, 'department follows the employee');
-  perform pg_temp.check(r.location_id = desk1, 'location defaults to their desk');
   perform pg_temp.check(r.date_assigned = '2026-10-01', 'date_assigned is the issue date');
   perform pg_temp.check((select count(*) from asset_accessories where asset_id = l1) = 2, 'accessories ticked');
   select * into r from change_log where asset_id = l1 and change_type = 'issued';
   perform pg_temp.check(r.accessories = array['Charger', 'Mouse'], 'change row lists the accessories');
   perform pg_temp.check(r.handover_form_id = (select id from handover_forms where form_no = form),
     'HO number stored on the change row');
-  perform pg_temp.check(r.from_location_id = store and r.to_location_id = desk1, 'change row has from/to location');
   perform pg_temp.check((select count(*) from change_log c join handover_forms h on h.id = c.handover_form_id
                          where h.form_no = form) = 2, 'both items on the same form');
   perform pg_temp.check((select qty_on_hand from stock_items where id = mouse_stock) = 2,
@@ -168,11 +164,11 @@ begin
   perform pg_temp.expect_error(format($q$update employees set status = 'left', left_on = current_date where id = %L$q$, e1),
     '%Still holds: PBS-HST-001, PBS-LAP-001%', 'mark as left blocked while holding');
 
-  -- transfer_assets: department and desk follow the new person, accessories go along.
+  -- transfer_assets: the department follows the new person, accessories go along.
   form := transfer_assets(e1, e2, array[l1], true, '2026-10-05');
   select * into r from assets where id = l1;
-  perform pg_temp.check(r.assigned_employee_id = e2 and r.department_id = sales and r.location_id = desk2,
-    'transfer: person, department and desk follow');
+  perform pg_temp.check(r.assigned_employee_id = e2 and r.department_id = sales,
+    'transfer: person and department follow');
   perform pg_temp.check((select count(*) from asset_accessories where asset_id = l1) = 2, 'transfer keeps accessories');
   perform pg_temp.check((select qty_on_hand from stock_items where id = mouse_stock) = 2, 'transfer moves no stock');
   perform pg_temp.check((select from_employee_id from handover_forms where form_no = form) = e1, 'transfer form has from');
@@ -188,7 +184,7 @@ begin
           'good', 'yes', 'Role change', true, '2026-10-10');
   select * into r from assets where id = l1;
   perform pg_temp.check(r.status = 'spare' and r.assigned_employee_id is null, 'return: Spare, no holder');
-  perform pg_temp.check(r.location_id = store and r.department_id is null, 'return: IT store, no department');
+  perform pg_temp.check(r.department_id is null, 'return: no department');
   perform pg_temp.check(r.condition = 'fair', 'return records the condition');
   perform pg_temp.check(array(select accessory_type_id from asset_accessories where asset_id = l1) = array[charger],
     'return: Charger stays with the laptop, Mouse goes back to stock');
@@ -241,21 +237,17 @@ begin
   values (mouse_stock, 'written_off', -2, 'Test: broken mice');
   perform pg_temp.check((select qty_on_hand from stock_items where id = mouse_stock) = 0, 'write-off takes stock to 0');
   select count(*) into n from handover_forms;
-  perform pg_temp.expect_error(format($q$select issue_assets(%L, jsonb_build_array(jsonb_build_object('asset_id', %L, 'accessory_type_ids', jsonb_build_array(%s))), null, null, null, true)$q$, e2, l2, mouse),
-    'Optical mouse stock is 0. Untick Mouse, or receive stock first.', 'issue refuses a Mouse when there are none');
+  perform pg_temp.expect_error(format($q$select issue_assets(%L, jsonb_build_array(jsonb_build_object('asset_id', %L, 'accessory_type_ids', jsonb_build_array(%s))), null, null, true)$q$, e2, l2, mouse),
+    'Test mouse stock is 0. Untick Mouse, or receive stock first.', 'issue refuses a Mouse when there are none');
   perform pg_temp.check((select status from assets where id = l2) = 'spare'
     and (select count(*) from handover_forms) = n
     and (select count(*) from change_log where asset_id = l2 and change_type = 'issued') = 2,
     'a refused issue saves nothing');
   perform pg_temp.expect_error(format($q$insert into stock_movements (stock_item_id, movement_type, qty_change) values (%s, 'written_off', -1)$q$, mouse_stock),
-    'Optical mouse stock is 0, so 1 cannot be taken out', 'no movement takes stock below 0');
+    'Test mouse stock is 0, so 1 cannot be taken out', 'no movement takes stock below 0');
   perform pg_temp.check((select qty_on_hand from stock_items where id = mouse_stock) = 0
     and (select sum(qty_change) from stock_movements where stock_item_id = mouse_stock) = 0,
     'quantity always equals the sum of its movements');
-  perform move_asset(l2, desk1, null, 'Shared desk');
-  select * into r from change_log where asset_id = l2 and change_type = 'location_changed';
-  perform pg_temp.check(r.to_location_id = desk1 and r.to_text = 'Common', 'move: location and department recorded');
-  perform pg_temp.expect_error(format($q$select move_asset(%L, %s::smallint, null)$q$, l2, desk1), '%Nothing to change%', 'move to the same place refused');
 
   -- retire / dispose
   perform pg_temp.expect_error(format($q$select retire_asset(%L, '  ')$q$, l2), '%Give a reason%', 'retire needs a reason');
@@ -312,7 +304,6 @@ begin
   perform pg_temp.expect_error(format($q$select issue_assets(%L, '[]')$q$, e2), 'not allowed', 'viewer issue_assets');
   perform pg_temp.expect_error($q$select return_assets('[]')$q$, 'not allowed', 'viewer return_assets');
   perform pg_temp.expect_error(format($q$select transfer_assets(%L, %L, '{}')$q$, e1, e2), 'not allowed', 'viewer transfer_assets');
-  perform pg_temp.expect_error(format($q$select move_asset(%L, null, null)$q$, h1), 'not allowed', 'viewer move_asset');
   perform pg_temp.expect_error(format($q$select retire_asset(%L, 'x')$q$, h1), 'not allowed', 'viewer retire_asset');
   perform pg_temp.expect_error(format($q$select dispose_asset(%L, 'x')$q$, h1), 'not allowed', 'viewer dispose_asset');
   -- Under RLS a viewer's update matches no rows: no error, and nothing changes.
