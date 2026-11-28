@@ -1,0 +1,235 @@
+# SAN: build plan
+
+Phase 1 plan approved by Sahan on 28/11/2026.
+
+**SAN** is the general product built from Phoenix Inventory, for any company's IT and asset
+tracking. Agreed on 28/11/2026:
+- the boss is OK with a general version, and with Phoenix appearing as a portfolio case study;
+- **one codebase that holds many companies**, each walled off from the others;
+- a **public demo** where visitors get a sandbox company;
+- **real companies run their own copy**, so SAN never holds their staff data.
+
+The five phases:
+1. **Clean repo, Phoenix's details become settings** (this plan).
+2. **Many companies**, with tests proving none can see another.
+3. **Setup wizard**, industry templates and Excel column matching.
+4. **Features on or off**, and document and vocabulary wording.
+5. **Public demo** with sandbox companies, and a case-study page.
+
+The Phoenix app, its repo and its two Supabase projects don't change at any point.
+
+---
+
+## Phase 1 goal
+
+A new repo where nothing says Phoenix. Everything that was Phoenix's (name, logo, `PBS-` tags,
+LKR, Colombo time, NIC numbers, departments, handover wording) becomes a **setting of the one
+company** in the database. Phase 1 still has one company per database; phase 2 adds more.
+
+**Phase 1 is done when:**
+- [ ] The repo has no Phoenix history, and the leak scan finds no NIC-shaped number, key or
+      spreadsheet in it.
+- [ ] Changing settings alone, with no code change, turns the app into "Acme Ltd":
+  - `ACM-LAP-001` tags;
+  - USD amounts;
+  - Europe/London dates;
+  - employee numbers instead of NICs;
+  - Acme's own handover wording.
+- [ ] `npm run lint && npm test && npm run build` and every SQL suite pass, including new tests
+      for each setting.
+- [ ] It runs on the local Supabase (Docker) and in CI. No cloud project is needed yet.
+
+---
+
+## Decisions in this plan (please confirm or change)
+
+1. **New history, not a copy of Phoenix's.** The files are copied into a fresh repo with one
+   first commit. Phoenix's history holds the real workbook with NIDs and the old secret keys
+   (audit C1, H3), so it never goes public.
+2. **One clean starting migration instead of Phoenix's 19.** SAN has no live database to
+   upgrade, so it starts from a tidy schema. It leaves out what Phoenix keeps only for history:
+   - the `locations` table and the location / desk columns;
+   - `move_asset` and `swap_asset`;
+   - the `v_asset_costs` and `v_spend_monthly` views, and the repair-vs-replace settings;
+   - the fault "finding" columns (`cause`, `responsible_employee_id`, `finding_notes`).
+
+   The rules stay exactly as they are: never delete, every movement in the Change Log, one SQL
+   function per action, and the guard trigger.
+3. **Company settings live in an `organizations` table with one row**, not in the key/value
+   `settings` table. In phase 2 the other tables then only need an `organization_id` pointing
+   at it.
+4. **Staff ID instead of NID.** The column `nid` becomes `staff_id`. Each company picks an ID
+   type:
+   - Sri Lankan NIC (today's check, old and new formats);
+   - employee number;
+   - passport number;
+   - free text.
+
+   The label on screen follows the type ("NIC", "Employee no", ...). The database check becomes
+   a trigger that reads the company's type. The privacy rules apply whatever the type: never in
+   URLs, QR codes, logs or the public page.
+5. **Tags become `<COMPANY>-<CAT>-<NNN>`.** The company code is 2 to 5 capital letters (`PBS`,
+   `ACM`). It's set once and **locked after the first asset**, because tags are printed on labels.
+6. **Each company has its own timezone.**
+   - SQL: a helper `org_today()` replaces every `(now() at time zone 'Asia/Colombo')::date` and
+     every `set timezone = 'Asia/Colombo'`, and the five date column defaults use it.
+   - Frontend: `todayInColombo()` becomes `todayInOrg()`.
+7. **Money, dates and numbering:**
+   - **Currency:** a currency code (LKR, USD, ...), shown through `Intl.NumberFormat`, so
+     "LKR 12,500" and "$12,500.00" both come out right. "Price (LKR)" labels use the code.
+   - **Date format:** DD/MM/YYYY (default), MM/DD/YYYY or YYYY-MM-DD.
+   - **Display numbers:** `CHG-0001`, `FLT-0001` and the rest stay as they are.
+8. **Branding:**
+   - company name, short name, logo and main colour;
+   - the logo and name also show **before sign-in** (login page, QR report page). They come from
+     a public function `get_branding()` that returns only those four things, like
+     `get_public_asset`;
+   - the browser tab icon and installed-app name are fixed when the app is built: SAN's by
+     default, and a company running its own copy sets its own at build time.
+9. **Documents:** the handover form's title and company line, and its acknowledgement
+   sentences, are settings. The leaver sheet works the same way.
+10. **Example data is fictional:** a made-up company with fake people and fake IDs, for local
+    development, tests and screenshots. No Phoenix data, not even departments.
+11. **Licence:** I suggest **MIT**: anyone may use it, credit stays with you. Your call.
+12. **Repo:** **private** on GitHub until the leak scan passes (step 7), then **public**.
+
+---
+
+## Steps
+
+Each step is one commit, with lint, tests and build green, as in Phoenix.
+
+1. [x] **Start the repo** (28/11/2026).
+   - Phoenix `main` at `8888287` copied into `C:\Users\sahan\Desktop\san`, with a new history.
+   - **Left out:**
+     - `data/`;
+     - Phoenix's `AUDIT`, `GO_LIVE`, `RESTORE` and `BUILD_PLAN` docs;
+     - the scheduled backup and keep-alive workflows (they'd fail with no project; back in
+       step 6).
+   - **Checked before copying:** no real staff name or NIC number from the workbooks appears in
+     any copied file.
+   - **Changed in the copy:**
+     - Phoenix's logo and icons became a neutral "S" placeholder;
+     - `.gitignore` has no exceptions for real data;
+     - the README is a short SAN stub;
+     - `CLAUDE.md` and `AGENTS.md` start with a "this is SAN" note;
+     - the PR template has no Phoenix projects in it;
+     - the package is named `san`.
+   - **Still to do:** Sahan creates an empty private GitHub repo `san`, and we push to it.
+2. **Starting migration.**
+   - Apply Phoenix's 19 migrations to a throwaway local database and dump the schema.
+   - Clean it into `supabase/migrations/<timestamp>_baseline.sql` (decision 2).
+   - Update the 9 SQL test suites, regenerate the types, and rewrite `docs/SCHEMA.md`.
+3. **Company settings.**
+   - The `organizations` row, with RLS: viewers read, the admin changes it.
+   - `get_branding()`.
+   - Settings → **Company** page: name, code, logo, colour, currency, timezone, date format,
+     ID type and handover wording.
+4. **The database follows the settings.**
+   - Tag numbering, the staff-ID check, `org_today()` and the date defaults.
+   - SQL tests:
+     - `ACM-` tags;
+     - the company code can't change after the first asset;
+     - an employee number is accepted and a NIC check refuses bad input;
+     - "today" in Europe/London differs from Asia/Colombo around midnight.
+5. **The screens follow the settings.**
+   - A `useOrg()` hook; formatters take the company's currency, date format and timezone.
+   - Today that means:
+     - "Phoenix" in 18 files;
+     - "LKR" in about 20 files;
+     - "NID" in about 34 files;
+     - the export file names.
+   - `BrandMark` shows the company logo, with SAN's logo when none is set.
+   - Unit tests for the formatters.
+6. **Docs:**
+   - **README:** what SAN is, the Phoenix story, screenshots made with the fictional data.
+   - **SCHEMA**, and a general `CLAUDE.md` / `AGENTS.md`.
+   - A first draft of the "run your own copy" guide, with the backup and keep-alive workflows
+     back in, switched off until a company sets its secrets.
+   - **LICENSE.**
+7. **Leak scan, then go public.**
+   - `npm run scan:leaks`, also run in CI, fails on:
+     - NIC-shaped numbers outside the known fake ones;
+     - `sb_secret_`, `service_role` and key-shaped strings;
+     - any `.xlsx` file.
+   - Once it passes on the whole repo, you switch the repo to public.
+
+## Not in phase 1
+- More than one company in a database (phase 2).
+- Setup wizard, industry templates, Excel column matching (phase 3).
+- Features on or off, renaming status labels (phase 4).
+- A hosted demo (phase 5).
+
+## Things to know
+- **Supabase free plan:** as far as I know, an account owner gets 2 active free projects, and
+  Phoenix uses both. Phases 1 to 4 need none: they run on the local Supabase and in CI. For the
+  phase 5 demo you'll probably need a separate Supabase account. Decide then.
+- **Fixes don't flow automatically between the two repos.** If phase 1 turns up a bug that
+  Phoenix also has, it's fixed in Phoenix separately.
+- **The name:** "SAN" is also a common IT term (Storage Area Network), so IT people may misread
+  it and searches will mix the two. A short tagline next to it (for example "SAN: asset
+  tracking that fits your company") avoids that. The name stays your call.
+
+---
+
+# Specs carried over from Phoenix
+
+## Spec: handover form print page (`/print/handover/:formNo`)
+
+A4 portrait, matching the company's paper form, with everything pre-filled from the data:
+
+1. **Header:**
+   - The company name and "IT Equipment Handover Form" (both settings from step 3)
+   - Form No `HO-0001` and Date (DD/MM/YYYY)
+2. **Purpose:** ☐ Issue to employee ☐ Return to IT ☐ Transfer to another employee. The right box is
+   ticked.
+3. **Employee details** (two-column grid): Employee name, staff ID (NID today), Department,
+   Designation, Contact no. (Contact no. spans the row; there is no Location / desk.)
+4. **Equipment table:**
+   - columns: #, Asset Tag, Item (category), Make / Model, Serial No., Condition, Accessories
+     included
+   - at least 6 rows, more if needed
+5. **Employee acknowledgement.** Phoenix's wording, the default until step 3 makes it a
+   setting:
+   - I have received the items listed above in the condition stated, and I have checked that they
+     work.
+   - I will use them for company work only, keep them secure, and not lend them to anyone.
+   - I will not install unapproved software, remove asset labels, or open or modify the hardware.
+   - I will report any fault, damage, loss or theft to IT on the same day.
+   - I will return every item and accessory when I leave the company, change role, or when IT asks
+     for it.
+6. **On return: IT use only.**
+   - Condition on return: ☐ Good ☐ Damaged ☐ Items missing
+   - Data backed up / device reset: ☐ Yes ☐ Not needed
+   - Remarks / missing items
+   - Pre-tick and pre-fill these when the purpose is Return.
+7. **Signatures:** three columns (Employee | IT (issued / received by) | Head of Department), each
+   with Name, Signature and Date lines.
+8. **Footer:** "Original → IT file. Copy → employee." Drop the old "record the Form No in the Change
+   Log" line; that now happens automatically.
+
+## Spec: QR labels (`/print/labels`)
+
+- The QR encodes `${VITE_PUBLIC_APP_URL}/a/<asset_tag>`. Use the tag only; never the NID or a name.
+- Label text: the tag in large bold monospace, the company's short name and "IT", and "Scan to report a problem".
+- Layout: grid on an A4 sticker sheet. One label size (50 × 25 mm).
+
+## RLS checklist (run after every phase that touches SQL)
+
+1. **Logged out (publishable key only):** a select on every table and view returns no rows. Only
+   `get_public_asset`, `submit_fault_report` and `ping` can be called, and
+   `submit_fault_report` only by them (a logged-in viewer is refused).
+2. **Viewer:** can read everything. Every insert, update and delete fails, and every write RPC raises
+   `not allowed`.
+3. **Admin:** a direct update of `assets.status` or `assigned_employee_id` fails (guard trigger). The
+   same change through the RPC works and writes a Change Log row.
+4. **Logged in with no profile row:** sees nothing.
+   **Audit log:** a viewer reads no rows of `audit_log`; the admin reads them but cannot write,
+   change or delete any.
+5. **Logged out:** `submit_fault_report` called more than the rate limit allows for one asset within
+   an hour gets refused.
+
+`supabase/tests/import.sql` covers the import the same way. Both checks are automated:
+`supabase/tests/rls.sql` (run with psql as `postgres`) and `npm run test:rls`
+(`supabase/tests/rls.api.test.ts`, through the real API as the `TEST_*` accounts in
+`.env.test.local`). Extend both as each phase adds tables.

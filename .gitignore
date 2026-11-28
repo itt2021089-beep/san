@@ -1,0 +1,28 @@
+# dependencies and builds
+node_modules/
+dist/
+dev-dist/
+*.log
+
+# secrets: only .env.example is committed
+.env
+.env.local
+.env.test.local
+.env.*
+!.env.example
+
+# Real company data (staff names, staff IDs): never commit. Exports, backups and every .xlsx
+# stay out; the only spreadsheet in the repo is the generated test fixture.
+data/
+*.xlsx
+!tests/fixtures/*.xlsx
+
+# supabase cli
+supabase/.temp/
+supabase/.branches/
+
+# os / editor
+.DS_Store
+Thumbs.db
+.vscode/*
+!.vscode/extensions.json
