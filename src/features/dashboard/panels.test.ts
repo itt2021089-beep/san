@@ -49,17 +49,17 @@ describe('attentionItems', () => {
     const items = attentionItems({
       ...empty,
       due: [
-        due('PBS-LAP-001', 'warranty', 18),
-        due('PBS-LAP-002', 'warranty', 18),
-        due('PBS-LAP-003', 'warranty', 18),
-        due('PBS-ACU-001', 'service', -5, 'Air Conditioner'),
+        due('BGE-LAP-001', 'warranty', 18),
+        due('BGE-LAP-002', 'warranty', 18),
+        due('BGE-LAP-003', 'warranty', 18),
+        due('BGE-ACU-001', 'service', -5, 'Air Conditioner'),
       ],
     })
     expect(items.map((i) => i.text)).toEqual([
-      'PBS-ACU-001: Service overdue by 5 days (02/11/2026)',
+      'BGE-ACU-001: Service overdue by 5 days (02/11/2026)',
       '3 Laptop warranties end in 18 days (02/11/2026)',
     ])
-    expect(items[0]).toMatchObject({ tone: 'danger', to: '/assets/PBS-ACU-001' })
+    expect(items[0]).toMatchObject({ tone: 'danger', to: '/assets/BGE-ACU-001' })
     expect(items[1]).toMatchObject({ tone: 'warn', to: '#due-soon' })
   })
 

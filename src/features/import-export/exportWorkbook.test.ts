@@ -25,7 +25,7 @@ const change = (over: Partial<ChangeLogExportRow> = {}): ChangeLogExportRow => (
   from_employee: null,
   to_employee: { full_name: 'Test Person One' },
   handover_form: { form_no: 'HO-0001' },
-  asset: { asset_tag: 'PBS-LAP-001' },
+  asset: { asset_tag: 'BGE-LAP-001' },
   ...over,
 })
 
@@ -34,7 +34,7 @@ describe('the Change Log tab', () => {
     expect(changeLogRow(change())).toEqual([
       'CHG-0001',
       '01/10/2026',
-      'PBS-LAP-001',
+      'BGE-LAP-001',
       'Issued',
       '',
       'Test Person One',

@@ -9,8 +9,8 @@
 
 begin;
 
--- The company this suite was written for: PBS- tags, NIC numbers, Colombo time.
-update public.organizations set company_code = 'PBS', staff_id_type = 'sri_lanka_nic', timezone = 'Asia/Colombo';
+-- The company this suite was written for: BGE- tags, NIC numbers, Colombo time.
+update public.organizations set company_code = 'BGE', staff_id_type = 'sri_lanka_nic', timezone = 'Asia/Colombo';
 
 -- Test helpers, private to this session.
 create function pg_temp.act_as(p_user uuid) returns void language plpgsql as $$
@@ -85,12 +85,12 @@ begin
   -- add_assets: tags in order, Received rows, counter moves on.
   tags := add_assets(lap, 2, jsonb_build_object('make', 'Dell', 'model', 'Latitude 5400', 'condition', 'good'),
                      array['SN-AAA']);
-  perform pg_temp.check(tags = array['PBS-LAP-001', 'PBS-LAP-002'], 'add_assets returns tags in order');
+  perform pg_temp.check(tags = array['BGE-LAP-001', 'BGE-LAP-002'], 'add_assets returns tags in order');
   perform pg_temp.check((select next_tag_number from categories where id = lap) = 3, 'tag counter advanced');
   perform pg_temp.check((select count(*) from change_log where change_type = 'received_new') = 2,
     'one Received row per new asset');
-  perform pg_temp.check((select status from assets where asset_tag = 'PBS-LAP-001') = 'spare', 'new assets are Spare');
-  perform pg_temp.check((select serial_number from assets where asset_tag = 'PBS-LAP-002') is null, 'unlisted serial is null');
+  perform pg_temp.check((select status from assets where asset_tag = 'BGE-LAP-001') = 'spare', 'new assets are Spare');
+  perform pg_temp.check((select serial_number from assets where asset_tag = 'BGE-LAP-002') is null, 'unlisted serial is null');
   perform pg_temp.expect_error($q$select add_assets((select id from categories where tag_prefix='LAP'), 1, '{}', array['sn-aaa'])$q$,
     '%assets_serial_ci%', 'serial numbers are unique case-insensitively');
   perform pg_temp.check((select next_tag_number from categories where id = lap) = 3,
@@ -102,9 +102,9 @@ begin
   update categories set tag_prefix = 'CMX' where tag_prefix = 'CAM';
   perform pg_temp.check(exists (select 1 from categories where tag_prefix = 'CMX'), 'unused prefix can change');
   tags := add_assets(hst, 1, '{}');
-  select id into l1 from assets where asset_tag = 'PBS-LAP-001';
-  select id into l2 from assets where asset_tag = 'PBS-LAP-002';
-  select id into h1 from assets where asset_tag = 'PBS-HST-001';
+  select id into l1 from assets where asset_tag = 'BGE-LAP-001';
+  select id into l2 from assets where asset_tag = 'BGE-LAP-002';
+  select id into h1 from assets where asset_tag = 'BGE-HST-001';
 
   -- Guard trigger (RLS checklist item 3).
   perform pg_temp.expect_error(format($q$update assets set status = 'in_use' where id = %L$q$, l1),
@@ -113,9 +113,9 @@ begin
     '%only through the Issue%', 'direct holder change is refused');
   perform pg_temp.expect_error(format($q$update assets set department_id = %s where id = %L$q$, sales, l1),
     '%only through the Issue%', 'direct department change is refused');
-  perform pg_temp.expect_error(format($q$update assets set asset_tag = 'PBS-LAP-999' where id = %L$q$, l1),
+  perform pg_temp.expect_error(format($q$update assets set asset_tag = 'BGE-LAP-999' where id = %L$q$, l1),
     '%never changes%', 'the tag never changes');
-  perform pg_temp.expect_error($q$insert into assets (asset_tag, category_id) values ('PBS-LAP-050', 1)$q$,
+  perform pg_temp.expect_error($q$insert into assets (asset_tag, category_id) values ('BGE-LAP-050', 1)$q$,
     '%permission denied%', 'no direct inserts into assets');
   perform pg_temp.expect_error($q$delete from assets$q$, '%permission denied%', 'no deletes from assets');
   perform pg_temp.expect_error($q$delete from change_log$q$, '%permission denied%', 'change_log is append-only');
@@ -159,7 +159,7 @@ begin
     'issuing with a Mouse takes 1 from stock');
   select * into r from stock_movements where movement_type = 'issued';
   perform pg_temp.check(r.qty_change = -1 and r.employee_id = e1 and r.department_id = travel
-    and r.reference = 'Issued with PBS-LAP-001'
+    and r.reference = 'Issued with BGE-LAP-001'
     and r.change_log_id = (select id from change_log where asset_id = l1 and change_type = 'issued'),
     'the stock movement points at the Issued change row');
   perform pg_temp.expect_error(format($q$select issue_assets(%L, jsonb_build_array(jsonb_build_object('asset_id', %L)))$q$, e2, l1),
@@ -167,7 +167,7 @@ begin
 
   -- Mark as left is blocked while holding.
   perform pg_temp.expect_error(format($q$update employees set status = 'left', left_on = current_date where id = %L$q$, e1),
-    '%Still holds: PBS-HST-001, PBS-LAP-001%', 'mark as left blocked while holding');
+    '%Still holds: BGE-HST-001, BGE-LAP-001%', 'mark as left blocked while holding');
 
   -- transfer_assets: the department follows the new person, accessories go along.
   form := transfer_assets(e1, e2, array[l1], true, '2026-10-05');

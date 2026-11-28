@@ -141,7 +141,7 @@ begin
   perform pg_temp.act_as(viewer_id);
   perform pg_temp.check(company_code_locked() = false, 'viewer: code not locked with no assets');
   perform pg_temp.act_as(admin_id);
-  update organizations set company_code = 'PBS';
+  update organizations set company_code = 'BGE';
   update organizations set company_code = 'ACM';
   perform pg_temp.check((select company_code from organizations) = 'ACM', 'the code can change while there are no assets');
   tags := add_assets(lap, 2, '{}');

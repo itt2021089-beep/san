@@ -16,7 +16,7 @@ import {
 function asset(over: Partial<AssetListRow>): AssetListRow {
   return {
     id: over.asset_tag ?? 'id',
-    asset_tag: 'PBS-LAP-001',
+    asset_tag: 'BGE-LAP-001',
     make: 'Dell',
     model: 'Latitude 5400',
     serial_number: 'SN-AAA',
@@ -38,9 +38,9 @@ function asset(over: Partial<AssetListRow>): AssetListRow {
 }
 
 const ROWS = [
-  asset({ asset_tag: 'PBS-LAP-001' }),
+  asset({ asset_tag: 'BGE-LAP-001' }),
   asset({
-    asset_tag: 'PBS-LAP-002',
+    asset_tag: 'BGE-LAP-002',
     model: 'ThinkPad T470',
     make: 'Lenovo',
     serial_number: 'PF0Y',
@@ -51,7 +51,7 @@ const ROWS = [
     department: null,
   }),
   asset({
-    asset_tag: 'PBS-HST-001',
+    asset_tag: 'BGE-HST-001',
     category_id: 4,
     category: { name: 'Headset', tag_prefix: 'HST' },
     status: 'retired',
@@ -62,32 +62,32 @@ const tags = (rows: AssetListRow[]) => rows.map((r) => r.asset_tag)
 
 describe('filterAssets', () => {
   it('shows active assets by default and hides Retired / Disposed', () => {
-    expect(tags(filterAssets(ROWS, EMPTY_FILTERS))).toEqual(['PBS-LAP-001', 'PBS-LAP-002'])
+    expect(tags(filterAssets(ROWS, EMPTY_FILTERS))).toEqual(['BGE-LAP-001', 'BGE-LAP-002'])
     expect(tags(filterAssets(ROWS, { ...EMPTY_FILTERS, status: 'all' }))).toHaveLength(3)
     expect(tags(filterAssets(ROWS, { ...EMPTY_FILTERS, status: 'retired' }))).toEqual([
-      'PBS-HST-001',
+      'BGE-HST-001',
     ])
   })
 
   it('searches every word across tag, serial, make, model, person and NID', () => {
     const q = (text: string) =>
       tags(filterAssets(ROWS, { ...EMPTY_FILTERS, q: text, status: 'all' }))
-    expect(q('lenovo t470')).toEqual(['PBS-LAP-002'])
-    expect(q('person one')).toEqual(['PBS-LAP-001', 'PBS-HST-001'])
-    expect(q('200012345678')).toEqual(['PBS-LAP-001', 'PBS-HST-001'])
-    expect(q('pf0y')).toEqual(['PBS-LAP-002'])
-    expect(q('  PBS-lap-001  ')).toEqual(['PBS-LAP-001'])
+    expect(q('lenovo t470')).toEqual(['BGE-LAP-002'])
+    expect(q('person one')).toEqual(['BGE-LAP-001', 'BGE-HST-001'])
+    expect(q('200012345678')).toEqual(['BGE-LAP-001', 'BGE-HST-001'])
+    expect(q('pf0y')).toEqual(['BGE-LAP-002'])
+    expect(q('  BGE-lap-001  ')).toEqual(['BGE-LAP-001'])
     expect(q('dell nothing')).toEqual([])
   })
 
   it('filters by category and department (including Common)', () => {
     expect(tags(filterAssets(ROWS, { ...EMPTY_FILTERS, status: 'all', category: '4' }))).toEqual([
-      'PBS-HST-001',
+      'BGE-HST-001',
     ])
     expect(tags(filterAssets(ROWS, { ...EMPTY_FILTERS, department: 'common' }))).toEqual([
-      'PBS-LAP-002',
+      'BGE-LAP-002',
     ])
-    expect(tags(filterAssets(ROWS, { ...EMPTY_FILTERS, department: '4' }))).toEqual(['PBS-LAP-001'])
+    expect(tags(filterAssets(ROWS, { ...EMPTY_FILTERS, department: '4' }))).toEqual(['BGE-LAP-001'])
   })
 })
 
@@ -124,28 +124,28 @@ describe('the Asset Register export', () => {
     const ws = wb.getWorksheet('Asset Register')!
     expect(ws.getRow(1).values).toEqual([undefined, ...assetRegisterColumns()])
     expect(ws.getRow(1).font?.bold).toBe(true)
-    expect(ws.getCell('A2').value).toBe('PBS-LAP-001')
+    expect(ws.getCell('A2').value).toBe('BGE-LAP-001')
     expect(ws.rowCount).toBe(4)
   }, 20_000)
 })
 
 describe('groupAssets', () => {
   const rows = [
-    asset({ asset_tag: 'PBS-LAP-003' }),
+    asset({ asset_tag: 'BGE-LAP-003' }),
     asset({
-      asset_tag: 'PBS-HST-002',
+      asset_tag: 'BGE-HST-002',
       category_id: 4,
       category: { name: 'Headset', tag_prefix: 'HST' },
     }),
     asset({
-      asset_tag: 'PBS-LAP-004',
+      asset_tag: 'BGE-LAP-004',
       assigned_employee_id: 'e2',
       employee: { full_name: 'Another Person', staff_id: '199900000017' },
       department_id: 2,
       department: { name: 'Sales' },
     }),
     asset({
-      asset_tag: 'PBS-LAP-005',
+      asset_tag: 'BGE-LAP-005',
       status: 'spare',
       assigned_employee_id: null,
       employee: null,
@@ -170,9 +170,9 @@ describe('groupAssets', () => {
   it('groups by person with a link id, and puts what nobody holds last', () => {
     const g = groupAssets(rows, 'person')
     expect(g.map((x) => [x.label, x.personId, x.rows.map((r) => r.asset_tag)])).toEqual([
-      ['Another Person', 'e2', ['PBS-LAP-004']],
-      ['Test Person One', 'e1', ['PBS-HST-002', 'PBS-LAP-003']],
-      ['Not with anyone', undefined, ['PBS-LAP-005']],
+      ['Another Person', 'e2', ['BGE-LAP-004']],
+      ['Test Person One', 'e1', ['BGE-HST-002', 'BGE-LAP-003']],
+      ['Not with anyone', undefined, ['BGE-LAP-005']],
     ])
   })
 

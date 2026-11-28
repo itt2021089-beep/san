@@ -6,7 +6,7 @@ import { clearanceLines, paddedLines } from './clearance'
 
 const h = (over: Partial<Holding>): Holding => ({
   id: 'x',
-  asset_tag: 'PBS-LAP-001',
+  asset_tag: 'BGE-LAP-001',
   make: 'Dell',
   model: 'Latitude 5400',
   serial_number: 'SN-1',
@@ -24,7 +24,7 @@ describe('clearanceLines', () => {
   it('lists each asset in tag order with its accessories, condition as a label', () => {
     const lines = clearanceLines([
       h({
-        asset_tag: 'PBS-HST-001',
+        asset_tag: 'BGE-HST-001',
         category: { name: 'Headset' },
         accessories: [],
         serial_number: null,
@@ -35,7 +35,7 @@ describe('clearanceLines', () => {
     ])
     expect(lines).toEqual([
       {
-        asset_tag: 'PBS-HST-001',
+        asset_tag: 'BGE-HST-001',
         item: 'Headset',
         makeModel: 'Jabra',
         serial: '',
@@ -43,7 +43,7 @@ describe('clearanceLines', () => {
         accessories: '',
       },
       {
-        asset_tag: 'PBS-LAP-001',
+        asset_tag: 'BGE-LAP-001',
         item: 'Laptop',
         makeModel: 'Dell Latitude 5400',
         serial: 'SN-1',

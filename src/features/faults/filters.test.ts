@@ -31,7 +31,7 @@ const fault = (over: Partial<FaultRow> = {}): FaultRow => ({
   created_at: '2026-10-01T00:00:00Z',
   updated_at: null,
   asset: {
-    asset_tag: 'PBS-LAP-001',
+    asset_tag: 'BGE-LAP-001',
     status: 'faulty',
     make: 'Dell',
     model: 'Latitude',
@@ -53,7 +53,7 @@ describe('filterFaults', () => {
       fault_no: 'FLT-0003',
       status: 'with_vendor',
       asset: {
-        asset_tag: 'PBS-HST-001',
+        asset_tag: 'BGE-HST-001',
         status: 'under_repair',
         make: 'Jabra',
         model: null,
@@ -90,7 +90,7 @@ describe('faultRow', () => {
   it('uses the workbook labels and DD/MM/YYYY', () => {
     expect(faultRow(fault({ status: 'with_vendor', under_warranty: true }))).toEqual([
       'FLT-0001',
-      'PBS-LAP-001',
+      'BGE-LAP-001',
       '01/10/2026',
       'Test Person One',
       'nuts are on loose',
