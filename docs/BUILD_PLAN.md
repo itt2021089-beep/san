@@ -206,7 +206,7 @@ Each step is one commit, with lint, tests and build green, as in Phoenix.
      keys, `service_role` followed by a key, JWTs, private keys, Postgres URLs with a real
      password, any `.xlsx` except `tests/fixtures/sample-workbook.xlsx`, and `.env` files other
      than `.env.example`. Lockfile integrity hashes are skipped.
-   - Passed on the current files and on the whole history (26 commits). A one-off check against
+   - Passed on the current files and on the whole history. A one-off check against
      a private list of real Phoenix staff names and NIC numbers (kept outside the repo) found
      none, in files, history, commit messages or the test workbook's cells; the only match was
      your own name as the author.
