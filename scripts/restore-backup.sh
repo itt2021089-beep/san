@@ -3,7 +3,7 @@
 # migrations applied (`npx supabase db push`). It REPLACES every row in the public tables.
 #
 #   RESTORE_DB_URL=postgresql://... BACKUP_PASSPHRASE=... CONFIRM_HOST=<host in the URL> \
-#     scripts/restore-backup.sh phoenix-backup-2026-10-18.tar.gz.gpg
+#     scripts/restore-backup.sh san-backup-2026-10-18.tar.gz.gpg
 #
 # Safety: CONFIRM_HOST must equal the host in RESTORE_DB_URL, so a pasted URL cannot be aimed at
 # the wrong project by accident. Use DEV for a test restore; never PROD unless PROD is the thing
@@ -16,7 +16,7 @@
 # roles are left alone (see profiles below).
 set -euo pipefail
 
-backup="${1:?Give the backup file (phoenix-backup-....tar.gz.gpg)}"
+backup="${1:?Give the backup file (san-backup-....tar.gz.gpg)}"
 : "${RESTORE_DB_URL:?Set RESTORE_DB_URL (the project to restore INTO)}"
 : "${BACKUP_PASSPHRASE:?Set BACKUP_PASSPHRASE}"
 : "${CONFIRM_HOST:?Set CONFIRM_HOST to the host name in RESTORE_DB_URL, to confirm the target}"
