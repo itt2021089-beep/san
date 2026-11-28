@@ -73,7 +73,7 @@ export function PersonFormPage() {
     if (!p) return
     reset({
       full_name: p.full_name,
-      nid: p.nid,
+      nid: p.staff_id,
       department_id: p.department_id ? String(p.department_id) : '',
       designation: p.designation ?? '',
       contact_no: p.contact_no ?? '',
@@ -86,7 +86,7 @@ export function PersonFormPage() {
     mutationFn: async (v: Values) => {
       const row = {
         full_name: tidyName(v.full_name),
-        nid: normalizeNid(v.nid),
+        staff_id: normalizeNid(v.nid),
         department_id: v.department_id ? Number(v.department_id) : null,
         designation: orNull(v.designation),
         contact_no: orNull(v.contact_no),

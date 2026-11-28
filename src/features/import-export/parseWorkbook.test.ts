@@ -131,7 +131,7 @@ describe('parseWorkbook', () => {
     expect(r.counts.employees).toBe(1)
     expect(r.payload.employees[0]).toMatchObject({
       full_name: 'Test Person One',
-      nid: '200012345678',
+      staff_id: '200012345678',
     })
   })
 
@@ -260,7 +260,7 @@ describe('parseWorkbook', () => {
       change_date: '2026-10-01',
       asset_tag: 'PBS-LAP-001',
       change_type: 'issued',
-      to_nid: '200012345678',
+      to_staff_id: '200012345678',
       from_text: null,
       to_text: null,
       reason: 'recorded during inventory setup',
@@ -342,7 +342,7 @@ describe('the Fault Log tab', () => {
       fault_no: 'FLT-0001',
       asset_tag: 'PBS-LAP-001',
       date_reported: '2026-10-01',
-      reported_by_nid: '200012345678',
+      reported_by_staff_id: '200012345678',
       reported_by_name: null,
       description: 'nuts are on loose',
       action_taken: 'fix by supplier (lanka pc)',
@@ -357,7 +357,7 @@ describe('the Fault Log tab', () => {
 
   it('keeps an unknown reporter as typed, and says so', () => {
     const r = parseWorkbook(sheets({ 'Fault Log': [fault({ 'Reported By': 'front desk' })] }))
-    expect(r.payload.faults[0].reported_by_nid).toBeNull()
+    expect(r.payload.faults[0].reported_by_staff_id).toBeNull()
     expect(r.payload.faults[0].reported_by_name).toBe('Front Desk')
     expect(r.warnings.some((w) => w.level === 'info' && /kept as typed/.test(w.message))).toBe(true)
   })

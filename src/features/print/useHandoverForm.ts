@@ -4,7 +4,7 @@ import { supabase } from '@/lib/supabase'
 
 type Person = {
   full_name: string
-  nid: string
+  staff_id: string
   designation: string | null
   contact_no: string | null
   department: { name: string } | null
@@ -36,7 +36,7 @@ export type HandoverFormData = {
   itName: string | null
 }
 
-const PERSON = `full_name, nid, designation, contact_no,
+const PERSON = `full_name, staff_id, designation, contact_no,
   department:departments!employees_department_id_fkey ( name )`
 
 export function useHandoverForm(formNo: string | undefined) {

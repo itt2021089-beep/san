@@ -44,6 +44,18 @@ function useOrganization() {
   })
 }
 
+/** True once any asset exists: the company code is then locked (tags are printed on labels). */
+function useCompanyCodeLocked() {
+  return useQuery({
+    queryKey: [...organizationKeys.all, 'code-locked'],
+    queryFn: async () => {
+      const { data, error } = await supabase.rpc('company_code_locked')
+      if (error) throw error
+      return data
+    },
+  })
+}
+
 function useSaveOrganization() {
   const qc = useQueryClient()
   return useMutation({
@@ -119,6 +131,7 @@ function CompanyForm({
   setSaved: (saved: boolean) => void
 }) {
   const save = useSaveOrganization()
+  const codeLocked = useCompanyCodeLocked().data === true
   const timezones = useMemo(() => timezoneOptions(), [])
   const schema = useMemo(() => companySchema(timezones), [timezones])
   const currencies = currencyOptions(org.currency_code)
@@ -178,11 +191,17 @@ function CompanyForm({
             label="Company code"
             htmlFor="org-code"
             error={errors.company_code?.message}
-            hint="2 to 5 letters. Starts every asset tag, like ACM-LAP-001. Set it before adding assets: tags are printed on labels."
+            hint={
+              codeLocked
+                ? 'Locked: assets already have tags that start with it, and those tags are printed on labels.'
+                : '2 to 5 letters. Starts every asset tag, like ACM-LAP-001. Set it before adding assets: it locks once the first asset is added.'
+            }
           >
             <Input
               id="org-code"
-              className="max-w-28 font-mono uppercase"
+              readOnly={codeLocked}
+              aria-readonly={codeLocked}
+              className="max-w-28 font-mono uppercase read-only:bg-muted read-only:text-muted-foreground"
               maxLength={5}
               autoCapitalize="characters"
               {...register('company_code')}

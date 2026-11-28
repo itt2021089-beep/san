@@ -23,7 +23,7 @@ export function filterPeople(rows: PersonRow[], f: PeopleFilters): PersonRow[] {
     if (f.department && f.department !== 'none' && String(p.department_id) !== f.department)
       return false
     if (words.length) {
-      const hay = norm([p.full_name, p.nid, p.designation, p.contact_no].join(' '))
+      const hay = norm([p.full_name, p.staff_id, p.designation, p.contact_no].join(' '))
       if (!words.every((w) => hay.includes(w))) return false
     }
     return true
@@ -45,7 +45,7 @@ export const PEOPLE_COLUMNS = [
 export function peopleRow(p: PersonRow): (string | number)[] {
   return [
     p.full_name,
-    p.nid,
+    p.staff_id,
     p.department?.name ?? '',
     p.designation ?? '',
     p.contact_no ?? '',

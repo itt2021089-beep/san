@@ -139,7 +139,7 @@ export function PeopleListPage() {
                       )}
                     </TableCell>
                     <TableCell className="hidden font-mono text-xs sm:table-cell">
-                      {p.nid}
+                      {p.staff_id}
                     </TableCell>
                     <TableCell>{p.department?.name}</TableCell>
                     <TableCell className="hidden md:table-cell">{p.designation}</TableCell>

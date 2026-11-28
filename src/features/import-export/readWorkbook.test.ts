@@ -44,7 +44,7 @@ describe('reading a real .xlsx', () => {
       make: 'Dell',
       status: 'in_use',
       condition: 'good',
-      nid: '200012345678',
+      staff_id: '200012345678',
       date_assigned: '2026-10-01',
     })
     // The mouse row and the Notes column agree on one Mouse tick.
@@ -58,7 +58,7 @@ describe('reading a real .xlsx', () => {
       model: null,
       notes: 'model to confirm',
       status: 'spare',
-      nid: null,
+      staff_id: null,
     })
 
     // Mouse and Keyboard never become categories.
@@ -66,7 +66,7 @@ describe('reading a real .xlsx', () => {
 
     // The mouse's own Change Log row is dropped; the laptops' keep their numbers.
     expect(payload.change_log.map((c) => c.change_no)).toEqual(['CHG-0001', 'CHG-0003'])
-    expect(payload.change_log[0].to_nid).toBe('200012345678')
+    expect(payload.change_log[0].to_staff_id).toBe('200012345678')
 
     // FLT-0001 keeps its number; the supplier named in the action becomes a vendor.
     expect(payload.faults).toHaveLength(1)
@@ -74,7 +74,7 @@ describe('reading a real .xlsx', () => {
       fault_no: 'FLT-0001',
       asset_tag: 'PBS-LAP-001',
       date_reported: '2026-10-01',
-      reported_by_nid: '200012345678',
+      reported_by_staff_id: '200012345678',
       vendor: 'Fake Vendor',
       cost: 0,
       status: 'closed',

@@ -103,7 +103,7 @@ export function HandoverFormPrint() {
           <table className="w-full border-collapse">
             <tbody>
               {[
-                ['Employee name', e?.full_name, 'NID No.', e?.nid],
+                ['Employee name', e?.full_name, 'NID No.', e?.staff_id],
                 ['Department', e?.department?.name, 'Designation', e?.designation],
                 ['Contact no.', e?.contact_no, '', ''],
               ].map(([l1, v1, l2, v2]) => (

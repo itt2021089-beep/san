@@ -201,7 +201,7 @@ export function PersonPage() {
         <CardContent>
           <dl className="grid grid-cols-2 gap-x-4 gap-y-3 text-sm sm:grid-cols-3">
             <Detail label="NID No.">
-              <span className="font-mono">{p.nid}</span>
+              <span className="font-mono">{p.staff_id}</span>
             </Detail>
             <Detail label="Department">{p.department?.name ?? 'None'}</Detail>
             <Detail label="Contact no.">{p.contact_no}</Detail>

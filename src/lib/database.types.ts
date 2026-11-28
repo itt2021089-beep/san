@@ -474,8 +474,8 @@ export type Database = {
           id: string
           joined_on: string | null
           left_on: string | null
-          nid: string
           notes: string | null
+          staff_id: string
           status: string
           updated_at: string | null
         }
@@ -490,8 +490,8 @@ export type Database = {
           id?: string
           joined_on?: string | null
           left_on?: string | null
-          nid: string
           notes?: string | null
+          staff_id: string
           status?: string
           updated_at?: string | null
         }
@@ -505,8 +505,8 @@ export type Database = {
           id?: string
           joined_on?: string | null
           left_on?: string | null
-          nid?: string
           notes?: string | null
+          staff_id?: string
           status?: string
           updated_at?: string | null
         }
@@ -1383,6 +1383,10 @@ export type Database = {
         }
         Returns: undefined
       }
+      company_code_locked: {
+        Args: Record<PropertyKey, never>
+        Returns: boolean
+      }
       dispose_asset: {
         Args: { p_asset_id: string; p_date?: string; p_reason: string }
         Returns: undefined
@@ -1419,6 +1423,12 @@ export type Database = {
         Returns: string
       }
       next_asset_tag: { Args: { p_category_id: number }; Returns: string }
+      normalise_staff_id: {
+        Args: { p_type: string; p_value: string }
+        Returns: string
+      }
+      org_timezone: { Args: Record<PropertyKey, never>; Returns: string }
+      org_today: { Args: { p_at?: string }; Returns: string }
       ping: { Args: Record<PropertyKey, never>; Returns: number }
       record_service_job: {
         Args: { p_header: Json; p_lines: Json }
@@ -1453,6 +1463,7 @@ export type Database = {
         Args: { p_accessory_type_ids: number[]; p_asset_id: string }
         Returns: undefined
       }
+      staff_id_rule: { Args: { p_type: string }; Returns: string }
       submit_fault_report: {
         Args: {
           p_description: string
