@@ -117,10 +117,24 @@ Each step is one commit, with lint, tests and build green, as in Phoenix.
      - the package is named `san`.
    - **On GitHub:** private repo `itt2021089-beep/san`, created and pushed 28/11/2026. It goes
      public at the end of step 7.
-2. **Starting migration.**
-   - Apply Phoenix's 19 migrations to a throwaway local database and dump the schema.
-   - Clean it into `supabase/migrations/<timestamp>_baseline.sql` (decision 2).
-   - Update the 9 SQL test suites, regenerate the types, and rewrite `docs/SCHEMA.md`.
+2. [x] **Starting migration** (28/11/2026).
+   - Phoenix's 19 migrations applied to the local database, dumped, and cleaned by hand into
+     `supabase/migrations/20261128000000_baseline.sql`. A dump of the new schema matches the old
+     one except for what was left out: grants, policies, RLS and the storage policies are the
+     same.
+   - **Left out** (decision 2):
+     - the `locations` table and every location / desk column;
+     - `move_asset` and `swap_asset`; `issue_assets` and `return_assets` lose `p_location_id`;
+     - `v_asset_costs`, `v_spend_monthly`, the three repair-vs-replace settings, the categories'
+       `typical_replacement_cost` and the dashboard's `flagged_assets`;
+     - the fault columns `cause`, `responsible_employee_id` and `finding_notes`.
+   - Phoenix's departments, its "Optical mouse" stock item and its company name moved to
+     `supabase/seed.sql` as a fictional example company ("Bluegate Example Ltd"). The SQL suites
+     make their own fixtures, so they don't depend on the seed.
+   - The 9 SQL suites, `rls.api.test.ts`, the types (`npm run gen:types` now reads `--local`)
+     and the frontend follow the new schema. `docs/SCHEMA.md` rewritten.
+   - The local Supabase has its own project id (`san`) and ports (553xx), so it never shares
+     containers or data with Phoenix's local stack.
 3. **Company settings.**
    - The `organizations` row, with RLS: viewers read, the admin changes it.
    - `get_branding()`.
