@@ -184,12 +184,20 @@ Each step is one commit, with lint, tests and build green, as in Phoenix.
    - Excel import accepts the company's ID label and the old "NID No." / "Cost (LKR)" headers.
    - The old `settings.company_name` key is still in the database, unused; dropping it needs a
      migration, left for later.
-6. **Docs:**
-   - **README:** what SAN is, the Phoenix story, screenshots made with the fictional data.
-   - **SCHEMA**, and a general `CLAUDE.md` / `AGENTS.md`.
-   - A first draft of the "run your own copy" guide, with the backup and keep-alive workflows
-     back in, switched off until a company sets its secrets.
-   - **LICENSE.**
+6. [x] **Docs** (28/11/2026).
+   - **README:** what SAN is and who it's for, the Phoenix story (no staff names or data),
+     features, Settings → Company, how it's built and tested, the stack, running it locally,
+     the roadmap and the licence. Screenshots are a marked placeholder, to be taken from the
+     fictional Bluegate data.
+   - **`CLAUDE.md` / `AGENTS.md`** rewritten for SAN: every domain, security and convention rule
+     kept, the Phoenix-only parts (people, DEV/PROD, the PROD push rule, Cloudflare, open
+     decisions) dropped. **SCHEMA** needed no change (step 2 wrote it for SAN).
+   - **`docs/SELF_HOST.md`**, a first draft of the "run your own copy" guide, from Phoenix's
+     go-live checklist; **`docs/RESTORE.md`** back, made generic.
+   - The **backup and keep-alive workflows** are back; each scheduled run skips itself (and
+     passes) until its secrets are set. Backups are now named `san-backup-<date>`.
+   - **`docs/USER_GUIDE.md`** made general (no Phoenix, "staff ID", follows the settings).
+   - **LICENSE:** MIT, copyright 2026 Sahan Samidhu (decision 11).
 7. **Leak scan, then go public.**
    - `npm run scan:leaks`, also run in CI, fails on:
      - NIC-shaped numbers outside the known fake ones;
