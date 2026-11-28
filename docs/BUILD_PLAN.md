@@ -135,11 +135,22 @@ Each step is one commit, with lint, tests and build green, as in Phoenix.
      and the frontend follow the new schema. `docs/SCHEMA.md` rewritten.
    - The local Supabase has its own project id (`san`) and ports (553xx), so it never shares
      containers or data with Phoenix's local stack.
-3. **Company settings.**
-   - The `organizations` row, with RLS: viewers read, the admin changes it.
-   - `get_branding()`.
-   - Settings → **Company** page: name, code, logo, colour, currency, timezone, date format,
-     ID type and handover wording.
+3. [x] **Company settings** (28/11/2026).
+   - The `organizations` row (`20261128100000_organizations.sql`), with RLS: viewers read, the
+     admin changes it, nobody adds or removes it. One row only (a unique index phase 2 drops).
+     The migration's row is neutral ("My company", `ORG`, USD, UTC); `seed.sql` gives Bluegate
+     its values (`BGE`, LKR, Asia/Colombo, NIC).
+   - `get_branding()`: the fourth public function, returning only name, short name, logo path
+     and colour.
+   - The logo goes in a public bucket `branding` (PNG, JPEG or WebP, 512 KB, admin uploads
+     only), shrunk to 512 px in the browser.
+   - Settings → **Company** page (now the first Settings tab): name, code, logo, colour,
+     currency, timezone, date format, ID type and handover wording. Pick-lists for currency,
+     timezone (type to search), date format and ID type. Viewers see it read-only.
+   - Tests: `supabase/tests/organizations.sql` (new, in CI); `rls.sql`, `rls.api.test.ts` and
+     the smoke check allow `get_branding` and nothing more; unit tests for the form.
+   - Nothing reads the settings yet; steps 4 and 5 do. The old `settings.company_name` key is
+     still there, unused by the app; step 5 can drop it once the screens read `organizations`.
 4. **The database follows the settings.**
    - Tag numbering, the staff-ID check, `org_today()` and the date defaults.
    - SQL tests:
@@ -232,7 +243,7 @@ A4 portrait, matching the company's paper form, with everything pre-filled from 
 ## RLS checklist (run after every phase that touches SQL)
 
 1. **Logged out (publishable key only):** a select on every table and view returns no rows. Only
-   `get_public_asset`, `submit_fault_report` and `ping` can be called, and
+   `get_public_asset`, `submit_fault_report`, `ping` and `get_branding` can be called, and
    `submit_fault_report` only by them (a logged-in viewer is refused).
 2. **Viewer:** can read everything. Every insert, update and delete fails, and every write RPC raises
    `not allowed`.
