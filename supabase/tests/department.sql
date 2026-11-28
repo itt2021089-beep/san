@@ -1,5 +1,5 @@
 -- Department follows the person, and admin corrections of status, department and accessories
--- (migration department_follows_person).
+-- (CLAUDE.md, domain rule 3).
 --
 --   psql "$DB_URL" -v ON_ERROR_STOP=1 -f supabase/tests/department.sql
 --
@@ -46,13 +46,16 @@ declare
   admin_id  uuid := 'e0000000-0000-0000-0000-000000000001';
   viewer_id uuid := 'e0000000-0000-0000-0000-000000000002';
   lap smallint := (select id from categories where tag_prefix = 'LAP');
-  sales smallint := (select id from departments where name = 'Sales');
-  travel smallint := (select id from departments where name = 'Travel');
+  sales smallint;
+  travel smallint;
   charger smallint := (select id from accessory_types where name = 'Charger');
   bag smallint := (select id from accessory_types where name = 'Bag');
   e1 uuid; tags text[]; l1 uuid; l2 uuid; l3 uuid; n int; r record;
 begin
   perform pg_temp.act_as(admin_id);
+  -- The suite makes its own departments, so it does not depend on seed.sql.
+  insert into departments (name) values ('Test Sales') returning id into sales;
+  insert into departments (name) values ('Test Travel') returning id into travel;
   insert into employees (full_name, nid, department_id) values ('Test Dept Person', '199900000031', sales)
   returning id into e1;
   tags := add_assets(lap, 3, '{"make": "Dell"}');
@@ -68,7 +71,7 @@ begin
   perform pg_temp.check((select count(*) from assets where assigned_employee_id = e1 and department_id = travel) = 2,
     'changing the person''s department moves everything they hold');
   select count(*) into n from change_log where asset_id in (l1, l2) and change_type = 'department_changed'
-    and from_text = 'Sales' and to_text = 'Travel';
+    and from_text = 'Test Sales' and to_text = 'Test Travel';
   perform pg_temp.check(n = 2, 'one Department Changed row per item, Sales -> Travel');
   update employees set designation = 'Agent' where id = e1;
   perform pg_temp.check((select count(*) from change_log where asset_id in (l1, l2) and change_type = 'department_changed') = 2,
@@ -81,7 +84,7 @@ begin
     '%follows its holder%', 'a held item follows its holder, so it cannot be moved on its own');
   perform change_asset_department(l3, sales, 'Printer room');
   perform pg_temp.check((select department_id from assets where id = l3) = sales, 'a shared item changes department');
-  perform pg_temp.check((select to_text from change_log where asset_id = l3 order by id desc limit 1) = 'Sales',
+  perform pg_temp.check((select to_text from change_log where asset_id = l3 order by id desc limit 1) = 'Test Sales',
     'and the Change Log says so');
   perform pg_temp.expect_error(format('select change_asset_department(%L, %s::smallint)', l3, sales), '%Nothing to change%',
     'the same department again is refused');

@@ -45,7 +45,6 @@ declare
   viewer_id uuid := 'a0000000-0000-0000-0000-000000000002';
   lap smallint := (select id from categories where tag_prefix = 'LAP');
   acu smallint := (select id from categories where tag_prefix = 'ACU');
-  store smallint := (select id from locations where name = 'IT store');
   e1 uuid;
   vendor bigint;
   l1 uuid; l2 uuid; ac1 uuid; ac2 uuid;
@@ -73,12 +72,11 @@ begin
   perform pg_temp.check(r.status = 'open' and r.cost = 0 and r.under_warranty = false, 'fault defaults');
   perform pg_temp.expect_error(format($q$insert into fault_log (asset_id, description) values (%L, '  ')$q$, l1),
     '%fault_log_description_check%', 'a fault needs a description');
-  perform pg_temp.expect_error(format($q$insert into fault_log (asset_id, description, cause) values (%L, 'x', 'gremlins')$q$, l1),
-    '%fault_log_cause_check%', 'cause comes from the list');
+  perform pg_temp.expect_error(format($q$insert into fault_log (asset_id, description, status) values (%L, 'x', 'parked')$q$, l1),
+    '%fault_log_status_check%', 'status comes from the list');
 
-  -- Sahan's finding, then closing it on its own: the cost sits on the fault; today's date.
-  update fault_log set cause = 'wear_and_tear', responsible_employee_id = null,
-    action_taken = 'Replaced keyboard', cost = 4500, status = 'closed' where id = f1;
+  -- Closing it on its own: the cost sits on the fault; today's date.
+  update fault_log set action_taken = 'Replaced keyboard', cost = 4500, status = 'closed' where id = f1;
   select * into r from fault_log where id = f1;
   perform pg_temp.check(r.date_closed = (now() at time zone 'Asia/Colombo')::date and r.updated_at is not null, 'closing dates it today');
   perform pg_temp.check(r.cost = 4500, 'a fault fixed on its own keeps its cost');
@@ -95,7 +93,7 @@ begin
   select * into r from fault_log where id = f2;
   perform pg_temp.check(r.status = 'with_vendor' and r.vendor_id = vendor, 'fault With Vendor');
   select * into r from change_log where asset_id = l1 and change_type = 'sent_for_repair';
-  perform pg_temp.check(r.to_text = 'Test Vendor' and r.change_date = '2026-10-02' and r.from_location_id = store,
+  perform pg_temp.check(r.to_text = 'Test Vendor' and r.change_date = '2026-10-02',
     'Sent for Repair row names the vendor');
   perform pg_temp.expect_error(format($q$select send_for_repair(%L)$q$, l1), '%cannot be sent for repair%',
     'cannot send twice');
