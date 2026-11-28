@@ -17,7 +17,8 @@
     "gen:types": "supabase gen types typescript --local > src/lib/database.types.ts",
     "preview": "vite preview",
     "smoke": "node scripts/smoke.mjs",
-    "backup": "bash scripts/backup.sh"
+    "backup": "bash scripts/backup.sh",
+    "scan:leaks": "node scripts/scan-leaks.mjs"
   },
   "dependencies": {
     "@hookform/resolvers": "^5.9.1",
