@@ -6,7 +6,9 @@ changes the schema, update this file in the same commit.
 SAN starts from one migration, `supabase/migrations/20261128000000_baseline.sql`: the schema
 where Phoenix Inventory's 19 migrations ended, tidied, without what Phoenix keeps only for its
 history (see [Left out of the baseline](#left-out-of-the-baseline)). New changes are new
-migration files after it.
+migration files after it:
+- `20261128100000_organizations.sql`: the company settings (`organizations`),
+  `get_branding()` and the public `branding` bucket (phase 1 step 3).
 
 Notation used below:
 
@@ -313,6 +315,37 @@ index on (entity_type, entity_id)
 grants: viewer reads, admin inserts; no update, no delete (like the logs)
 ```
 
+### organizations (company settings, one row)
+```
+id                        smallint identity PK
+name                      text not null          -- 1–100 chars, trimmed
+short_name                text not null          -- 1–30 chars; QR labels, narrow screens
+company_code              text not null          -- check ^[A-Z]{2,5}$; first part of asset tags
+                                                 -- (step 4 uses it and locks it after the first asset)
+logo_path                 text                   -- logo/<uuid>.png|jpg|webp in bucket `branding`;
+                                                 -- null = SAN's own logo
+main_colour               text not null default '#2563eb'   -- check ^#[0-9a-f]{6}$
+currency_code             text not null default 'USD'       -- ISO 4217, check ^[A-Z]{3}$
+timezone                  text not null default 'UTC'       -- IANA name, must be in pg_timezone_names
+date_format               text not null default 'DD/MM/YYYY'
+                          -- 'DD/MM/YYYY' | 'MM/DD/YYYY' | 'YYYY-MM-DD'
+staff_id_type             text not null default 'free_text'
+                          -- 'sri_lanka_nic' | 'employee_number' | 'passport' | 'free_text'
+handover_title            text not null default 'IT Equipment Handover Form'   -- 1–100 chars
+handover_company_line     text                   -- 1–150 chars; null = the name in capitals
+handover_acknowledgement  text[] not null        -- 1–12 sentences, each 1–300 chars; default =
+                                                 -- the five sentences of the handover form spec
+created_at                timestamptz not null default now()
+updated_at                timestamptz            -- set by the trigger on every update
+unique index organizations_one_row on ((true)): exactly one row in phase 1 (phase 2 drops it).
+trigger organizations_validate (security definer): a real timezone, no blank sentence, and a
+  new logo_path must already be uploaded to `branding`; keeps created_at, sets updated_at.
+audited (audit_log), like the other settings tables.
+```
+The migration inserts one neutral row ("My company", code `ORG`, USD, UTC); `seed.sql` sets the
+example company's values. Settings → Company edits it. Nothing reads these settings yet: step 4
+makes the database follow them and step 5 the screens.
+
 ### settings
 ```
 key    text PK
@@ -359,8 +392,9 @@ setting it does not repeat, so a new version of such a function must keep the li
 switches off both the Supabase default grant to `anon` and the Postgres built-in grant to
 `PUBLIC`. So every function says who may call it:
 - `grant execute on function ... to authenticated;` for anything the app calls.
-- The three public functions (`get_public_asset`, `submit_fault_report`, `ping`) also need
-  `grant execute on function ... to anon;`. Nothing else ever gets that grant.
+- The four public functions (`get_public_asset`, `submit_fault_report`, `ping`,
+  `get_branding`) also need `grant execute on function ... to anon;`. Nothing else ever gets
+  that grant.
 
 The same goes for tables and sequences: the baseline switches off the Supabase default that
 grants new ones to `anon`, and each table still revokes `anon` explicitly.
@@ -388,6 +422,7 @@ Optional trailing parameters added beyond the signatures below (all default to n
 | `submit_fault_report(tag, reporter_name, description, photo_path)` | **Public (anon only):** a viewer writes nothing, so logged-in users are refused. Tidies the text (control characters out; a description keeps its line breaks) and checks it: name 1–80, description 5–1000. Refuses an unknown or retired tag. Rate limits, checked under one lock so two phones cannot slip past together: `report_rate_limit` QR reports per asset per hour, and `report_rate_limit_total` across all assets. An optional `photo_path` must be `reports/<uuid>.jpg`, must exist in the bucket, and must not belong to another fault; it is then recorded in `photos` (kind `report`). Inserts a fault with `source = 'qr'`; `holder_employee_id` is filled from the asset. Returns `fault_no`. Every refusal is a short plain sentence with no data in it; a bad input is SQLSTATE `22023` (HTTP 400) and a rate-limit refusal is `PT429` (HTTP 429). |
 | `import_workbook(payload jsonb)` | **Admin.** Brings the Excel workbook in, in one transaction. Takes names, not ids: `categories`, `employees`, `assets` (with an `accessories` list of names), `change_log`, `faults` (FLT number, tag, reporter by NID or typed name, vendor name, status, cost) and `stock` (name, reorder level, quantity received and issued). Safe to re-run: everything is matched on its natural key (tag, NID, change number, fault number, name), so a second run updates rather than duplicates; a vendor set in the app survives a row that leaves it blank, and each consumable's opening balance (a `received` and an `issued` movement, reference "Opening balance from Excel") is written once only. Keeps the workbook's CHG and FLT numbers and dates, writes no change rows of its own, and afterwards moves each category's `next_tag_number` and the CHG and FLT sequences past the numbers used. Returns the counts: `categories`, `employees`, `assets`, `accessories`, `changes`, `faults` and `stock_items` (opening balances written by this run). The browser parses the file (`src/features/import-export/`); nothing is uploaded. |
 | `ping()` | **Public (anon and logged in).** Returns 1. For a keep-alive job. |
+| `get_branding()` | **Public (anon and logged in).** Takes nothing; returns only `name, short_name, logo_path, main_colour` of the company, for the sign-in and QR report pages before anyone signs in. The app turns `logo_path` into a URL with `storage.from('branding').getPublicUrl()`. |
 
 Internal helpers, callable only from the functions above (no grants): `_require_admin`,
 `_allow_asset_moves` / `_restore_asset_moves`, `_accessory_names`, `_smallint_array`,
@@ -414,10 +449,12 @@ Internal helpers, callable only from the functions above (no grants): `_require_
 | select on `audit_log` | ✅ | ❌ (it holds before/after copies of rows, NIDs included; policy `audit_log_admin_read`) | ❌ |
 | insert / update on lookups, employees, assets (non-movement columns), faults, service, stock | ✅ (assets: update only; new assets come from `add_assets`) | ❌ | ❌ |
 | asset movement columns | only through the RPCs | ❌ | ❌ |
+| update on `organizations` (the settings columns only) | ✅ | ❌ | ❌ |
+| insert / delete on `organizations` | ❌ (the migration makes the row; it is never removed) | ❌ | ❌ |
 | delete | only unused lookup rows (vendor, accessory type) | ❌ | ❌ |
 | change_log, audit_log, handover_forms, asset_accessories | insert through the RPCs (audit_log: through its trigger); change_log, audit_log and handover_forms are never updated or deleted | ❌ | ❌ |
 | execute write RPCs | ✅ | ❌ (raises `not allowed`) | ❌ |
-| execute `get_public_asset`, `ping` | ✅ | ✅ | ✅ |
+| execute `get_public_asset`, `ping`, `get_branding` | ✅ | ✅ | ✅ |
 | execute `submit_fault_report` | ❌ | ❌ | ✅ (rate-limited) |
 
 ## Storage
@@ -438,6 +475,13 @@ so it is not an endpoint: anon may execute it only for the policy.
 | `handover/<form_no>/...` | read/write | read | ❌ |
 | `service/<job_no>/...` | read/write | read | ❌ |
 | `reports/<random-uuid>.jpg` | read | read | insert only (no read, no list) |
+
+Bucket `branding`: **public**, 512 KB per file, `image/png`, `image/jpeg` and `image/webp` only
+(no SVG: it can carry script). Public because the logo shows before sign-in; a logo is not
+private. Created by `20261128100000_organizations.sql`. Only the admin uploads, and only
+`logo/<uuid>.png|jpg|webp` (policy `branding_bucket_admin_insert`); the browser shrinks the
+picture to 512 px first. No select, update or delete policy: anyone can fetch a file by its
+public URL, nobody can list the bucket through the API, and an old logo simply stops being used.
 
 ## Starting data
 
@@ -467,7 +511,8 @@ so it is not an endpoint: anon may execute it only for the policy.
 ### In `supabase/seed.sql` (local development only)
 
 A fictional example company, loaded by `npx supabase db reset`: the company name "Bluegate
-Example Ltd", departments Admin, Finance, Operations, Sales and IT, and a stock item "Optical
+Example Ltd" (and its `organizations` row: short name Bluegate, code `BGE`, LKR, Asia/Colombo,
+DD/MM/YYYY, Sri Lankan NIC, company line "BLUEGATE EXAMPLE LTD", no logo), departments Admin, Finance, Operations, Sales and IT, and a stock item "Optical
 mouse" (reorder level 10) linked to the Mouse accessory. Nothing in it is real, and the SQL test
 suites do not depend on it: each makes its own departments and stock items.
 

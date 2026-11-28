@@ -50,7 +50,7 @@ jobs:
       - name: Run the SQL suites
         run: |
           set -euo pipefail
-          for f in rls actions import faults_service photos public_report phase4 dates department; do
+          for f in rls actions import faults_service photos public_report phase4 dates department organizations; do
             echo "== $f"
             docker exec -i supabase_db_san \
               psql -U postgres -d postgres -v ON_ERROR_STOP=1 -q < "supabase/tests/$f.sql"

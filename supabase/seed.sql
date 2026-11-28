@@ -9,6 +9,19 @@
 
 update public.settings set value = '"Bluegate Example Ltd"' where key = 'company_name';
 
+-- Company settings (Settings -> Company). Sri Lankan rupees, Colombo time and NIC numbers, so
+-- the example behaves like the app does today; the logo is left empty (SAN's own shows).
+update public.organizations set
+  name                  = 'Bluegate Example Ltd',
+  short_name            = 'Bluegate',
+  company_code          = 'BGE',
+  main_colour           = '#1d4ed8',
+  currency_code         = 'LKR',
+  timezone              = 'Asia/Colombo',
+  date_format           = 'DD/MM/YYYY',
+  staff_id_type         = 'sri_lanka_nic',
+  handover_company_line = 'BLUEGATE EXAMPLE LTD';
+
 insert into public.departments (name) values
   ('Admin'), ('Finance'), ('Operations'), ('Sales'), ('IT');
 

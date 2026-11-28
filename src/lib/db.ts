@@ -36,6 +36,9 @@ export type VendorKind = 'supplier' | 'service' | 'both'
 export type FaultStatus = 'open' | 'in_progress' | 'with_vendor' | 'closed'
 export type ServiceJobType = 'cleaning' | 'repair' | 'service' | 'inspection' | 'installation'
 export type StockMovementType = 'received' | 'issued' | 'returned' | 'adjusted' | 'written_off'
+/** How a company identifies its staff (organizations.staff_id_type). */
+export type StaffIdType = 'sri_lanka_nic' | 'employee_number' | 'passport' | 'free_text'
+export type DateFormat = 'DD/MM/YYYY' | 'MM/DD/YYYY' | 'YYYY-MM-DD'
 
 export type Profile = Omit<Tables<'profiles'>, 'role'> & { role: UserRole }
 export type Category = Tables<'categories'>
@@ -43,6 +46,7 @@ export type Department = Tables<'departments'>
 export type Vendor = Tables<'vendors'>
 export type AccessoryType = Tables<'accessory_types'>
 export type StockItem = Tables<'stock_items'>
+export type Organization = Tables<'organizations'>
 
 /** One field a category asks for on its assets (categories.custom_fields). */
 export type CustomField = {

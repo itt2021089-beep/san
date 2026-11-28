@@ -161,10 +161,10 @@ begin
       reset role;
     end loop;
 
-    -- 1. The three public functions exist and anon can call them (Phase 3)...
+    -- 1. The four public functions exist and anon can call them...
     for fn in
       select p.oid, p.proname from pg_proc p join pg_namespace n on n.oid = p.pronamespace
-      where n.nspname = 'public' and p.proname in ('get_public_asset', 'submit_fault_report', 'ping')
+      where n.nspname = 'public' and p.proname in ('get_public_asset', 'submit_fault_report', 'ping', 'get_branding')
     loop
       if not has_function_privilege('anon', fn.oid, 'execute') then
         failures := array_append(failures, format('anon cannot execute the public %s()', fn.proname));
@@ -176,11 +176,11 @@ begin
       failures := array_append(failures, 'authenticated can execute submit_fault_report()');
     end if;
 
-    -- 1. anon may execute only the three public functions.
+    -- 1. anon may execute only the four public functions.
     for fn in
       select p.oid, p.proname from pg_proc p join pg_namespace n on n.oid = p.pronamespace
       where n.nspname = 'public'
-        and p.proname not in ('get_public_asset', 'submit_fault_report', 'ping')
+        and p.proname not in ('get_public_asset', 'submit_fault_report', 'ping', 'get_branding')
     loop
       if has_function_privilege('anon', fn.oid, 'execute') then
         failures := array_append(failures, format('anon can execute %s()', fn.proname));

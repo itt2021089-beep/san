@@ -163,8 +163,9 @@ npm run backup                             # encrypted dump, needs SUPABASE_DB_U
 - **Views** are created `with (security_invoker = true)` so RLS still applies through them.
 - **Write RPCs** are `security definer` with `set search_path = public`, and they check `is_admin()`
   first.
-  - The only exceptions are `get_public_asset`, `submit_fault_report` and `ping`.
-  - Those three validate every input, and `submit_fault_report` is rate-limited.
+  - The only exceptions are `get_public_asset`, `submit_fault_report`, `ping` and
+    `get_branding` (company name, short name, logo and colour only; it takes no input).
+  - Those four validate every input, and `submit_fault_report` is rate-limited.
 - **Keys:**
   - The frontend only ever gets `VITE_SUPABASE_URL` and the publishable key (called the anon key in
     older projects).

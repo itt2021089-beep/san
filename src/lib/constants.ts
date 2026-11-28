@@ -4,7 +4,9 @@ import type {
   ChangeType,
   Condition,
   FaultStatus,
+  DateFormat,
   ServiceJobType,
+  StaffIdType,
   StockMovementType,
   UserRole,
   VendorKind,
@@ -64,6 +66,19 @@ export const VENDOR_KIND_LABELS: Record<VendorKind, string> = {
   supplier: 'Supplier',
   service: 'Service',
   both: 'Supplier and service',
+}
+
+export const STAFF_ID_TYPE_LABELS: Record<StaffIdType, string> = {
+  sri_lanka_nic: 'Sri Lankan NIC',
+  employee_number: 'Employee number',
+  passport: 'Passport number',
+  free_text: 'Any ID (free text)',
+}
+
+export const DATE_FORMAT_LABELS: Record<DateFormat, string> = {
+  'DD/MM/YYYY': 'DD/MM/YYYY (31/12/2026)',
+  'MM/DD/YYYY': 'MM/DD/YYYY (12/31/2026)',
+  'YYYY-MM-DD': 'YYYY-MM-DD (2026-12-31)',
 }
 
 export const FAULT_STATUS_LABELS: Record<FaultStatus, string> = {

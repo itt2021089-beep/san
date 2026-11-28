@@ -157,6 +157,7 @@ const PHASE1_READABLE = [
   'stock_items',
   'accessory_types',
   'settings',
+  'organizations',
   'employees',
   'assets',
   'asset_accessories',
@@ -417,6 +418,20 @@ describe('1. logged out: the QR report functions', () => {
     const { data, error } = await anon.rpc('ping')
     expect(error).toBeNull()
     expect(data).toBe(1)
+  })
+
+  it('get_branding gives name, short name, logo path and colour only', async () => {
+    const { data, error } = await anon.rpc('get_branding')
+    expect(error).toBeNull()
+    const rows = (data ?? []) as Record<string, unknown>[]
+    expect(rows).toHaveLength(1)
+    expect(Object.keys(rows[0]).sort()).toEqual(['logo_path', 'main_colour', 'name', 'short_name'])
+  })
+
+  it('cannot change the company row', async () => {
+    const { data, error } = await anon.from('organizations').update({ name: 'RLS test' }).gte('id', 0).select()
+    if (error) expect(error.code, error.message).toBe(PERMISSION_DENIED)
+    else expect(data).toHaveLength(0)
   })
 
   it('get_public_asset gives tag, category, make and model only, or nothing', async () => {

@@ -736,6 +736,61 @@ export type Database = {
           },
         ]
       }
+      organizations: {
+        Row: {
+          company_code: string
+          created_at: string
+          currency_code: string
+          date_format: string
+          handover_acknowledgement: string[]
+          handover_company_line: string | null
+          handover_title: string
+          id: number
+          logo_path: string | null
+          main_colour: string
+          name: string
+          short_name: string
+          staff_id_type: string
+          timezone: string
+          updated_at: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          company_code: string
+          created_at?: string
+          currency_code?: string
+          date_format?: string
+          handover_acknowledgement?: string[]
+          handover_company_line?: string | null
+          handover_title?: string
+          id?: never
+          logo_path?: string | null
+          main_colour?: string
+          name: string
+          short_name: string
+          staff_id_type?: string
+          timezone?: string
+          updated_at?: string | null
+        }
+        Update: {
+          company_code?: string
+          created_at?: string
+          currency_code?: string
+          date_format?: string
+          handover_acknowledgement?: string[]
+          handover_company_line?: string | null
+          handover_title?: string
+          id?: never
+          logo_path?: string | null
+          main_colour?: string
+          name?: string
+          short_name?: string
+          staff_id_type?: string
+          timezone?: string
+          updated_at?: string | null
+        }
+        Relationships: []
+      }
       photos: {
         Row: {
           created_at: string
@@ -1331,6 +1386,15 @@ export type Database = {
       dispose_asset: {
         Args: { p_asset_id: string; p_date?: string; p_reason: string }
         Returns: undefined
+      }
+      get_branding: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          logo_path: string
+          main_colour: string
+          name: string
+          short_name: string
+        }[]
       }
       get_public_asset: {
         Args: { p_tag: string }
