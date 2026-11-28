@@ -115,7 +115,8 @@ Each step is one commit, with lint, tests and build green, as in Phoenix.
      - `CLAUDE.md` and `AGENTS.md` start with a "this is SAN" note;
      - the PR template has no Phoenix projects in it;
      - the package is named `san`.
-   - **Still to do:** Sahan creates an empty private GitHub repo `san`, and we push to it.
+   - **On GitHub:** private repo `itt2021089-beep/san`, created and pushed 28/11/2026. It goes
+     public at the end of step 7.
 2. **Starting migration.**
    - Apply Phoenix's 19 migrations to a throwaway local database and dump the schema.
    - Clean it into `supabase/migrations/<timestamp>_baseline.sql` (decision 2).
