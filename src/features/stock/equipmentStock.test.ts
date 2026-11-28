@@ -4,7 +4,7 @@ import type { Category } from '@/lib/db'
 
 import {
   compareForIssue,
-  EQUIPMENT_COLUMNS,
+  equipmentColumns,
   type EquipmentRow,
   equipmentRow,
   groupByCategory,
@@ -96,7 +96,7 @@ describe('groupByCategory', () => {
 describe('equipmentRow', () => {
   it('lines up with the column headings and uses display formats', () => {
     const out = equipmentRow(row())
-    expect(out).toHaveLength(EQUIPMENT_COLUMNS.length)
+    expect(out).toHaveLength(equipmentColumns().length)
     expect(out[0]).toBe('PBS-LAP-001')
     expect(out[4]).toBe('PF3ABC12')
     expect(out[7]).toBe('01/09/2026')

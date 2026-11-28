@@ -1,5 +1,5 @@
 import { FAULT_STATUS_LABELS, labelOf } from '@/lib/constants'
-import { formatDate } from '@/lib/format'
+import { formatDate, moneyLabel } from '@/lib/format'
 
 import { type FaultRow, reporterName } from './api'
 
@@ -75,20 +75,22 @@ export function suggestPeople<T extends Candidate>(typed: string, people: T[], l
 }
 
 /** The Excel workbook's Fault Log columns (docs/BUILD_PLAN.md, Spec: Excel export). */
-export const FAULT_COLUMNS = [
-  'Fault ID',
-  'Asset Tag',
-  'Date Reported',
-  'Reported By',
-  'Fault / Issue',
-  'Action Taken',
-  'Cost (LKR)',
-  'Date Closed',
-  'Status',
-  'Remarks',
-  'Vendor',
-  'Under Warranty',
-] as const
+export function faultColumns() {
+  return [
+    'Fault ID',
+    'Asset Tag',
+    'Date Reported',
+    'Reported By',
+    'Fault / Issue',
+    'Action Taken',
+    moneyLabel('Cost'),
+    'Date Closed',
+    'Status',
+    'Remarks',
+    'Vendor',
+    'Under Warranty',
+  ] as const
+}
 
 export function faultRow(f: FaultRow): (string | number)[] {
   return [

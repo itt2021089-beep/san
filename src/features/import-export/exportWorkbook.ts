@@ -5,10 +5,10 @@
  * Fault Log and Service Log keep the workbook's shape even when there is nothing in them.
  */
 import { type FaultRow } from '@/features/faults/api'
-import { FAULT_COLUMNS, faultRow } from '@/features/faults/filters'
+import { faultColumns, faultRow } from '@/features/faults/filters'
 import type { ServiceJobRow } from '@/features/service/api'
-import { SERVICE_COLUMNS, serviceRows } from '@/features/service/filters'
-import { assetRegisterRow, ASSET_REGISTER_COLUMNS } from '@/features/assets/filters'
+import { serviceColumns, serviceRows } from '@/features/service/filters'
+import { assetRegisterRow, assetRegisterColumns } from '@/features/assets/filters'
 import type { AssetListRow, TimelineRow } from '@/features/assets/api'
 import { CHANGE_TYPE_LABELS, labelOf } from '@/lib/constants'
 import { inOut, needsReorder } from '@/features/stock/stockForm'
@@ -27,8 +27,8 @@ export const CHANGE_LOG_COLUMNS = [
 ] as const
 
 // The Fault Log and Service Log tabs use the same columns as their list pages' exports.
-export const FAULT_LOG_COLUMNS = FAULT_COLUMNS
-export const SERVICE_LOG_COLUMNS = SERVICE_COLUMNS
+export const faultLogColumns = faultColumns
+export const serviceLogColumns = serviceColumns
 
 export const CONSUMABLES_COLUMNS = [
   'Item Code',
@@ -145,19 +145,19 @@ export function buildSheets(data: {
   return [
     {
       name: 'Asset Register',
-      columns: ASSET_REGISTER_COLUMNS,
+      columns: assetRegisterColumns(),
       rows: data.assets.map(assetRegisterRow),
     },
     { name: 'Change Log', columns: CHANGE_LOG_COLUMNS, rows: data.changes.map(changeLogRow) },
     {
       name: 'Fault Log',
-      columns: FAULT_LOG_COLUMNS,
+      columns: faultLogColumns(),
       // Oldest first, like the workbook, so FLT-0001 is the first row.
       rows: [...(data.faults ?? [])].reverse().map(faultRow),
     },
     {
       name: 'Service Log',
-      columns: SERVICE_LOG_COLUMNS,
+      columns: serviceLogColumns(),
       rows: serviceRows([...(data.jobs ?? [])].reverse()),
     },
     {

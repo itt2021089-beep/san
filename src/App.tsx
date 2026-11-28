@@ -35,6 +35,7 @@ import { LabelsPrintPage } from '@/features/labels/LabelsPrintPage'
 import { LeaverClearancePrint } from '@/features/print/LeaverClearancePrint'
 import { HandoverFormPrint } from '@/features/print/HandoverFormPrint'
 import { SettingsPage } from '@/features/settings/SettingsPage'
+import { OrgGate } from '@/features/org/OrgGate'
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -60,45 +61,47 @@ export default function App() {
             <Route path="/no-access" element={<NoAccessPage />} />
 
             <Route element={<RequireAuth />}>
-              {/* Print pages: A4, no app chrome. Viewers may print too. */}
-              <Route path="print/handover/:formNo" element={<HandoverFormPrint />} />
-              <Route path="print/leaver/:id" element={<LeaverClearancePrint />} />
-              <Route element={<RequireAdmin />}>
-                <Route path="print/labels" element={<LabelsPrintPage />} />
-              </Route>
-              <Route path="a/:tag" element={<ScanToAsset />} />
-              <Route element={<AppLayout />}>
-                <Route index element={<DashboardPage />} />
-                <Route path="more" element={<MorePage />} />
-                <Route path="assets" element={<AssetsListPage />} />
-                <Route path="assets/:tag" element={<AssetPage />} />
-                {/* Viewers can open Settings and see the lists; the edit controls are admin-only. */}
-                <Route path="settings" element={<SettingsPage />} />
-                <Route path="people" element={<PeopleListPage />} />
-                <Route path="people/:id" element={<PersonPage />} />
-                <Route path="export" element={<ExportPage />} />
+              <Route element={<OrgGate />}>
+                {/* Print pages: A4, no app chrome. Viewers may print too. */}
+                <Route path="print/handover/:formNo" element={<HandoverFormPrint />} />
+                <Route path="print/leaver/:id" element={<LeaverClearancePrint />} />
                 <Route element={<RequireAdmin />}>
-                  <Route path="assets/new" element={<AddAssetPage />} />
-                  <Route path="assets/:tag/edit" element={<EditAssetPage />} />
-                  <Route path="people/new" element={<PersonFormPage />} />
-                  <Route path="people/:id/edit" element={<PersonFormPage />} />
-                  {/* Not in the menu: kept only to load the real workbook into PROD at go-live
-                      (docs/GO_LIVE.md step 5). Delete it, and its code, once that is done. */}
-                  <Route path="import" element={<ImportPage />} />
-                  <Route path="issue" element={<IssuePage />} />
-                  <Route path="return" element={<ReturnPage />} />
-                  <Route path="transfer" element={<TransferPage />} />
-                  <Route path="service/new" element={<NewServiceJobPage />} />
-                  <Route path="stock/receive" element={<ReceiveStockPage />} />
+                  <Route path="print/labels" element={<LabelsPrintPage />} />
                 </Route>
-                <Route path="faults" element={<FaultsListPage />} />
-                <Route path="faults/:no" element={<FaultPage />} />
-                <Route path="service" element={<ServiceListPage />} />
-                <Route path="service/:no" element={<ServiceJobPage />} />
-                <Route path="stock" element={<StockListPage />} />
-                <Route path="reports" element={<ReportsPage />} />
-                <Route path="stock/:code" element={<StockItemPage />} />
-                <Route path="*" element={<NotFoundPage />} />
+                <Route path="a/:tag" element={<ScanToAsset />} />
+                <Route element={<AppLayout />}>
+                  <Route index element={<DashboardPage />} />
+                  <Route path="more" element={<MorePage />} />
+                  <Route path="assets" element={<AssetsListPage />} />
+                  <Route path="assets/:tag" element={<AssetPage />} />
+                  {/* Viewers can open Settings and see the lists; the edit controls are admin-only. */}
+                  <Route path="settings" element={<SettingsPage />} />
+                  <Route path="people" element={<PeopleListPage />} />
+                  <Route path="people/:id" element={<PersonPage />} />
+                  <Route path="export" element={<ExportPage />} />
+                  <Route element={<RequireAdmin />}>
+                    <Route path="assets/new" element={<AddAssetPage />} />
+                    <Route path="assets/:tag/edit" element={<EditAssetPage />} />
+                    <Route path="people/new" element={<PersonFormPage />} />
+                    <Route path="people/:id/edit" element={<PersonFormPage />} />
+                    {/* Not in the menu: kept only to load the real workbook into PROD at go-live
+                      (docs/GO_LIVE.md step 5). Delete it, and its code, once that is done. */}
+                    <Route path="import" element={<ImportPage />} />
+                    <Route path="issue" element={<IssuePage />} />
+                    <Route path="return" element={<ReturnPage />} />
+                    <Route path="transfer" element={<TransferPage />} />
+                    <Route path="service/new" element={<NewServiceJobPage />} />
+                    <Route path="stock/receive" element={<ReceiveStockPage />} />
+                  </Route>
+                  <Route path="faults" element={<FaultsListPage />} />
+                  <Route path="faults/:no" element={<FaultPage />} />
+                  <Route path="service" element={<ServiceListPage />} />
+                  <Route path="service/:no" element={<ServiceJobPage />} />
+                  <Route path="stock" element={<StockListPage />} />
+                  <Route path="reports" element={<ReportsPage />} />
+                  <Route path="stock/:code" element={<StockItemPage />} />
+                  <Route path="*" element={<NotFoundPage />} />
+                </Route>
               </Route>
             </Route>
           </Routes>

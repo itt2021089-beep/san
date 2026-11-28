@@ -5,10 +5,12 @@ import { BrandMark } from '@/components/BrandMark'
 import { QueryState } from '@/components/QueryState'
 import { Button } from '@/components/ui/button'
 import { useHoldings, usePerson } from '@/features/people/api'
-import { formatDate, todayInColombo } from '@/lib/format'
+import { formatDate, todayInOrg } from '@/lib/format'
 
 import { box } from './handoverForm'
 import { clearanceLines, paddedLines } from './clearance'
+import { staffIdLabel } from '@/lib/staffId'
+import { companyLine, useCompany } from '@/features/org/useOrg'
 
 const cell = 'border border-black px-1.5 py-1 align-top'
 const label = 'text-[10px] uppercase tracking-wide text-neutral-600'
@@ -21,6 +23,7 @@ export function LeaverClearancePrint() {
   const { id } = useParams()
   const person = usePerson(id)
   const holdings = useHoldings(id)
+  const company = useCompany()
   const p = person.data
 
   if (!p || !holdings.data) {
@@ -55,16 +58,16 @@ export function LeaverClearancePrint() {
       <article className="handover-sheet mx-auto bg-white p-[12mm] text-[12px] leading-snug text-black shadow print:p-0 print:shadow-none">
         <header className="mb-3 flex items-start justify-between border-b-2 border-black pb-2">
           <div className="flex items-center gap-3">
-            <BrandMark className="size-12" />
+            <BrandMark logoPath={company.logo_path} className="size-12" />
             <div>
-              <p className="text-lg font-bold tracking-wide">PHOENIX BPO SOLUTIONS</p>
+              <p className="text-lg font-bold tracking-wide">{companyLine(company)}</p>
               <p className="text-base font-semibold">IT Clearance: leaving the company</p>
             </div>
           </div>
           <dl className="text-right text-xs">
             <div>
               <dt className="inline font-semibold">Printed: </dt>
-              <dd className="inline">{formatDate(todayInColombo())}</dd>
+              <dd className="inline">{formatDate(todayInOrg())}</dd>
             </div>
             {p.left_on && (
               <div>
@@ -80,7 +83,7 @@ export function LeaverClearancePrint() {
           <table className="w-full border-collapse">
             <tbody>
               {[
-                ['Employee name', p.full_name, 'NID No.', p.staff_id],
+                ['Employee name', p.full_name, staffIdLabel(), p.staff_id],
                 ['Department', p.department?.name, 'Designation', p.designation],
                 ['Contact no.', p.contact_no, '', ''],
               ].map(([l1, v1, l2, v2]) => (

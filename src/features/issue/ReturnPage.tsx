@@ -21,7 +21,7 @@ import {
 import { CONDITION_LABELS } from '@/lib/constants'
 import type { Condition } from '@/lib/db'
 import { errorMessage } from '@/lib/errors'
-import { todayInColombo } from '@/lib/format'
+import { todayInOrg } from '@/lib/format'
 
 import {
   missingSummary,
@@ -134,7 +134,7 @@ function ReturnForm({
   const [conditionOverride, setConditionOverride] = useState<ReturnCondition | null>(null)
   const [dataBackedUp, setDataBackedUp] = useState('')
   const [remarks, setRemarks] = useState('')
-  const [date, setDate] = useState(todayInColombo())
+  const [date, setDate] = useState(todayInOrg())
   const [makeForm, setMakeForm] = useState(!unheld)
   const [done, setDone] = useState<{
     formNo: string | null

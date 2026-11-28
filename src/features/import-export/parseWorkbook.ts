@@ -5,7 +5,7 @@
  * Everything here is a pure function over plain rows, so the rules can be tested without a
  * spreadsheet. The file itself is read in the browser; nothing is uploaded anywhere.
  *
- * Privacy: a warning never contains an NID. It points at a row number instead.
+ * Privacy: a warning never contains a staff ID. It points at a row number instead.
  */
 import {
   ASSET_STATUS_LABELS,
@@ -15,7 +15,8 @@ import {
 } from '@/lib/constants'
 import type { AssetStatus, Condition, FaultStatus } from '@/lib/db'
 import { tidyName } from '@/lib/names'
-import { isValidNid, normalizeNid } from '@/lib/nid'
+import { moneyLabel, stripMoney } from '@/lib/format'
+import { normaliseStaffId, staffIdLabel, staffIdRule, tidyStaffId } from '@/lib/staffId'
 
 export type Row = Record<string, string>
 export type Sheets = Record<string, Row[]>
@@ -104,14 +105,22 @@ const HOST_CATEGORIES = ['laptop', 'desktop']
 
 const clean = (v: string | undefined | null) => (v ?? '').toString().trim()
 const orNull = (v: string | undefined | null) => clean(v) || null
+/** The first of these headers the row has. Old workbooks say "NID No." and "Cost (LKR)". */
+const pick = (r: Row, headers: string[]) => {
+  for (const h of headers) if (h in r) return r[h]
+  return ''
+}
+const staffIdHeaders = () => [staffIdLabel(), `${staffIdLabel()} No.`, 'Staff ID', 'NID No.', 'NID']
+const costHeaders = () => [moneyLabel('Cost'), moneyLabel('Cost'), 'Cost']
+
 const byLabel = <T extends string>(labels: Record<T, string>, label: string): T | null =>
   (Object.entries(labels) as [T, string][]).find(
     ([, l]) => l.toLowerCase() === label.trim().toLowerCase(),
   )?.[0] ?? null
 
-/** "LKR 12,500" -> 12500. Blank or unreadable -> null. */
+/** "LKR 12,500" / "$12,500.00" -> 12500. Blank or unreadable -> null. */
 export function toAmount(value: string): number | null {
-  const text = clean(value).replace(/LKR|Rs\.?|,|\s/gi, '')
+  const text = stripMoney(clean(value))
   if (!text) return null
   const n = Number(text)
   return Number.isFinite(n) && n >= 0 ? n : null
@@ -222,16 +231,18 @@ export function parseWorkbook(sheets: Sheets): ParseResult {
   const parsed: Parsed[] = assetRows.map((r, i) => ({
     row: r,
     line: i + 2,
-    nid: normalizeNid(clean(r['NID No.'])),
+    nid: tidyStaffId(clean(pick(r, staffIdHeaders()))),
     category: clean(r['Category']),
   }))
 
-  // --- People, by normalised NID.
+  // --- People, by tidied staff ID.
   const employees = new Map<string, ImportPayload['employees'][number]>()
   for (const r of parsed) {
     if (!r.nid) continue
-    if (!isValidNid(r.nid)) {
-      warn(`Row ${r.line}: the NID is not 12 digits or 9 digits + V/X, so this person is skipped.`)
+    if (!normaliseStaffId(r.nid)) {
+      warn(
+        `Row ${r.line}: the ${staffIdLabel()} must be ${staffIdRule()}, so this person is skipped.`,
+      )
       continue
     }
     if (employees.has(r.nid)) continue
@@ -313,7 +324,7 @@ export function parseWorkbook(sheets: Sheets): ParseResult {
     const model = clean(r.row['Model'])
     const isTbc = model.toUpperCase() === 'TBC'
     const location = clean(r.row['Location / Desk'])
-    const nid = r.nid && isValidNid(r.nid) ? r.nid : null
+    const nid = r.nid && normaliseStaffId(r.nid) ? r.nid : null
 
     if (status === 'in_use' && !nid && !location) {
       warn(`${tag}: In Use but with nobody. It is imported as a shared item.`)
@@ -431,7 +442,7 @@ export function parseWorkbook(sheets: Sheets): ParseResult {
       }
     }
     if (status === 'closed' && !dateClosed) dateClosed = dateReported
-    const costText = clean(r['Cost (LKR)'])
+    const costText = clean(pick(r, costHeaders()))
     const cost = toAmount(costText)
     if (costText && cost === null) {
       warn(`${no}: the cost "${costText}" is not a number, so it is imported as 0.`)

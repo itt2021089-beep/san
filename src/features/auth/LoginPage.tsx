@@ -1,5 +1,5 @@
 import { zodResolver } from '@hookform/resolvers/zod'
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { useForm } from 'react-hook-form'
 import { Navigate, useLocation } from 'react-router'
 import { z } from 'zod'
@@ -12,6 +12,8 @@ import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 
 import { useAuth } from './useAuth'
+import { useBranding } from '@/features/org/useOrg'
+import { applyMainColour } from '@/features/org/brand'
 
 const schema = z.object({
   email: z.email('Enter a valid email address'),
@@ -21,6 +23,9 @@ const schema = z.object({
 type Values = z.infer<typeof schema>
 
 export function LoginPage() {
+  const branding = useBranding()
+  const colour = branding.data?.mainColour
+  useEffect(() => applyMainColour(colour), [colour])
   const { userId, loading, signIn } = useAuth()
   const location = useLocation()
   const [failed, setFailed] = useState<string | null>(null)
@@ -50,8 +55,8 @@ export function LoginPage() {
     <div className="flex min-h-dvh items-center justify-center p-4">
       <Card className="w-full max-w-sm">
         <CardHeader>
-          <BrandMark className="mb-1 size-14" />
-          <CardTitle>Phoenix Inventory</CardTitle>
+          <BrandMark logoPath={branding.data?.logoPath} className="mb-1 size-14" />
+          <CardTitle>{branding.data?.name ?? 'Sign in'}</CardTitle>
           <CardDescription>Sign in to continue.</CardDescription>
         </CardHeader>
         <CardContent>

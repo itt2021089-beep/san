@@ -4,8 +4,9 @@ import { useState } from 'react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { heldCount, type PersonRow } from '@/features/people/api'
+import { staffIdLabel } from '@/lib/staffId'
 
-/** Type a few letters of a name (or NID), tap the person. Shows who is picked, with Change. */
+/** Type a few letters of a name (or staff ID), tap the person. Shows who is picked, with Change. */
 export function PersonPicker({
   id,
   label,
@@ -52,7 +53,7 @@ export function PersonPicker({
         id={id}
         type="search"
         aria-label={label}
-        placeholder="Type a name or NID..."
+        placeholder={`Type a name or ${staffIdLabel()}...`}
         autoComplete="off"
         value={q}
         onChange={(e) => setQ(e.target.value)}

@@ -25,14 +25,14 @@ import { STOCK_MOVEMENT_TYPE_LABELS, labelOf } from '@/lib/constants'
 import type { StockItem } from '@/lib/db'
 import { errorMessage } from '@/lib/errors'
 import { downloadWorkbook, exportFileName } from '@/lib/excel'
-import { formatDate, formatMoney, todayInColombo } from '@/lib/format'
+import { formatDate, formatMoney, moneyLabel, orgSettings, todayInOrg } from '@/lib/format'
 import { cn } from '@/lib/utils'
 
 import { useMovements, useRecordMovement, useStockList, useUpdateStockItem } from './api'
 import {
   emptyMovement,
   inOut,
-  MOVEMENT_COLUMNS,
+  movementColumns,
   type MovementDraft,
   movementParty,
   movementRow,
@@ -41,6 +41,7 @@ import {
   type StockAction,
   validateMovement,
 } from './stockForm'
+import { fileNamePart } from '@/features/org/useOrg'
 
 export function StockItemPage() {
   const { code } = useParams()
@@ -142,11 +143,14 @@ export function StockItemPage() {
             disabled={!mine.length}
             onClick={() =>
               void downloadWorkbook(
-                exportFileName(`Stock_${s.item_code}_Phoenix_BPO`, todayInColombo()),
+                exportFileName(
+                  `Stock_${s.item_code}_${fileNamePart(orgSettings().shortName)}`,
+                  todayInOrg(),
+                ),
                 [
                   {
                     name: s.name.slice(0, 31),
-                    columns: MOVEMENT_COLUMNS,
+                    columns: movementColumns(),
                     rows: mine.map(movementRow),
                   },
                 ],
@@ -238,7 +242,7 @@ function RecordStock({ item }: { item: StockItem }) {
   const people = usePeople()
   const start = (params.get('action') as StockAction | null) ?? 'received'
   const [d, setD] = useState<MovementDraft>(
-    emptyMovement(todayInColombo(), start in STOCK_ACTION_LABELS ? start : 'received'),
+    emptyMovement(todayInOrg(), start in STOCK_ACTION_LABELS ? start : 'received'),
   )
   const [problem, setProblem] = useState<string | null>(null)
   const [saved, setSaved] = useState<string | null>(null)
@@ -346,7 +350,7 @@ function RecordStock({ item }: { item: StockItem }) {
                   ))}
                 </NativeSelect>
               </Field>
-              <Field label="Unit cost (LKR)" htmlFor="move-cost">
+              <Field label={moneyLabel('Unit cost')} htmlFor="move-cost">
                 <Input
                   id="move-cost"
                   inputMode="decimal"

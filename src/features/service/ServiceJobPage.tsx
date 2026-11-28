@@ -17,7 +17,7 @@ import { usePhotos } from '@/features/photos/api'
 import { PhotoGallery } from '@/features/photos/PhotoGallery'
 import { PhotoUpload } from '@/features/photos/PhotoUpload'
 import { COMMON, SERVICE_JOB_TYPE_LABELS, labelOf } from '@/lib/constants'
-import { formatDate, formatMoney } from '@/lib/format'
+import { formatDate, formatMoney, formatMoneyOrZero } from '@/lib/format'
 
 import { useServiceJob } from './api'
 import { jobCost } from './filters'
@@ -76,7 +76,7 @@ export function ServiceJobPage() {
             {[
               ['Invoice no', j.invoice_no],
               ['Invoice total', j.invoice_total !== null ? formatMoney(j.invoice_total) : ''],
-              ['Lines total', formatMoney(total) || 'LKR 0'],
+              ['Lines total', formatMoneyOrZero(total)],
             ].map(
               ([label, value]) =>
                 value && (
@@ -141,7 +141,7 @@ export function ServiceJobPage() {
                     ))}
                   </TableCell>
                   <TableCell className="text-right tabular-nums">
-                    {formatMoney(l.cost) || 'LKR 0'}
+                    {formatMoneyOrZero(l.cost)}
                   </TableCell>
                   <TableCell className="hidden sm:table-cell">
                     {formatDate(l.next_due_date)}

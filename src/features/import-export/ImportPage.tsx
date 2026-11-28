@@ -65,7 +65,7 @@ export function ImportPage() {
     <div className="mx-auto max-w-3xl">
       <PageHeader
         title="Import from the workbook"
-        description="Reads IT_Asset_Inventory_Phoenix_BPO.xlsx on this computer. Nothing is sent anywhere until you press Import."
+        description="Reads an inventory workbook (.xlsx) on this computer. Nothing is sent anywhere until you press Import."
       />
 
       <Card className="mb-4">

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 
 import type { PersonRow } from './api'
-import { EMPTY_PEOPLE_FILTERS, filterPeople, peopleRow, PEOPLE_COLUMNS } from './filters'
+import { EMPTY_PEOPLE_FILTERS, filterPeople, peopleRow, peopleColumns } from './filters'
 
 // Fake people and NIDs only.
 const person = (over: Partial<PersonRow>): PersonRow => ({
@@ -66,9 +66,9 @@ describe('filterPeople', () => {
 describe('people export', () => {
   it('has a row per column with labels and DD/MM/YYYY', () => {
     const row = peopleRow(ROWS[2])
-    expect(row).toHaveLength(PEOPLE_COLUMNS.length)
-    expect(row[PEOPLE_COLUMNS.indexOf('Status')]).toBe('Left')
-    expect(row[PEOPLE_COLUMNS.indexOf('Left')]).toBe('30/09/2026')
-    expect(peopleRow(ROWS[1])[PEOPLE_COLUMNS.indexOf('Department')]).toBe('')
+    expect(row).toHaveLength(peopleColumns().length)
+    expect(row[peopleColumns().indexOf('Status')]).toBe('Left')
+    expect(row[peopleColumns().indexOf('Left')]).toBe('30/09/2026')
+    expect(peopleRow(ROWS[1])[peopleColumns().indexOf('Department')]).toBe('')
   })
 })

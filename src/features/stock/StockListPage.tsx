@@ -18,13 +18,14 @@ import {
 import { useAuth } from '@/features/auth/useAuth'
 import { CONSUMABLES_COLUMNS, consumablesRow } from '@/features/import-export/exportWorkbook'
 import { downloadWorkbook, exportFileName } from '@/lib/excel'
-import { todayInColombo } from '@/lib/format'
+import { orgSettings, todayInOrg } from '@/lib/format'
 import { cn } from '@/lib/utils'
 
 import { AddStockItem } from './AddStockItem'
 import { useMovements, useStockList } from './api'
 import { EquipmentStockTab } from './EquipmentStockTab'
 import { inOut, needsReorder } from './stockForm'
+import { fileNamePart } from '@/features/org/useOrg'
 
 /** Stock: Equipment (Spare assets with their purchase details) and Accessories & consumables. */
 export function StockListPage() {
@@ -93,13 +94,19 @@ function ConsumablesTab() {
               variant="outline"
               disabled={!rows.length || !moves.data}
               onClick={() =>
-                void downloadWorkbook(exportFileName('Consumables_Phoenix_BPO', todayInColombo()), [
-                  {
-                    name: 'Consumables',
-                    columns: CONSUMABLES_COLUMNS,
-                    rows: rows.map((s) => consumablesRow(s, totals(s.id))),
-                  },
-                ])
+                void downloadWorkbook(
+                  exportFileName(
+                    `Consumables_${fileNamePart(orgSettings().shortName)}`,
+                    todayInOrg(),
+                  ),
+                  [
+                    {
+                      name: 'Consumables',
+                      columns: CONSUMABLES_COLUMNS,
+                      rows: rows.map((s) => consumablesRow(s, totals(s.id))),
+                    },
+                  ],
+                )
               }
             >
               <Download /> Export to Excel

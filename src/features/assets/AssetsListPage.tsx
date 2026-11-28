@@ -20,12 +20,12 @@ import { useAuth } from '@/features/auth/useAuth'
 import { useCategories, useDepartments } from '@/features/lookups/useLookups'
 import { ASSET_STATUS_LABELS, COMMON } from '@/lib/constants'
 import { downloadWorkbook, exportFileName } from '@/lib/excel'
-import { todayInColombo } from '@/lib/format'
+import { orgSettings, todayInOrg } from '@/lib/format'
 import { cn } from '@/lib/utils'
 
 import { type AssetListRow, useAssetList } from './api'
 import {
-  ASSET_REGISTER_COLUMNS,
+  assetRegisterColumns,
   type AssetFilters,
   assetRegisterRow,
   EMPTY_FILTERS,
@@ -34,6 +34,8 @@ import {
   type GroupBy,
   groupAssets,
 } from './filters'
+import { staffIdLabel } from '@/lib/staffId'
+import { fileNamePart } from '@/features/org/useOrg'
 
 const URL_FILTERS = ['category', 'status', 'department'] as const
 
@@ -105,7 +107,7 @@ export function AssetsListPage() {
   const groupParam = params.get('group') ?? ''
   const group: GroupBy = groupParam in GROUP_BY ? (groupParam as GroupBy) : ''
   const groupsRef = useRef<HTMLDivElement>(null)
-  // The search box is deliberately NOT in the URL: people search by NID, and an NID must never
+  // The search box is deliberately NOT in the URL: people search by staff ID, and a staff ID must never
   // end up in a URL (CLAUDE.md). The filters are, so a filtered list can be bookmarked.
   const [q, setQ] = useState('')
   const filters: AssetFilters = {
@@ -139,13 +141,16 @@ export function AssetsListPage() {
   async function exportRows() {
     setExporting(true)
     try {
-      await downloadWorkbook(exportFileName('IT_Asset_Inventory_Phoenix_BPO', todayInColombo()), [
-        {
-          name: 'Asset Register',
-          columns: ASSET_REGISTER_COLUMNS,
-          rows: rows.map(assetRegisterRow),
-        },
-      ])
+      await downloadWorkbook(
+        exportFileName(`IT_Asset_Inventory_${fileNamePart(orgSettings().shortName)}`, todayInOrg()),
+        [
+          {
+            name: 'Asset Register',
+            columns: assetRegisterColumns(),
+            rows: rows.map(assetRegisterRow),
+          },
+        ],
+      )
     } finally {
       setExporting(false)
     }
@@ -196,7 +201,7 @@ export function AssetsListPage() {
       <div className="mb-4 grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
         <Input
           type="search"
-          placeholder="Search tag, serial, person, NID, model..."
+          placeholder={`Search tag, serial, person, ${staffIdLabel()}, model...`}
           aria-label="Search"
           value={q}
           onChange={(e) => setQ(e.target.value)}

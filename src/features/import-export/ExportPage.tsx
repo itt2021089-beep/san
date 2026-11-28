@@ -10,16 +10,17 @@ import {
   CHANGE_LOG_COLUMNS,
   CONSUMABLES_COLUMNS,
   DASHBOARD_COLUMNS,
-  FAULT_LOG_COLUMNS,
-  SERVICE_LOG_COLUMNS,
+  faultLogColumns,
+  serviceLogColumns,
 } from './exportWorkbook'
 import { useExportWorkbook } from './useExport'
 
-const TABS: [string, readonly string[], string?][] = [
+// A function: the money headers follow the company's currency, read after sign-in.
+const tabs = (): [string, readonly string[], string?][] => [
   ['Asset Register', [], ''],
   ['Change Log', CHANGE_LOG_COLUMNS],
-  ['Fault Log', FAULT_LOG_COLUMNS, 'Fills up in Phase 2'],
-  ['Service Log', SERVICE_LOG_COLUMNS, 'Fills up in Phase 2'],
+  ['Fault Log', faultLogColumns(), 'Fills up in Phase 2'],
+  ['Service Log', serviceLogColumns(), 'Fills up in Phase 2'],
   ['Consumables', CONSUMABLES_COLUMNS],
   ['Dashboard', DASHBOARD_COLUMNS],
 ]
@@ -36,7 +37,7 @@ export function ExportPage() {
       <Card className="mb-4">
         <CardContent className="space-y-4">
           <ul className="grid gap-1 text-sm sm:grid-cols-2">
-            {TABS.map(([name, , note]) => (
+            {tabs().map(([name, , note]) => (
               <li key={name} className="flex items-center gap-2">
                 <span className="font-medium">{name}</span>
                 {note && <span className="text-xs text-muted-foreground">({note})</span>}

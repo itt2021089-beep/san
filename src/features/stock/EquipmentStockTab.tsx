@@ -18,16 +18,12 @@ import {
 import { useAuth } from '@/features/auth/useAuth'
 import { useCategories } from '@/features/lookups/useLookups'
 import { downloadWorkbook, exportFileName } from '@/lib/excel'
-import { formatDate, formatMoney, todayInColombo } from '@/lib/format'
+import { formatDate, formatMoney, orgSettings, todayInOrg } from '@/lib/format'
 import { CONDITION_LABELS, labelOf } from '@/lib/constants'
 
 import { useSpareEquipment } from './equipmentApi'
-import {
-  EQUIPMENT_COLUMNS,
-  equipmentRow,
-  groupByCategory,
-  matchesEquipment,
-} from './equipmentStock'
+import { equipmentColumns, equipmentRow, groupByCategory, matchesEquipment } from './equipmentStock'
+import { fileNamePart } from '@/features/org/useOrg'
 
 /** Spare laptops, headsets and the rest: what can be issued today, with its purchase details. */
 export function EquipmentStockTab() {
@@ -65,13 +61,16 @@ export function EquipmentStockTab() {
               variant="outline"
               disabled={!exportRows.length}
               onClick={() =>
-                void downloadWorkbook(exportFileName('Stock_Phoenix_BPO', todayInColombo()), [
-                  {
-                    name: 'Equipment in stock',
-                    columns: EQUIPMENT_COLUMNS,
-                    rows: exportRows.map(equipmentRow),
-                  },
-                ])
+                void downloadWorkbook(
+                  exportFileName(`Stock_${fileNamePart(orgSettings().shortName)}`, todayInOrg()),
+                  [
+                    {
+                      name: 'Equipment in stock',
+                      columns: equipmentColumns(),
+                      rows: exportRows.map(equipmentRow),
+                    },
+                  ],
+                )
               }
             >
               <Download /> Export to Excel

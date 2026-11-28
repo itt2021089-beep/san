@@ -1,6 +1,6 @@
 import type { ServiceJobRow } from '@/features/service/api'
 import { SERVICE_JOB_TYPE_LABELS, labelOf } from '@/lib/constants'
-import { formatDate } from '@/lib/format'
+import { formatDate, moneyLabel } from '@/lib/format'
 
 type Cell = string | number
 
@@ -31,15 +31,9 @@ export function serviceByVendor(jobs: ServiceJobRow[]): VendorRow[] {
     r.jobList.sort((a, b) => b.service_date.localeCompare(a.service_date))
   return [...by.values()].sort((a, b) => b.cost - a.cost || a.vendor.localeCompare(b.vendor))
 }
-export const VENDOR_COLUMNS = [
-  'Vendor',
-  'Job No',
-  'Date',
-  'Type',
-  'Assets',
-  'Cost (LKR)',
-  'Invoice No',
-] as const
+export function vendorColumns() {
+  return ['Vendor', 'Job No', 'Date', 'Type', 'Assets', moneyLabel('Cost'), 'Invoice No'] as const
+}
 /** One row per job, so the export is the full service history of each vendor. */
 export function vendorCells(rows: VendorRow[]): Cell[][] {
   return rows.flatMap((v) =>

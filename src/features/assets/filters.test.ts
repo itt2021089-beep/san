@@ -4,7 +4,7 @@ import { buildWorkbook } from '@/lib/excel'
 
 import type { AssetListRow } from './api'
 import {
-  ASSET_REGISTER_COLUMNS,
+  assetRegisterColumns,
   assetRegisterRow,
   EMPTY_FILTERS,
   filterAssets,
@@ -94,9 +94,9 @@ describe('filterAssets', () => {
 describe('the Asset Register export', () => {
   it('uses the workbook labels, Common for no department, and DD/MM/YYYY', () => {
     const row = assetRegisterRow(ROWS[1])
-    expect(row[ASSET_REGISTER_COLUMNS.indexOf('Status')]).toBe('Spare')
-    expect(row[ASSET_REGISTER_COLUMNS.indexOf('Department')]).toBe('Common')
-    expect(assetRegisterRow(ROWS[0])[ASSET_REGISTER_COLUMNS.indexOf('Date Assigned')]).toBe(
+    expect(row[assetRegisterColumns().indexOf('Status')]).toBe('Spare')
+    expect(row[assetRegisterColumns().indexOf('Department')]).toBe('Common')
+    expect(assetRegisterRow(ROWS[0])[assetRegisterColumns().indexOf('Date Assigned')]).toBe(
       '01/10/2026',
     )
   })
@@ -116,13 +116,13 @@ describe('the Asset Register export', () => {
   // The first test to load exceljs, which can take over 5 s on a busy machine.
   it('writes a real .xlsx with the header row first', async () => {
     const buffer = await buildWorkbook([
-      { name: 'Asset Register', columns: ASSET_REGISTER_COLUMNS, rows: ROWS.map(assetRegisterRow) },
+      { name: 'Asset Register', columns: assetRegisterColumns(), rows: ROWS.map(assetRegisterRow) },
     ])
     const { default: ExcelJS } = await import('exceljs')
     const wb = new ExcelJS.Workbook()
     await wb.xlsx.load(buffer)
     const ws = wb.getWorksheet('Asset Register')!
-    expect(ws.getRow(1).values).toEqual([undefined, ...ASSET_REGISTER_COLUMNS])
+    expect(ws.getRow(1).values).toEqual([undefined, ...assetRegisterColumns()])
     expect(ws.getRow(1).font?.bold).toBe(true)
     expect(ws.getCell('A2').value).toBe('PBS-LAP-001')
     expect(ws.rowCount).toBe(4)

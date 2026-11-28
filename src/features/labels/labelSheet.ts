@@ -46,7 +46,7 @@ export function paginate<T>(items: T[], s: LabelSettings): (T | null)[][] {
 }
 
 /**
- * The address a label's QR code holds. The tag only: never an NID or a name (CLAUDE.md).
+ * The address a label's QR code holds. The tag only: never a staff ID or a name (CLAUDE.md).
  * `base` is VITE_PUBLIC_APP_URL, the deployed address; without it the current site is used.
  */
 export function qrUrl(tag: string, base: string | undefined, fallbackOrigin: string): string {

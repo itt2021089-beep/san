@@ -49,7 +49,7 @@ export type AttentionInput = {
 
 const plural = (n: number, one: string, many: string) => (n === 1 ? one : many)
 
-/** "12 Laptop warranties end in 18 days" for a group; "PBS-ACU-002: Service overdue by 5 days" for one. */
+/** "12 Laptop warranties end in 18 days" for a group; "ACM-ACU-002: Service overdue by 5 days" for one. */
 function dueGroupText(rows: DueRow[]): string {
   const r = rows[0]
   if (rows.length === 1) return `${r.asset_tag}: ${dueLabel(r)}`

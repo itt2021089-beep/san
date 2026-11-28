@@ -10,6 +10,7 @@ import { BrandMark } from './BrandMark'
 import { isNavActive, navFor, phoneBarFor, type NavItem } from './nav'
 import { Badge } from './ui/badge'
 import { Button } from './ui/button'
+import { useCompany } from '@/features/org/useOrg'
 
 /** A small red count, e.g. open faults. Nothing when it is 0. */
 function CountBadge({ n, className }: { n: number | undefined; className?: string }) {
@@ -29,6 +30,7 @@ function CountBadge({ n, className }: { n: number | undefined; className?: strin
 /** Sidebar on a desktop, bottom bar on a phone. */
 export function AppLayout() {
   const { profile, signOut } = useAuth()
+  const company = useCompany()
   const { pathname } = useLocation()
   const counts = useNavCounts()
   const groups = navFor(profile?.role)
@@ -45,10 +47,10 @@ export function AppLayout() {
       {/* Desktop sidebar */}
       <aside className="sticky top-0 hidden h-dvh w-56 shrink-0 border-r bg-card md:flex md:flex-col">
         <div className="flex items-center gap-2 px-4 py-4">
-          <BrandMark className="size-9" />
+          <BrandMark logoPath={company.logo_path} className="size-9" />
           <div className="min-w-0">
-            <p className="truncate leading-tight font-semibold">Phoenix Inventory</p>
-            <p className="truncate text-xs text-muted-foreground">Phoenix BPO Solutions</p>
+            <p className="truncate leading-tight font-semibold">{company.short_name}</p>
+            <p className="truncate text-xs text-muted-foreground">{company.name}</p>
           </div>
         </div>
 
@@ -103,8 +105,8 @@ export function AppLayout() {
       <div className="flex min-w-0 flex-1 flex-col">
         {/* Phone header: the role badge and sign-out live on the More page instead. */}
         <header className="flex items-center gap-2 border-b bg-card px-4 py-3 md:hidden">
-          <BrandMark className="size-7" />
-          <p className="truncate font-semibold">Phoenix Inventory</p>
+          <BrandMark logoPath={company.logo_path} className="size-7" />
+          <p className="truncate font-semibold">{company.short_name}</p>
         </header>
 
         <main className="mx-auto w-full max-w-6xl flex-1 p-4 pb-24 md:p-6 md:pb-8">

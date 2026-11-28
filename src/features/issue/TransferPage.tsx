@@ -11,7 +11,7 @@ import { Input } from '@/components/ui/input'
 import { useAssetList } from '@/features/assets/api'
 import { heldCount, type PersonRow, useHoldings, usePeople } from '@/features/people/api'
 import { errorMessage } from '@/lib/errors'
-import { todayInColombo } from '@/lib/format'
+import { todayInOrg } from '@/lib/format'
 
 import { HandoverDone } from './HandoverDone'
 import { HandoverTabs } from './HandoverTabs'
@@ -61,7 +61,7 @@ function TransferForm({
   const [from, setFrom] = useState<PersonRow | null>(startFrom)
   const [to, setTo] = useState<PersonRow | null>(null)
   const [assetIds, setAssetIds] = useState<string[]>(startAssetIds)
-  const [date, setDate] = useState(todayInColombo())
+  const [date, setDate] = useState(todayInOrg())
   const [reason, setReason] = useState('')
   const [makeForm, setMakeForm] = useState(true)
   const [done, setDone] = useState<{ formNo: string | null; tags: string[] } | null>(null)

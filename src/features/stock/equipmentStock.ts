@@ -1,6 +1,6 @@
 import { CONDITION_LABELS, labelOf } from '@/lib/constants'
 import type { Category } from '@/lib/db'
-import { formatDate } from '@/lib/format'
+import { formatDate, moneyLabel } from '@/lib/format'
 
 /** A Spare asset, with the purchase details the Stock page shows. */
 export type EquipmentRow = {
@@ -83,19 +83,21 @@ export function groupByCategory(
     .filter((g) => g.rows.length > 0 || g.minSpares > 0)
 }
 
-export const EQUIPMENT_COLUMNS = [
-  'Asset Tag',
-  'Category',
-  'Make',
-  'Model',
-  'Serial Number',
-  'Vendor',
-  'Invoice No',
-  'Purchase Date',
-  'Price (LKR)',
-  'Warranty Until',
-  'Condition',
-] as const
+export function equipmentColumns() {
+  return [
+    'Asset Tag',
+    'Category',
+    'Make',
+    'Model',
+    'Serial Number',
+    'Vendor',
+    'Invoice No',
+    'Purchase Date',
+    moneyLabel('Price'),
+    'Warranty Until',
+    'Condition',
+  ] as const
+}
 
 export function equipmentRow(r: EquipmentRow): (string | number)[] {
   return [

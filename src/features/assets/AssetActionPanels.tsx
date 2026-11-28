@@ -10,7 +10,7 @@ import { NativeSelect } from '@/components/ui/native-select'
 import { activeOr, useAccessoryTypes, useDepartments } from '@/features/lookups/useLookups'
 import { ASSET_STATUS_LABELS, COMMON, labelOf } from '@/lib/constants'
 import { errorMessage } from '@/lib/errors'
-import { todayInColombo } from '@/lib/format'
+import { todayInOrg } from '@/lib/format'
 
 import { useOpenFault } from '@/features/faults/api'
 
@@ -29,7 +29,7 @@ export function DepartmentPanel({ asset, onDone }: { asset: AssetDetail; onDone:
   const current = asset.department_id ? String(asset.department_id) : ''
   const [departmentId, setDepartmentId] = useState(current)
   const [reason, setReason] = useState('')
-  const [date, setDate] = useState(todayInColombo())
+  const [date, setDate] = useState(todayInOrg())
 
   return (
     <Card>
@@ -110,7 +110,7 @@ export function StatusPanel({ asset, onDone }: { asset: AssetDetail; onDone: () 
   )
   const [status, setStatus] = useState<string>(choices[0] ?? '')
   const [reason, setReason] = useState('')
-  const [date, setDate] = useState(todayInColombo())
+  const [date, setDate] = useState(todayInOrg())
 
   return (
     <Card>
@@ -259,7 +259,7 @@ export function EndOfLifePanel({
 }) {
   const end = useEndOfLife()
   const [reason, setReason] = useState('')
-  const [date, setDate] = useState(todayInColombo())
+  const [date, setDate] = useState(todayInOrg())
   const [sure, setSure] = useState(false)
   const verb = kind === 'retire' ? 'Retire' : 'Dispose'
 
@@ -345,7 +345,7 @@ export function EndOfLifePanel({
 export function OpenFaultPanel({ asset, onDone }: { asset: AssetDetail; onDone: () => void }) {
   const open = useOpenFault()
   const [description, setDescription] = useState('')
-  const [date, setDate] = useState(todayInColombo())
+  const [date, setDate] = useState(todayInOrg())
   const [opened, setOpened] = useState<string | null>(null)
 
   return (

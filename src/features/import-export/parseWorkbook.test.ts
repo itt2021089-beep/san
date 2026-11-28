@@ -224,7 +224,7 @@ describe('parseWorkbook', () => {
     const all = r.warnings.map((w) => w.message).join('\n')
     expect(all).toMatch(/PBS-LAP-001 appears more than once/)
     expect(all).toMatch(/serial number is already on PBS-LAP-001/)
-    expect(all).toMatch(/not 12 digits or 9 digits/)
+    expect(all).toMatch(/NIC must be an NIC number: 12 digits, or 9 digits/)
     expect(all).toMatch(/PBS-LAP-003: In Use but with nobody/)
     // The second laptop loses only the clashing serial.
     expect(r.payload.assets.find((a) => a.asset_tag === 'PBS-LAP-002')?.serial_number).toBeNull()
@@ -452,5 +452,15 @@ describe('the Consumables tab', () => {
     const r = parseWorkbook(sheets({ Consumables: [row({ 'Qty Issued': '31' })] }))
     expect(r.payload.stock).toHaveLength(0)
     expect(r.warnings[0].message).toMatch(/31 issued but only 30 received/)
+  })
+})
+
+describe('parseWorkbook: ID and cost headers', () => {
+  it('reads the staff ID from the company label as well as the old "NID No." header', () => {
+    const { 'NID No.': id, ...rest } = register()
+    const r = parseWorkbook(sheets({ 'Asset Register': [{ ...rest, NIC: id! }] }))
+    expect(r.payload.employees.map((e) => e.staff_id)).toEqual(['200012345678'])
+    const old = parseWorkbook(sheets())
+    expect(old.payload.employees.map((e) => e.staff_id)).toEqual(['200012345678'])
   })
 })

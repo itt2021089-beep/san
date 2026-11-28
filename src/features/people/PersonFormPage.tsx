@@ -16,17 +16,17 @@ import { NativeSelect } from '@/components/ui/native-select'
 import { Textarea } from '@/components/ui/textarea'
 import { activeOr, useDepartments } from '@/features/lookups/useLookups'
 import { errorMessage } from '@/lib/errors'
-import { todayInColombo } from '@/lib/format'
+import { todayInOrg } from '@/lib/format'
 import { tidyName } from '@/lib/names'
-import { nidProblem, normalizeNid } from '@/lib/nid'
+import { staffIdLabel, staffIdProblem, staffIdRule, tidyStaffId } from '@/lib/staffId'
 import { supabase } from '@/lib/supabase'
 
 import { peopleKeys, usePerson } from './api'
 
 const schema = z.object({
   full_name: z.string().trim().min(2, 'Enter their full name'),
-  nid: z.string().superRefine((v, ctx) => {
-    const problem = nidProblem(v)
+  staff_id: z.string().superRefine((v, ctx) => {
+    const problem = staffIdProblem(v)
     if (problem) ctx.addIssue({ code: 'custom', message: problem })
   }),
   department_id: z.string(),
@@ -39,7 +39,7 @@ type Values = z.infer<typeof schema>
 
 const EMPTY: Values = {
   full_name: '',
-  nid: '',
+  staff_id: '',
   department_id: '',
   designation: '',
   contact_no: '',
@@ -60,20 +60,20 @@ export function PersonFormPage() {
   const { register, handleSubmit, reset, control, formState } = useForm<Values>({
     resolver: zodResolver(schema),
     // A new joiner is usually added on their first day.
-    defaultValues: isNew ? { ...EMPTY, joined_on: todayInColombo() } : EMPTY,
+    defaultValues: isNew ? { ...EMPTY, joined_on: todayInOrg() } : EMPTY,
   })
   // Where to go after saving a new person: their page, or straight to issuing their devices.
   const after = useRef<'page' | 'issue'>('page')
   const { errors, isDirty } = formState
-  const typedNid = useWatch({ control, name: 'nid' })
-  const normalized = normalizeNid(typedNid ?? '')
+  const typedId = useWatch({ control, name: 'staff_id' })
+  const normalized = typedId?.trim() ? tidyStaffId(typedId) : ''
 
   useEffect(() => {
     const p = person.data
     if (!p) return
     reset({
       full_name: p.full_name,
-      nid: p.staff_id,
+      staff_id: p.staff_id,
       department_id: p.department_id ? String(p.department_id) : '',
       designation: p.designation ?? '',
       contact_no: p.contact_no ?? '',
@@ -86,7 +86,7 @@ export function PersonFormPage() {
     mutationFn: async (v: Values) => {
       const row = {
         full_name: tidyName(v.full_name),
-        staff_id: normalizeNid(v.nid),
+        staff_id: tidyStaffId(v.staff_id),
         department_id: v.department_id ? Number(v.department_id) : null,
         designation: orNull(v.designation),
         contact_no: orNull(v.contact_no),
@@ -134,16 +134,21 @@ export function PersonFormPage() {
               <Input id="full_name" autoComplete="off" {...register('full_name')} />
             </Field>
             <Field
-              label="NID No."
-              htmlFor="nid"
-              error={errors.nid?.message}
+              label={staffIdLabel()}
+              htmlFor="staff_id"
+              error={errors.staff_id?.message}
               hint={
-                normalized && normalized !== typedNid?.trim()
+                normalized && normalized !== typedId?.trim()
                   ? `Saved as ${normalized}`
-                  : '12 digits, or 9 digits + V. "NIC" and spaces are removed.'
+                  : `Must be ${staffIdRule()}.`
               }
             >
-              <Input id="nid" autoComplete="off" className="font-mono" {...register('nid')} />
+              <Input
+                id="staff_id"
+                autoComplete="off"
+                className="font-mono"
+                {...register('staff_id')}
+              />
             </Field>
             <Field label="Department" htmlFor="department_id">
               <NativeSelect id="department_id" {...register('department_id')}>

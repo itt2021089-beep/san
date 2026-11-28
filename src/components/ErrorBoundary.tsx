@@ -3,7 +3,7 @@ import { Component, type ReactNode } from 'react'
 /**
  * The last safety net: if a screen crashes while drawing, show one plain page with a way back
  * instead of a blank white one. It says nothing about what went wrong on screen, and logs only
- * the kind of error, never its text: a message can carry a name or an NID (CLAUDE.md).
+ * the kind of error, never its text: a message can carry a name or a staff ID (CLAUDE.md).
  */
 export class ErrorBoundary extends Component<{ children: ReactNode }, { failed: boolean }> {
   state = { failed: false }

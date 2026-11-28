@@ -1,7 +1,7 @@
 /** Unique constraints whose database wording means nothing to Sahan. */
 const CONSTRAINT_MESSAGES: Record<string, string> = {
   assets_serial_ci: 'That serial number is already on another asset.',
-  employees_staff_id_key: 'Someone already has that NID.',
+  employees_staff_id_key: 'Someone already has that staff ID.',
   departments_name_key: 'There is already a department with that name.',
   categories_name_key: 'There is already a category with that name.',
   categories_tag_prefix_key: 'Another category already uses that prefix.',
@@ -11,7 +11,7 @@ const CONSTRAINT_MESSAGES: Record<string, string> = {
 
 /**
  * The readable part of an error. Only `message` is ever shown, never Postgres's `details`, which
- * can quote the offending value (an NID must never appear in an error message).
+ * can quote the offending value (a staff ID must never appear in an error message).
  */
 export function errorMessage(error: unknown): string {
   if (error && typeof error === 'object' && 'message' in error) {

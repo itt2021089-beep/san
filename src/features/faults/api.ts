@@ -11,7 +11,7 @@ export const faultKeys = {
   forAsset: (assetId: string) => ['faults', 'asset', assetId] as const,
 }
 
-/** No NIDs here: names only (CLAUDE.md, Security and privacy). */
+/** No staff IDs here: names only (CLAUDE.md, Security and privacy). */
 export const FAULT_SELECT = `
   id, fault_no, asset_id, date_reported, source, reported_by_name, description, status,
   action_taken, cost, under_warranty, service_line_id, date_closed, remarks, vendor_id,

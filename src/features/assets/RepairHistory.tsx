@@ -7,7 +7,7 @@ import { FaultStatusBadge } from '@/features/faults/FaultStatusBadge'
 import { repairSpend } from '@/features/faults/filters'
 import { useAssetService } from '@/features/service/api'
 import { SERVICE_JOB_TYPE_LABELS, labelOf } from '@/lib/constants'
-import { formatDate, formatMoney } from '@/lib/format'
+import { formatDate, formatMoney, formatMoneyOrZero } from '@/lib/format'
 
 /**
  * "Repair spend so far", the faults and the service history of one asset.
@@ -39,7 +39,7 @@ export function RepairHistory({ assetId, price }: { assetId: string; price: numb
         {!empty && !faults.isLoading && !service.isLoading && (
           <p className="text-sm">
             <span className="text-muted-foreground">Repair spend so far: </span>
-            <span className="font-medium tabular-nums">{formatMoney(spend) || 'LKR 0'}</span>
+            <span className="font-medium tabular-nums">{formatMoneyOrZero(spend)}</span>
             {price ? (
               <span className="text-muted-foreground">
                 {' '}
@@ -95,9 +95,7 @@ export function RepairHistory({ assetId, price }: { assetId: string; price: numb
                     {l.job?.vendor ? ` · ${l.job.vendor.name}` : ''}
                   </span>
                   <span className="min-w-0 break-words">{l.work_done}</span>
-                  <span className="text-xs text-muted-foreground">
-                    {formatMoney(l.cost) || 'LKR 0'}
-                  </span>
+                  <span className="text-xs text-muted-foreground">{formatMoneyOrZero(l.cost)}</span>
                   {l.next_due_date && (
                     <span className="text-xs text-muted-foreground">
                       next due {formatDate(l.next_due_date)}

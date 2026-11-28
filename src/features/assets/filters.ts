@@ -8,9 +8,10 @@ import {
 import { formatDate } from '@/lib/format'
 
 import type { AssetListRow } from './api'
+import { staffIdLabel } from '@/lib/staffId'
 
 export type AssetFilters = {
-  /** Free text: tag, serial, person, NID, make or model. Never put in the URL (it may hold an NID). */
+  /** Free text: tag, serial, person, staff ID, make or model. Never put in the URL (it may hold a staff ID). */
   q: string
   category: string
   /** A status code, 'active' (not Retired/Disposed, the default), 'needs_repair' (Faulty or
@@ -70,23 +71,25 @@ export function notesColumn(a: AssetListRow): string {
 }
 
 /** The Asset Register tab, with the workbook's own column headers (docs/BUILD_PLAN.md). */
-export const ASSET_REGISTER_COLUMNS = [
-  'Asset Tag',
-  'Category',
-  'Make',
-  'Model',
-  'Serial Number',
-  'Status',
-  'Condition',
-  'Assigned To',
-  'NID No.',
-  'Department',
-  'Date Assigned',
-  'Specification',
-  'Notes',
-  'Open Faults',
-  'Times Repaired',
-] as const
+export function assetRegisterColumns() {
+  return [
+    'Asset Tag',
+    'Category',
+    'Make',
+    'Model',
+    'Serial Number',
+    'Status',
+    'Condition',
+    'Assigned To',
+    staffIdLabel(),
+    'Department',
+    'Date Assigned',
+    'Specification',
+    'Notes',
+    'Open Faults',
+    'Times Repaired',
+  ] as const
+}
 
 export function assetRegisterRow(a: AssetListRow): (string | number)[] {
   return [
