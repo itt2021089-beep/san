@@ -19,7 +19,14 @@ import { usePeople } from '@/features/people/api'
 import { activeOr, useVendors } from '@/features/lookups/useLookups'
 import { CONDITION_LABELS, FAULT_STATUS_LABELS, labelOf } from '@/lib/constants'
 import { errorMessage } from '@/lib/errors'
-import { formatDate, formatDateTime, formatMoney, todayInColombo } from '@/lib/format'
+import {
+  formatDate,
+  formatDateTime,
+  formatMoney,
+  formatMoneyOrZero,
+  moneyLabel,
+  todayInOrg,
+} from '@/lib/format'
 
 import {
   type FaultRow,
@@ -193,7 +200,7 @@ function FaultEditor({
   const [vendorId, setVendorId] = useState(f.vendor_id ? String(f.vendor_id) : '')
   const [cost, setCost] = useState(f.cost ? String(f.cost) : '')
   const [warranty, setWarranty] = useState(f.under_warranty)
-  const [closedOn, setClosedOn] = useState(f.date_closed ?? todayInColombo())
+  const [closedOn, setClosedOn] = useState(f.date_closed ?? todayInOrg())
   const [remarks, setRemarks] = useState(f.remarks ?? '')
   const inService = f.service_line_id !== null
   const costNumber = cost.trim() === '' ? 0 : Number(cost)
@@ -270,15 +277,15 @@ function FaultEditor({
             </NativeSelect>
           </Field>
           <Field
-            label="Cost (LKR)"
+            label={moneyLabel('Cost')}
             htmlFor="fault-cost"
             error={badCost ? 'Enter an amount of 0 or more.' : undefined}
             hint={
               inService ? (
                 <>
                   Fixed in {f.service_line?.job?.job_no ?? 'a service job'}: the cost is on that
-                  job&apos;s line ({formatMoney(f.service_line?.cost) || 'LKR 0'}), so it is not
-                  counted twice.
+                  job&apos;s line ({formatMoneyOrZero(f.service_line?.cost)}), so it is not counted
+                  twice.
                 </>
               ) : undefined
             }
@@ -334,7 +341,7 @@ function RepairActions({ fault: f }: { fault: FaultRow }) {
   const send = useSendForRepair()
   const back = useBackFromRepair()
   const [vendorId, setVendorId] = useState(f.vendor_id ? String(f.vendor_id) : '')
-  const [date, setDate] = useState(todayInColombo())
+  const [date, setDate] = useState(todayInOrg())
   const [reason, setReason] = useState('')
   const [condition, setCondition] = useState('good')
   const [fixed, setFixed] = useState(true)

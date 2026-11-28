@@ -102,8 +102,8 @@ describe('toAddAssetsArgs', () => {
 
 describe('tagPreview', () => {
   it('shows one tag or a range', () => {
-    expect(tagPreview('LAP', 7, 1)).toBe('PBS-LAP-007')
-    expect(tagPreview('HST', 6, 5)).toBe('PBS-HST-006 to PBS-HST-010')
-    expect(tagPreview('LAP', 1000, 1)).toBe('PBS-LAP-1000')
+    expect(tagPreview('ACM', 'LAP', 7, 1)).toBe('ACM-LAP-007')
+    expect(tagPreview('ACM', 'HST', 6, 5)).toBe('ACM-HST-006 to ACM-HST-010')
+    expect(tagPreview('ACM', 'LAP', 1000, 1)).toBe('ACM-LAP-1000')
   })
 })

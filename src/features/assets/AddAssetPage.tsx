@@ -19,7 +19,7 @@ import { activeOr, lookupKeys, useCategories, useDepartments } from '@/features/
 import { CATEGORY_GROUP_LABELS, COMMON } from '@/lib/constants'
 import { customFieldsOf } from '@/lib/db'
 import { errorMessage } from '@/lib/errors'
-import { todayInColombo } from '@/lib/format'
+import { todayInOrg } from '@/lib/format'
 import { supabase } from '@/lib/supabase'
 
 import { assetKeys, useAsset } from './api'
@@ -35,6 +35,7 @@ import {
   tagPreview,
   toAddAssetsArgs,
 } from './assetForm'
+import { useCompany } from '@/features/org/useOrg'
 
 type Output = z.output<typeof addAssetsSchema>
 
@@ -56,12 +57,13 @@ function emptyValues(): AddAssetsValues {
     notes: '',
     custom_values: {},
     department_id: '',
-    received_date: todayInColombo(),
+    received_date: todayInOrg(),
     reason: '',
   }
 }
 
 export function AddAssetPage() {
+  const company = useCompany()
   const [params] = useSearchParams()
   const fromTag = params.get('from') ?? undefined
   const source = useAsset(fromTag)
@@ -236,7 +238,12 @@ export function AddAssetPage() {
               <p className="rounded-md bg-muted px-3 py-2 text-sm">
                 Will be tagged{' '}
                 <span className="font-mono font-medium">
-                  {tagPreview(category.tag_prefix, category.next_tag_number, quantity)}
+                  {tagPreview(
+                    company.company_code,
+                    category.tag_prefix,
+                    category.next_tag_number,
+                    quantity,
+                  )}
                 </span>
               </p>
             )}

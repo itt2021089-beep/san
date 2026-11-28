@@ -16,6 +16,8 @@ import {
   reportPhotoPath,
   validateReport,
 } from './reportForm'
+import { useBranding } from '@/features/org/useOrg'
+import { applyMainColour } from '@/features/org/brand'
 
 type PublicAsset = {
   asset_tag: string
@@ -48,11 +50,14 @@ const remember = (name: string) => {
 
 /**
  * What a staff member sees after scanning a QR label on a phone, without logging in. It shows
- * only the tag, category, make and model (never a name or NID), takes a name, a few words and an
+ * only the tag, category, make and model (never a name or staff ID), takes a name, a few words and an
  * optional photo, and ends on the fault number. Kept small and plain: it must open fast on a cheap
  * phone over mobile data.
  */
 export function PublicReportPage({ tag }: { tag: string }) {
+  const branding = useBranding()
+  const colour = branding.data?.mainColour
+  useEffect(() => applyMainColour(colour), [colour])
   const [lookup, setLookup] = useState<Lookup>({ state: 'loading' })
   const [name, setName] = useState(remembered)
   const [description, setDescription] = useState('')
@@ -119,9 +124,11 @@ export function PublicReportPage({ tag }: { tag: string }) {
   return (
     <main className="mx-auto flex min-h-dvh max-w-md flex-col gap-4 p-4">
       <header className="flex items-center gap-3">
-        <BrandMark className="size-10" />
+        <BrandMark logoPath={branding.data?.logoPath} className="size-10" />
         <div>
-          <p className="text-sm text-muted-foreground">Phoenix BPO · IT</p>
+          {branding.data && (
+            <p className="text-sm text-muted-foreground">{branding.data.shortName} · IT</p>
+          )}
           <h1 className="text-xl font-semibold">Report a problem</h1>
         </div>
       </header>

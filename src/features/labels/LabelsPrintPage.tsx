@@ -22,6 +22,7 @@ import {
   qrUrl,
   sheetGrid,
 } from './labelSheet'
+import { useCompany } from '@/features/org/useOrg'
 
 /**
  * One label size for every sheet: 50 x 25 mm on A4, starting at the first label (the size and
@@ -279,6 +280,7 @@ function LabelsForm({
 
 /** One label: the QR on the left, the tag large and bold beside it. Tag only; no names. */
 function Label({ asset, svg }: { asset: AssetListRow; svg: string | undefined }) {
+  const company = useCompany()
   return (
     <div
       className="flex items-center gap-[1.5mm] overflow-hidden border border-dashed border-neutral-300 p-[1.5mm] text-black print:border-transparent"
@@ -293,7 +295,7 @@ function Label({ asset, svg }: { asset: AssetListRow; svg: string | undefined })
       />
       <div className="min-w-0 leading-tight">
         <p className="font-mono text-[9pt] font-bold whitespace-nowrap">{asset.asset_tag}</p>
-        <p className="text-[7pt]">Phoenix BPO · IT</p>
+        <p className="text-[7pt]">{company.short_name} · IT</p>
         <p className="text-[7pt]">Scan to report a problem</p>
       </div>
     </div>

@@ -23,10 +23,11 @@ import { assetKeys } from '@/features/assets/api'
 import { useAuth } from '@/features/auth/useAuth'
 import { CONDITION_LABELS, labelOf } from '@/lib/constants'
 import { errorMessage } from '@/lib/errors'
-import { formatDate, todayInColombo } from '@/lib/format'
+import { formatDate, todayInOrg } from '@/lib/format'
 import { supabase } from '@/lib/supabase'
 
 import { peopleKeys, useHoldings, usePerson } from './api'
+import { staffIdLabel } from '@/lib/staffId'
 
 function Detail({ label, children }: { label: string; children: React.ReactNode }) {
   if (!children) return null
@@ -46,7 +47,7 @@ export function PersonPage() {
   const holdings = useHoldings(id)
   const qc = useQueryClient()
   const [leaving, setLeaving] = useState(false)
-  const [leftOn, setLeftOn] = useState(todayInColombo())
+  const [leftOn, setLeftOn] = useState(todayInOrg())
 
   const setStatus = useMutation({
     mutationFn: async (left: boolean) => {
@@ -200,7 +201,7 @@ export function PersonPage() {
       <Card>
         <CardContent>
           <dl className="grid grid-cols-2 gap-x-4 gap-y-3 text-sm sm:grid-cols-3">
-            <Detail label="NID No.">
+            <Detail label={staffIdLabel()}>
               <span className="font-mono">{p.staff_id}</span>
             </Detail>
             <Detail label="Department">{p.department?.name ?? 'None'}</Detail>

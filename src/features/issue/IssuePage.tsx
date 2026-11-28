@@ -17,7 +17,7 @@ import { useStockList } from '@/features/stock/api'
 import { CONDITION_LABELS } from '@/lib/constants'
 import type { Condition } from '@/lib/db'
 import { errorMessage } from '@/lib/errors'
-import { todayInColombo } from '@/lib/format'
+import { todayInOrg } from '@/lib/format'
 
 import { AssetPicker } from './AssetPicker'
 import { type IssueLine, issueItems, spareShortcuts, stockNeeded } from './handover'
@@ -127,7 +127,7 @@ function IssueForm({
 
   const [person, setPerson] = useState<PersonRow | null>(startPerson)
   const [lines, setLines] = useState<IssueLine[]>(startAsset ? [lineFor(startAsset)] : [])
-  const [date, setDate] = useState(todayInColombo())
+  const [date, setDate] = useState(todayInOrg())
   const [reason, setReason] = useState(newJoiner ? 'New joiner' : '')
   const [makeForm, setMakeForm] = useState(true)
   const [showAllKinds, setShowAllKinds] = useState(false)

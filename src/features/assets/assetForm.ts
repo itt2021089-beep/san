@@ -158,8 +158,13 @@ export function toAssetUpdate(values: AssetDetailsValues, fields: CustomField[])
   }
 }
 
-/** Tags a bulk add will get, for the preview: PBS-LAP-007, or PBS-LAP-007 to PBS-LAP-011. */
-export function tagPreview(prefix: string, nextNumber: number, quantity: number): string {
-  const tag = (n: number) => `PBS-${prefix}-${String(n).padStart(3, '0')}`
+/** Tags a bulk add will get, for the preview: ACM-LAP-007, or ACM-LAP-007 to ACM-LAP-011. */
+export function tagPreview(
+  companyCode: string,
+  prefix: string,
+  nextNumber: number,
+  quantity: number,
+): string {
+  const tag = (n: number) => `${companyCode}-${prefix}-${String(n).padStart(3, '0')}`
   return quantity <= 1 ? tag(nextNumber) : `${tag(nextNumber)} to ${tag(nextNumber + quantity - 1)}`
 }

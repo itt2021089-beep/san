@@ -116,9 +116,6 @@ export const ACTIVE_STATUSES: AssetStatus[] = [
 /** A department of null shows as this. */
 export const COMMON = 'Common'
 
-/** Dates are shown DD/MM/YYYY and times in Asia/Colombo. */
-export const TIME_ZONE = 'Asia/Colombo'
-
 /** Label for a code, falling back to the code itself so nothing ever shows blank. */
 export function labelOf<K extends string>(
   labels: Record<K, string>,

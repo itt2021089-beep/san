@@ -18,10 +18,11 @@ import {
 import { useAuth } from '@/features/auth/useAuth'
 import { SERVICE_JOB_TYPE_LABELS, labelOf } from '@/lib/constants'
 import { downloadWorkbook, exportFileName } from '@/lib/excel'
-import { formatDate, formatMoney, todayInColombo } from '@/lib/format'
+import { formatDate, formatMoneyOrZero, orgSettings, todayInOrg } from '@/lib/format'
 
 import { useServiceJobs } from './api'
-import { filterJobs, jobCost, SERVICE_COLUMNS, serviceRows } from './filters'
+import { filterJobs, jobCost, serviceColumns, serviceRows } from './filters'
+import { fileNamePart } from '@/features/org/useOrg'
 
 export function ServiceListPage() {
   const { profile } = useAuth()
@@ -43,9 +44,10 @@ export function ServiceListPage() {
               variant="outline"
               disabled={!rows.length}
               onClick={() =>
-                void downloadWorkbook(exportFileName('Service_Phoenix_BPO', todayInColombo()), [
-                  { name: 'Service Log', columns: SERVICE_COLUMNS, rows: serviceRows(rows) },
-                ])
+                void downloadWorkbook(
+                  exportFileName(`Service_${fileNamePart(orgSettings().shortName)}`, todayInOrg()),
+                  [{ name: 'Service Log', columns: serviceColumns(), rows: serviceRows(rows) }],
+                )
               }
             >
               <Download /> Export to Excel
@@ -119,7 +121,7 @@ export function ServiceListPage() {
                     <TableCell className="hidden md:table-cell">{j.vendor?.name}</TableCell>
                     <TableCell className="text-right tabular-nums">{j.lines.length}</TableCell>
                     <TableCell className="text-right tabular-nums">
-                      {formatMoney(jobCost(j)) || 'LKR 0'}
+                      {formatMoneyOrZero(jobCost(j))}
                     </TableCell>
                   </TableRow>
                 ))}

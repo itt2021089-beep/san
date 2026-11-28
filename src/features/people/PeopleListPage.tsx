@@ -18,17 +18,19 @@ import {
 import { useAuth } from '@/features/auth/useAuth'
 import { useDepartments } from '@/features/lookups/useLookups'
 import { downloadWorkbook, exportFileName } from '@/lib/excel'
-import { todayInColombo } from '@/lib/format'
+import { orgSettings, todayInOrg } from '@/lib/format'
 
 import { heldCount, usePeople } from './api'
-import { EMPTY_PEOPLE_FILTERS, filterPeople, PEOPLE_COLUMNS, peopleRow } from './filters'
+import { EMPTY_PEOPLE_FILTERS, filterPeople, peopleColumns, peopleRow } from './filters'
+import { staffIdLabel } from '@/lib/staffId'
+import { fileNamePart } from '@/features/org/useOrg'
 
 export function PeopleListPage() {
   const { profile } = useAuth()
   const isAdmin = profile?.role === 'admin'
   const navigate = useNavigate()
   const [params, setParams] = useSearchParams()
-  // Search text stays out of the URL: it may be an NID (CLAUDE.md).
+  // Search text stays out of the URL: it may be a staff ID (CLAUDE.md).
   const [q, setQ] = useState('')
   const filters = {
     q,
@@ -57,9 +59,10 @@ export function PeopleListPage() {
               variant="outline"
               disabled={!rows.length}
               onClick={() =>
-                void downloadWorkbook(exportFileName('People_Phoenix_BPO', todayInColombo()), [
-                  { name: 'People', columns: PEOPLE_COLUMNS, rows: rows.map(peopleRow) },
-                ])
+                void downloadWorkbook(
+                  exportFileName(`People_${fileNamePart(orgSettings().shortName)}`, todayInOrg()),
+                  [{ name: 'People', columns: peopleColumns(), rows: rows.map(peopleRow) }],
+                )
               }
             >
               <Download /> Export to Excel
@@ -78,7 +81,7 @@ export function PeopleListPage() {
         <Input
           type="search"
           aria-label="Search"
-          placeholder="Search name, NID, designation..."
+          placeholder={`Search name, ${staffIdLabel()}, designation...`}
           value={q}
           onChange={(e) => setQ(e.target.value)}
         />
@@ -117,7 +120,7 @@ export function PeopleListPage() {
               <TableHeader>
                 <TableRow>
                   <TableHead>Name</TableHead>
-                  <TableHead className="hidden sm:table-cell">NID No.</TableHead>
+                  <TableHead className="hidden sm:table-cell">{staffIdLabel()}</TableHead>
                   <TableHead>Department</TableHead>
                   <TableHead className="hidden md:table-cell">Designation</TableHead>
                   <TableHead className="text-right">Holds</TableHead>

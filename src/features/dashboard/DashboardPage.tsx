@@ -24,7 +24,7 @@ import {
   TableRow,
 } from '@/components/ui/table'
 import { useAuth } from '@/features/auth/useAuth'
-import { formatDate, todayInColombo } from '@/lib/format'
+import { formatDate, todayInOrg } from '@/lib/format'
 import { cn } from '@/lib/utils'
 
 import { type AttentionItem, attentionItems, type DueRow, dueLabel, sortDue } from './panels'
@@ -95,7 +95,7 @@ export function DashboardPage() {
 
   return (
     <div className="space-y-6">
-      <PageHeader title="Home" description={`Today is ${formatDate(todayInColombo())}.`} />
+      <PageHeader title="Home" description={`Today is ${formatDate(todayInOrg())}.`} />
 
       {profile?.role === 'admin' && (
         <div className="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap">

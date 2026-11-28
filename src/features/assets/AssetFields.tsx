@@ -10,6 +10,7 @@ import type { CustomField } from '@/lib/db'
 
 import { useMakesModels } from './api'
 import type { AssetDetailsValues } from './assetForm'
+import { moneyLabel } from '@/lib/format'
 
 // The fields Add and Edit share. Both forms' values include these keys.
 type Shared = Omit<AssetDetailsValues, 'serial_number'>
@@ -114,7 +115,7 @@ export function AssetFields({
             <Input id="purchase_date" type="date" {...register('purchase_date')} />
           </Field>
           <Field
-            label="Purchase price (LKR)"
+            label={moneyLabel('Purchase price')}
             htmlFor="purchase_price"
             error={errors.purchase_price?.message}
           >

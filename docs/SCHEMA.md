@@ -356,15 +356,15 @@ trigger organizations_locks (security definer): refuses a new company_code once 
 audited (audit_log), like the other settings tables.
 ```
 The migration inserts one neutral row ("My company", code `ORG`, USD, UTC); `seed.sql` sets the
-example company's values. Settings → Company edits it. Nothing reads these settings yet: step 4
-makes the database follow them and step 5 the screens.
+example company's values. Settings → Company edits it. The database follows it (step 4) and so
+do the screens (step 5: `useOrg()` signed in, `get_branding()` before sign-in).
 
 ### settings
 ```
 key    text PK
 value  jsonb not null
 in the baseline:
-  company_name             "My company"   -- seed.sql sets the example company's name
+  company_name             "My company"   -- unused since step 5 (organizations.name); drop later
   reminder_window_days     30
   report_rate_limit        3      -- max QR reports per asset per hour
   report_rate_limit_total  20     -- max QR reports per hour across all assets

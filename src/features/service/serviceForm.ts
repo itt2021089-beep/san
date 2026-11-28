@@ -1,4 +1,5 @@
 import type { Json } from '@/lib/database.types'
+import { stripMoney } from '@/lib/format'
 
 export type ServiceLineDraft = {
   /** Local key, so React can keep rows apart while they are edited. */
@@ -22,9 +23,9 @@ export type ServiceHeaderDraft = {
   notes: string
 }
 
-/** '12,500' / 'LKR 12500' / '' -> a number, or NaN when it is not an amount. */
+/** '12,500' / 'LKR 12500' / '$12.50' / '' -> a number, or NaN when it is not an amount. */
 export function parseAmount(text: string): number {
-  const t = text.replace(/LKR|,|\s/gi, '')
+  const t = stripMoney(text)
   if (t === '') return 0
   const n = Number(t)
   return Number.isFinite(n) && n >= 0 ? n : NaN

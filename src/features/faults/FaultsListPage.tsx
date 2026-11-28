@@ -23,11 +23,12 @@ import { useCategories } from '@/features/lookups/useLookups'
 import { ACTIVE_STATUSES } from '@/lib/constants'
 import { FAULT_STATUS_LABELS } from '@/lib/constants'
 import { downloadWorkbook, exportFileName } from '@/lib/excel'
-import { formatDate, formatMoney, todayInColombo } from '@/lib/format'
+import { formatDate, formatMoney, orgSettings, todayInOrg } from '@/lib/format'
 
 import { reporterName, useFaults } from './api'
 import { FaultStatusBadge } from './FaultStatusBadge'
-import { EMPTY_FAULT_FILTERS, FAULT_COLUMNS, faultRow, filterFaults, isNewFromQr } from './filters'
+import { EMPTY_FAULT_FILTERS, faultColumns, faultRow, filterFaults, isNewFromQr } from './filters'
+import { fileNamePart } from '@/features/org/useOrg'
 
 /** A report a staff member sent from a QR label that nobody has opened yet. */
 function QrBadge() {
@@ -88,9 +89,10 @@ export function FaultsListPage() {
               variant="outline"
               disabled={!rows.length}
               onClick={() =>
-                void downloadWorkbook(exportFileName('Faults_Phoenix_BPO', todayInColombo()), [
-                  { name: 'Fault Log', columns: FAULT_COLUMNS, rows: rows.map(faultRow) },
-                ])
+                void downloadWorkbook(
+                  exportFileName(`Faults_${fileNamePart(orgSettings().shortName)}`, todayInOrg()),
+                  [{ name: 'Fault Log', columns: faultColumns(), rows: rows.map(faultRow) }],
+                )
               }
             >
               <Download /> Export to Excel

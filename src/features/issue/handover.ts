@@ -53,7 +53,7 @@ export function overallReturnCondition(lines: ReturnLine[]): ReturnCondition {
   return 'good'
 }
 
-/** Names of accessories marked missing, for the form's remarks ("Missing: Mouse (PBS-LAP-001)"). */
+/** Names of accessories marked missing, for the form's remarks ("Missing: Mouse (ACM-LAP-001)"). */
 export function missingSummary(
   lines: ReturnLine[],
   tagOf: (assetId: string) => string,

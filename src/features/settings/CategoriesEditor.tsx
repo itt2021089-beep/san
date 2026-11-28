@@ -24,6 +24,7 @@ import { supabase } from '@/lib/supabase'
 
 import { type Draft, draftToRow, toDraft } from './categoryDraft'
 import { keyFromLabel } from './customFieldsEditor'
+import { useCompany } from '@/features/org/useOrg'
 
 const FIELD_TYPES: CustomField['type'][] = ['text', 'number', 'date', 'boolean', 'select']
 const FIELD_TYPE_LABELS: Record<CustomField['type'], string> = {
@@ -35,6 +36,7 @@ const FIELD_TYPE_LABELS: Record<CustomField['type'], string> = {
 }
 
 export function CategoriesEditor({ rows, canEdit }: { rows: Category[]; canEdit: boolean }) {
+  const company = useCompany()
   const qc = useQueryClient()
   const [editing, setEditing] = useState<number | 'new' | null>(null)
   const [draft, setDraft] = useState<Draft>(toDraft(null))
@@ -281,7 +283,7 @@ export function CategoriesEditor({ rows, canEdit }: { rows: Category[]; canEdit:
                 </TableCell>
                 <TableCell className="font-mono">{c.tag_prefix}</TableCell>
                 <TableCell className="hidden font-mono text-xs md:table-cell">
-                  PBS-{c.tag_prefix}-{String(c.next_tag_number).padStart(3, '0')}
+                  {company.company_code}-{c.tag_prefix}-{String(c.next_tag_number).padStart(3, '0')}
                 </TableCell>
                 <TableCell className="text-right tabular-nums">{c.min_spares}</TableCell>
                 <TableCell className="hidden text-right tabular-nums md:table-cell">

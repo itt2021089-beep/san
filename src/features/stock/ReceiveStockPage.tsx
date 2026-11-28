@@ -31,11 +31,12 @@ import { activeOr, lookupKeys, useCategories, useVendors } from '@/features/look
 import { CATEGORY_GROUP_LABELS } from '@/lib/constants'
 import { customFieldsOf } from '@/lib/db'
 import { errorMessage } from '@/lib/errors'
-import { formatDate, todayInColombo } from '@/lib/format'
+import { formatDate, moneyLabel, todayInOrg } from '@/lib/format'
 import { supabase } from '@/lib/supabase'
 
 import { stockKeys } from './api'
 import { monthsBetween, serialSummary, warrantyUntil } from './receiveStock'
+import { useCompany } from '@/features/org/useOrg'
 
 type Output = z.output<typeof addAssetsSchema>
 
@@ -49,7 +50,7 @@ function emptyValues(): AddAssetsValues {
     condition: 'new',
     specification: '',
     accessories_note: '',
-    purchase_date: todayInColombo(),
+    purchase_date: todayInOrg(),
     purchase_price: '',
     supplier_id: '',
     invoice_no: '',
@@ -57,7 +58,7 @@ function emptyValues(): AddAssetsValues {
     notes: '',
     custom_values: {},
     department_id: '',
-    received_date: todayInColombo(),
+    received_date: todayInOrg(),
     reason: '',
   }
 }
@@ -83,6 +84,7 @@ function useLastDelivery(categoryId: number | null) {
 
 /** Receive a delivery into stock: details once, serials pasted in, every unit lands as Spare. */
 export function ReceiveStockPage() {
+  const company = useCompany()
   const categories = useCategories()
   const vendors = useVendors()
   const makesModels = useMakesModels()
@@ -274,7 +276,12 @@ export function ReceiveStockPage() {
               <p className="rounded-md bg-muted px-3 py-2 text-sm">
                 Will be tagged{' '}
                 <span className="font-mono font-medium">
-                  {tagPreview(category.tag_prefix, category.next_tag_number, quantity)}
+                  {tagPreview(
+                    company.company_code,
+                    category.tag_prefix,
+                    category.next_tag_number,
+                    quantity,
+                  )}
                 </span>
               </p>
             )}
@@ -348,7 +355,7 @@ export function ReceiveStockPage() {
               <Input id="purchase_date" type="date" {...register('purchase_date')} />
             </Field>
             <Field
-              label="Price each (LKR)"
+              label={moneyLabel('Price each')}
               htmlFor="purchase_price"
               error={errors.purchase_price?.message}
             >

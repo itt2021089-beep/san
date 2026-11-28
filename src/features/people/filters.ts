@@ -1,9 +1,10 @@
 import { formatDate } from '@/lib/format'
 
 import { heldCount, type PersonRow } from './api'
+import { staffIdLabel } from '@/lib/staffId'
 
 export type PeopleFilters = {
-  /** Name, NID, designation or contact. Never put in the URL (it may hold an NID). */
+  /** Name, staff ID, designation or contact. Never put in the URL (it may hold a staff ID). */
   q: string
   /** 'active' (default), 'left' or 'all'. */
   status: string
@@ -30,17 +31,19 @@ export function filterPeople(rows: PersonRow[], f: PeopleFilters): PersonRow[] {
   })
 }
 
-export const PEOPLE_COLUMNS = [
-  'Name',
-  'NID No.',
-  'Department',
-  'Designation',
-  'Contact No.',
-  'Status',
-  'Joined',
-  'Left',
-  'Items Held',
-] as const
+export function peopleColumns() {
+  return [
+    'Name',
+    staffIdLabel(),
+    'Department',
+    'Designation',
+    'Contact No.',
+    'Status',
+    'Joined',
+    'Left',
+    'Items Held',
+  ] as const
+}
 
 export function peopleRow(p: PersonRow): (string | number)[] {
   return [

@@ -169,15 +169,21 @@ Each step is one commit, with lint, tests and build green, as in Phoenix.
    - SQL tests: new suite `settings.sql` (in CI): `ACM-` tags, the code lock, each ID type good
      and bad, a refused type change, London vs Colombo near midnight, no literals left. The
      older suites set the company to `PBS`, NIC and Colombo at their start.
-5. **The screens follow the settings.**
-   - A `useOrg()` hook; formatters take the company's currency, date format and timezone.
-   - Today that means:
-     - "Phoenix" in 18 files;
-     - "LKR" in about 20 files;
-     - "NID" in about 34 files;
-     - the export file names.
-   - `BrandMark` shows the company logo, with SAN's logo when none is set.
-   - Unit tests for the formatters.
+5. [x] **The screens follow the settings** (28/11/2026). No schema change.
+   - `useOrg()` reads the `organizations` row once; an `OrgGate` route loads it before any
+     signed-in screen. The login and QR report pages use `get_branding()`.
+   - `src/lib/format.ts`: money through `Intl.NumberFormat` in the company currency
+     (`LKR 12,500`, `$12,500.00`), the company date format, `formatDateTime` and `todayInOrg()`
+     in the company timezone, `moneyLabel('Price')` -> "Price (USD)". Unit tests for each.
+   - `src/lib/staffId.ts` replaces `nid.ts`: tidy and check per ID type, as the SQL trigger.
+     The label follows the type (NIC, Employee no, Passport no, Staff ID).
+   - Phoenix names, LKR labels, NID wording, export file names (company short name), tag
+     previews, handover and leaver headers and acknowledgement, and QR labels follow the settings.
+   - `BrandMark` shows the company logo, SAN's "S" otherwise; the main colour sets `--primary`.
+     The app's own name is SAN (`VITE_APP_NAME` overrides it at build time).
+   - Excel import accepts the company's ID label and the old "NID No." / "Cost (LKR)" headers.
+   - The old `settings.company_name` key is still in the database, unused; dropping it needs a
+     migration, left for later.
 6. **Docs:**
    - **README:** what SAN is, the Phoenix story, screenshots made with the fictional data.
    - **SCHEMA**, and a general `CLAUDE.md` / `AGENTS.md`.

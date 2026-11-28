@@ -1,5 +1,5 @@
 import { COMMON, SERVICE_JOB_TYPE_LABELS, labelOf } from '@/lib/constants'
-import { formatDate } from '@/lib/format'
+import { formatDate, moneyLabel } from '@/lib/format'
 
 import type { ServiceJobRow } from './api'
 
@@ -27,17 +27,19 @@ export const jobCost = (j: ServiceJobRow): number =>
   j.lines.reduce((sum, l) => sum + Number(l.cost), 0)
 
 /** The workbook's Service Log tab: one row per line (docs/BUILD_PLAN.md, Spec: Excel export). */
-export const SERVICE_COLUMNS = [
-  'Job No',
-  'Date',
-  'Vendor',
-  'Type',
-  'Asset Tag',
-  'Department',
-  'Work Done',
-  'Cost (LKR)',
-  'Next Due',
-] as const
+export function serviceColumns() {
+  return [
+    'Job No',
+    'Date',
+    'Vendor',
+    'Type',
+    'Asset Tag',
+    'Department',
+    'Work Done',
+    moneyLabel('Cost'),
+    'Next Due',
+  ] as const
+}
 
 export function serviceRows(jobs: ServiceJobRow[]): (string | number)[][] {
   return jobs.flatMap((j) =>

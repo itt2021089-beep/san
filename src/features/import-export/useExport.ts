@@ -4,7 +4,7 @@ import type { AssetListRow } from '@/features/assets/api'
 import { FAULT_SELECT, type FaultRow } from '@/features/faults/api'
 import { JOB_SELECT, type ServiceJobRow } from '@/features/service/api'
 import { downloadWorkbook, exportFileName } from '@/lib/excel'
-import { todayInColombo } from '@/lib/format'
+import { orgSettings, todayInOrg } from '@/lib/format'
 import { supabase } from '@/lib/supabase'
 
 import {
@@ -14,6 +14,7 @@ import {
   type DashboardCounts,
   type StockRow,
 } from './exportWorkbook'
+import { fileNamePart } from '@/features/org/useOrg'
 
 const ASSET_SELECT = `
   id, asset_tag, make, model, serial_number, status, condition, date_assigned, specification,
@@ -74,7 +75,7 @@ export function useExportWorkbook() {
         if (r.error) throw r.error
 
       await downloadWorkbook(
-        exportFileName('IT_Asset_Inventory_Phoenix_BPO', todayInColombo()),
+        exportFileName(`IT_Asset_Inventory_${fileNamePart(orgSettings().shortName)}`, todayInOrg()),
         buildSheets({
           assets: assets.data ?? [],
           changes: changes.data ?? [],

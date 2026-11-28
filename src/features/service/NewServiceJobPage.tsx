@@ -16,7 +16,14 @@ import { type FaultRow, useFaults } from '@/features/faults/api'
 import { activeOr, useCategories, useDepartments, useVendors } from '@/features/lookups/useLookups'
 import { COMMON, SERVICE_JOB_TYPE_LABELS } from '@/lib/constants'
 import { errorMessage } from '@/lib/errors'
-import { formatDate, formatMoney, todayInColombo } from '@/lib/format'
+import {
+  formatDate,
+  formatMoney,
+  formatMoneyOrZero,
+  moneyLabel,
+  stripMoney,
+  todayInOrg,
+} from '@/lib/format'
 
 import { useRecordServiceJob } from './api'
 import {
@@ -92,7 +99,7 @@ function ServiceJobForm({
   const [header, setHeader] = useState<ServiceHeaderDraft>({
     vendorId: '',
     jobType: 'cleaning',
-    serviceDate: todayInColombo(),
+    serviceDate: todayInOrg(),
     invoiceNo: '',
     invoiceTotal: '',
     notes: '',
@@ -229,7 +236,7 @@ function ServiceJobForm({
             />
           </Field>
           <Field
-            label="Invoice total (LKR)"
+            label={moneyLabel('Invoice total')}
             htmlFor="job-total"
             hint="As printed on the invoice. Optional; used to check the lines add up."
           >
@@ -265,7 +272,7 @@ function ServiceJobForm({
                 onChange={(e) => setDefaultWork(e.target.value)}
               />
             </Field>
-            <Field label="Cost each (LKR)" htmlFor="default-cost">
+            <Field label={moneyLabel('Cost each')} htmlFor="default-cost">
               <Input
                 id="default-cost"
                 inputMode="decimal"
@@ -413,7 +420,11 @@ function ServiceJobForm({
                         onChange={(e) => setLine(l.key, { workDone: e.target.value })}
                       />
                     </Field>
-                    <Field label="Cost (LKR)" htmlFor={`cost-${l.key}`} className="sm:col-span-1">
+                    <Field
+                      label={moneyLabel('Cost')}
+                      htmlFor={`cost-${l.key}`}
+                      className="sm:col-span-1"
+                    >
                       <Input
                         id={`cost-${l.key}`}
                         inputMode="decimal"
@@ -475,15 +486,13 @@ function ServiceJobForm({
             <span>
               {lines.length} line{lines.length === 1 ? '' : 's'}
             </span>
-            <span className="font-medium tabular-nums">
-              Lines total {formatMoney(total) || 'LKR 0'}
-            </span>
+            <span className="font-medium tabular-nums">Lines total {formatMoneyOrZero(total)}</span>
           </div>
           {mismatch !== null && (
             <Alert role="status">
               <AlertDescription>
-                The lines add up to {formatMoney(total) || 'LKR 0'}, but the invoice total is{' '}
-                {formatMoney(Number(header.invoiceTotal.replace(/,|LKR|\s/gi, '')))}. That is{' '}
+                The lines add up to {formatMoneyOrZero(total)}, but the invoice total is{' '}
+                {formatMoney(Number(stripMoney(header.invoiceTotal)))}. That is{' '}
                 {formatMoney(Math.abs(mismatch))} {mismatch > 0 ? 'more' : 'less'} on the invoice.
                 You can still save it.
               </AlertDescription>

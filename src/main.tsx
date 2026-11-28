@@ -14,7 +14,7 @@ import './index.css'
  */
 async function start() {
   // React logs a crashed screen's full error text by default. That text can carry a name or an
-  // NID (CLAUDE.md: never in console logs), so only the kind of error is logged, by the
+  // staff ID (CLAUDE.md: never in console logs), so only the kind of error is logged, by the
   // ErrorBoundary and here for anything uncaught.
   const root = createRoot(document.getElementById('root')!, {
     onCaughtError: () => {},

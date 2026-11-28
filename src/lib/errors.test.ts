@@ -8,7 +8,7 @@ describe('errorMessage', () => {
       message: 'duplicate key value violates unique constraint "employees_staff_id_key"',
       details: 'Key (staff_id)=(200012345678) already exists.',
     }
-    expect(errorMessage(err)).toBe('Someone already has that NID.')
+    expect(errorMessage(err)).toBe('Someone already has that staff ID.')
     // The NID in `details` never reaches the screen.
     expect(errorMessage(err)).not.toContain('200012345678')
   })

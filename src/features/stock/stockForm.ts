@@ -1,6 +1,6 @@
 import { STOCK_MOVEMENT_TYPE_LABELS, labelOf } from '@/lib/constants'
 import type { StockMovementType } from '@/lib/db'
-import { formatDate } from '@/lib/format'
+import { formatDate, moneyLabel } from '@/lib/format'
 
 /** What Sahan picks on the stock page. "Issue" here is a handout without a laptop. */
 export type StockAction = 'received' | 'issued' | 'adjusted' | 'written_off'
@@ -124,17 +124,19 @@ export function movementParty(m: MovementRow): string {
   )
 }
 
-export const MOVEMENT_COLUMNS = [
-  'Date',
-  'Type',
-  'Qty',
-  'Who / Vendor',
-  'Asset Tag',
-  'Log ID',
-  'Unit Cost (LKR)',
-  'Reference',
-  'Notes',
-] as const
+export function movementColumns() {
+  return [
+    'Date',
+    'Type',
+    'Qty',
+    'Who / Vendor',
+    'Asset Tag',
+    'Log ID',
+    moneyLabel('Unit Cost'),
+    'Reference',
+    'Notes',
+  ] as const
+}
 
 export function movementRow(m: MovementRow): (string | number)[] {
   return [

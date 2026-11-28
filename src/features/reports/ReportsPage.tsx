@@ -8,12 +8,13 @@ import { Button } from '@/components/ui/button'
 import { useServiceJobs } from '@/features/service/api'
 import { SERVICE_JOB_TYPE_LABELS, labelOf } from '@/lib/constants'
 import { downloadWorkbook, exportFileName } from '@/lib/excel'
-import { formatDate, formatMoney, todayInColombo } from '@/lib/format'
+import { formatDate, formatMoneyOrZero, orgSettings, todayInOrg } from '@/lib/format'
 import { cn } from '@/lib/utils'
 
-import { serviceByVendor, VENDOR_COLUMNS, vendorCells } from './reports'
+import { serviceByVendor, vendorColumns, vendorCells } from './reports'
+import { fileNamePart } from '@/features/org/useOrg'
 
-const money = (n: number | null | undefined) => formatMoney(n ?? 0) || 'LKR 0'
+const money = (n: number | null | undefined) => formatMoneyOrZero(n ?? 0)
 
 /** Service history by vendor, on screen and in an Excel file. Everyone who can log in may read it. */
 export function ReportsPage() {
@@ -54,8 +55,11 @@ function VendorsReport() {
           disabled={!rows.length}
           onClick={() =>
             void downloadWorkbook(
-              exportFileName('Service_by_Vendor_Phoenix_BPO', todayInColombo()),
-              [{ name: 'Service by vendor', columns: VENDOR_COLUMNS, rows: vendorCells(rows) }],
+              exportFileName(
+                `Service_by_Vendor_${fileNamePart(orgSettings().shortName)}`,
+                todayInOrg(),
+              ),
+              [{ name: 'Service by vendor', columns: vendorColumns(), rows: vendorCells(rows) }],
             )
           }
         />

@@ -14,7 +14,7 @@ export function NoAccessPage() {
           <CardTitle>Ask IT for access</CardTitle>
           <CardDescription>
             You are signed in{email ? ` as ${email}` : ''}, but this account has not been given
-            access to Phoenix Inventory yet. Please ask Sahan in IT to set it up.
+            access to this app yet. Please ask your IT admin to set it up.
           </CardDescription>
         </CardHeader>
         <CardContent>

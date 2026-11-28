@@ -7,8 +7,10 @@ import { Button } from '@/components/ui/button'
 import { SignedCopy } from '@/features/photos/SignedCopy'
 import { formatDate } from '@/lib/format'
 
-import { ACKNOWLEDGEMENT, box, formLines, padRows } from './handoverForm'
+import { box, formLines, padRows } from './handoverForm'
 import { useHandoverForm } from './useHandoverForm'
+import { staffIdLabel } from '@/lib/staffId'
+import { companyLine, useCompany } from '@/features/org/useOrg'
 
 const cell = 'border border-black px-1.5 py-1 align-top'
 const label = 'text-[10px] uppercase tracking-wide text-neutral-600'
@@ -29,10 +31,12 @@ function SignatureColumn({ title, name }: { title: string; name?: string | null 
   )
 }
 
-/** A4 portrait, matching the paper IT Equipment Handover Form (docs/BUILD_PLAN.md). */
+/** A4 portrait, matching the paper handover form (docs/BUILD_PLAN.md). Title, company line and
+ * acknowledgement come from Settings -> Company. */
 export function HandoverFormPrint() {
   const { formNo } = useParams()
   const { data: f, isLoading, error } = useHandoverForm(formNo)
+  const company = useCompany()
 
   if (!f) {
     return (
@@ -71,10 +75,10 @@ export function HandoverFormPrint() {
         {/* 1. Header */}
         <header className="mb-3 flex items-start justify-between border-b-2 border-black pb-2">
           <div className="flex items-center gap-3">
-            <BrandMark className="size-12" />
+            <BrandMark logoPath={company.logo_path} className="size-12" />
             <div>
-              <p className="text-lg font-bold tracking-wide">PHOENIX BPO SOLUTIONS</p>
-              <p className="text-base font-semibold">IT Equipment Handover Form</p>
+              <p className="text-lg font-bold tracking-wide">{companyLine(company)}</p>
+              <p className="text-base font-semibold">{company.handover_title}</p>
             </div>
           </div>
           <dl className="text-right text-xs">
@@ -103,7 +107,7 @@ export function HandoverFormPrint() {
           <table className="w-full border-collapse">
             <tbody>
               {[
-                ['Employee name', e?.full_name, 'NID No.', e?.staff_id],
+                ['Employee name', e?.full_name, staffIdLabel(), e?.staff_id],
                 ['Department', e?.department?.name, 'Designation', e?.designation],
                 ['Contact no.', e?.contact_no, '', ''],
               ].map(([l1, v1, l2, v2]) => (
@@ -177,7 +181,7 @@ export function HandoverFormPrint() {
         <section className="mb-3">
           <h2 className="mb-1 text-sm font-semibold">Employee acknowledgement</h2>
           <ul className="list-disc space-y-0.5 pl-5 text-[11.5px]">
-            {ACKNOWLEDGEMENT.map((t) => (
+            {company.handover_acknowledgement.map((t) => (
               <li key={t}>{t}</li>
             ))}
           </ul>
