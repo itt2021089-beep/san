@@ -98,7 +98,7 @@ export function LoginPage() {
             </Button>
 
             <p className="text-sm text-muted-foreground">
-              Forgotten your password? Ask Sahan in IT to reset it.
+              Forgotten your password? Ask your IT admin to reset it.
             </p>
           </form>
         </CardContent>
