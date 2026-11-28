@@ -198,12 +198,24 @@ Each step is one commit, with lint, tests and build green, as in Phoenix.
      passes) until its secrets are set. Backups are now named `san-backup-<date>`.
    - **`docs/USER_GUIDE.md`** made general (no Phoenix, "staff ID", follows the settings).
    - **LICENSE:** MIT, copyright 2026 Sahan Samidhu (decision 11).
-7. **Leak scan, then go public.**
-   - `npm run scan:leaks`, also run in CI, fails on:
-     - NIC-shaped numbers outside the known fake ones;
-     - `sb_secret_`, `service_role` and key-shaped strings;
-     - any `.xlsx` file.
-   - Once it passes on the whole repo, you switch the repo to public.
+7. [x] **Leak scan** (28/11/2026). Going public is the one step left, and it's yours.
+   - `npm run scan:leaks` (`scripts/scan-leaks.mjs`, Node only) checks every file git would
+     commit; `npm run scan:leaks -- --history` checks every file in every commit, and the commit
+     messages. Both run in CI's `leaks` job. It names the file and line, never the full value.
+   - It fails on NIC-shaped numbers outside a short list of obviously fake ones, `sb_secret_`
+     keys, `service_role` followed by a key, JWTs, private keys, Postgres URLs with a real
+     password, any `.xlsx` except `tests/fixtures/sample-workbook.xlsx`, and `.env` files other
+     than `.env.example`. Lockfile integrity hashes are skipped.
+   - Passed on the current files and on the whole history (26 commits). A one-off check against
+     a private list of real Phoenix staff names and NIC numbers (kept outside the repo) found
+     none, in files, history, commit messages or the test workbook's cells; the only match was
+     your own name as the author.
+   - Phoenix leftovers made generic: tests, scripts and SQL suites use the fictional `BGE` tag
+     code instead of Phoenix's `PBS`; the browser storage keys and a test QR URL no longer say
+     Phoenix. History notes ("built from Phoenix Inventory") stay.
+
+**Phase 1 is done**, except switching the GitHub repo to public, which you do yourself after
+merging (GitHub → Settings → General → Danger Zone → Change visibility).
 
 ## Not in phase 1
 - More than one company in a database (phase 2).
