@@ -15,10 +15,12 @@ import { VENDOR_KIND_LABELS } from '@/lib/constants'
 import { cn } from '@/lib/utils'
 
 import { CategoriesEditor } from './CategoriesEditor'
+import { CompanyEditor } from './CompanyEditor'
 import { ThresholdsEditor } from './ThresholdsEditor'
 import { ListEditor } from './ListEditor'
 
 const TABS = [
+  { key: 'company', label: 'Company' },
   { key: 'categories', label: 'Categories' },
   { key: 'accessories', label: 'Accessories' },
   { key: 'departments', label: 'Departments' },
@@ -33,15 +35,17 @@ export function SettingsPage() {
   const { profile } = useAuth()
   const canEdit = profile?.role === 'admin'
   const [params, setParams] = useSearchParams()
-  const tab = TABS.find((t) => t.key === params.get('tab'))?.key ?? 'categories'
+  const tab = TABS.find((t) => t.key === params.get('tab'))?.key ?? 'company'
 
   const categories = useCategories()
   const accessories = useAccessoryTypes()
   const stock = useStockItems()
   const departments = useDepartments()
   const vendors = useVendors()
-  // The thresholds tab loads its own rows, so it has no query to show a spinner for here.
-  const active = { categories, accessories, departments, vendors, thresholds: null }[tab]
+  // The company and thresholds tabs load their own rows, so they have no query to show here.
+  const active = { company: null, categories, accessories, departments, vendors, thresholds: null }[
+    tab
+  ]
 
   return (
     <div>
@@ -73,6 +77,7 @@ export function SettingsPage() {
       <Card>
         <CardContent>
           {active && <QueryState isLoading={active.isLoading} error={active.error} />}
+          {tab === 'company' && <CompanyEditor canEdit={canEdit} />}
           {tab === 'thresholds' && <ThresholdsEditor canEdit={canEdit} />}
           {tab === 'categories' && categories.data && (
             <CategoriesEditor rows={categories.data} canEdit={canEdit} />
