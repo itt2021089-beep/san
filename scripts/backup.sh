@@ -3,14 +3,14 @@
 #
 #   SUPABASE_DB_URL=postgresql://... BACKUP_PASSPHRASE=... scripts/backup.sh [out-dir]
 #
-# Writes <out-dir>/phoenix-backup-<YYYY-MM-DD>.tar.gz.gpg containing:
+# Writes <out-dir>/san-backup-<YYYY-MM-DD>.tar.gz.gpg containing:
 #   data.sql      every row of every table in `public` (not profiles), with sequence values
 #   schema.sql    the structure, for reference (the migrations in git are the source of truth)
 #   profiles.csv  who has which role (the accounts themselves live in Supabase Auth)
 #   MANIFEST.txt  when, which database host, and a row count per table
 # Photos are NOT included: they live in Supabase Storage. See docs/RESTORE.md.
 #
-# It contains real staff data (NIDs), so it is only ever written encrypted: the plain files live
+# It contains real staff data (staff IDs), so it is only ever written encrypted: the plain files live
 # in a temporary folder that is removed when the script ends. Nothing here prints the database
 # password or the passphrase.
 set -euo pipefail
@@ -35,7 +35,7 @@ pg_dump "$SUPABASE_DB_URL" --schema-only --schema=public --no-owner --no-privile
 psql_ -c "\copy (select id, full_name, role, employee_id from public.profiles order by full_name) to '$work/profiles.csv' csv header"
 
 {
-  echo "Phoenix Inventory backup"
+  echo "SAN backup"
   echo "Taken (UTC): $(date -u +%Y-%m-%dT%H:%M:%SZ)"
   echo "Server: $host"
   echo "Postgres:    $(psql_ -tA -c 'show server_version')"
@@ -53,7 +53,7 @@ tail -n 5 "$work/data.sql" | grep -q "PostgreSQL database dump complete" \
   || { echo "The data dump did not finish; not writing a backup." >&2; exit 1; }
 
 tar -C "$work" -czf "$work/backup.tar.gz" data.sql schema.sql profiles.csv MANIFEST.txt
-dest="$out_dir/phoenix-backup-$stamp.tar.gz.gpg"
+dest="$out_dir/san-backup-$stamp.tar.gz.gpg"
 gpg --batch --yes --pinentry-mode loopback --passphrase "$BACKUP_PASSPHRASE" \
     --symmetric --cipher-algo AES256 -o "$dest" "$work/backup.tar.gz"
 

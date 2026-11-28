@@ -1,0 +1,79 @@
+# Weekly encrypted backup of the live project's data (docs/RESTORE.md says how to get it back).
+#
+# Off until you set its secrets: with no secrets, every scheduled run skips itself and passes,
+# so a fresh fork or a repo without a live project never shows a failing job.
+#
+# Secrets (Settings -> Secrets and variables -> Actions):
+#   SUPABASE_DB_URL     the live project's connection string. Use the *Session pooler* one from
+#                       the Supabase dashboard (Connect): GitHub's runners have no IPv6, and the
+#                       direct connection is IPv6 only.
+#   BACKUP_PASSPHRASE   a long passphrase; keep a copy somewhere safe that is NOT this repo.
+#                       Without it the backups cannot be opened.
+#
+# The file is encrypted (AES-256) before it leaves the job, because it holds staff IDs.
+# It is kept as a workflow artifact for 90 days. Photos are not included (they are in Storage).
+name: Weekly backup
+
+on:
+  schedule:
+    - cron: '30 20 * * 0' # Sunday 20:30 UTC; change it to a quiet hour where you are
+  workflow_dispatch: {}
+
+permissions:
+  contents: read
+
+jobs:
+  backup:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+      BACKUP_PASSPHRASE: ${{ secrets.BACKUP_PASSPHRASE }}
+    steps:
+      - name: Check the secrets are set
+        id: secrets
+        run: |
+          if [ -n "${SUPABASE_DB_URL}" ] && [ -n "${BACKUP_PASSPHRASE}" ]; then
+            echo "ready=true" >> "$GITHUB_OUTPUT"
+          elif [ "${GITHUB_EVENT_NAME}" = "workflow_dispatch" ]; then
+            echo "::error::Set the SUPABASE_DB_URL and BACKUP_PASSPHRASE secrets first."
+            exit 1
+          else
+            echo "::notice::No SUPABASE_DB_URL / BACKUP_PASSPHRASE secrets: backup skipped."
+            echo "ready=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - uses: actions/checkout@v4
+        if: steps.secrets.outputs.ready == 'true'
+
+      - name: Install the Postgres 17 client
+        if: steps.secrets.outputs.ready == 'true'
+        # pg_dump must be the same version as the server or newer. Supabase projects are on 17;
+        # if a project is ever on a newer version, change the number here.
+        run: |
+          set -euo pipefail
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq postgresql-common
+          sudo /usr/share/postgresql-common/pgdg/apt.postgresql.org.sh -y
+          sudo apt-get install -y -qq postgresql-client-17
+          /usr/lib/postgresql/17/bin/pg_dump --version
+
+      - name: Back up and encrypt
+        if: steps.secrets.outputs.ready == 'true'
+        run: |
+          set -euo pipefail
+          export PATH="/usr/lib/postgresql/17/bin:$PATH"
+          mkdir -p out
+          scripts/backup.sh out | tee out/manifest.txt
+          # The manifest (table names and row counts, no data) goes in the job summary.
+          { echo '### Backup'; echo '```'; sed -n '/--- manifest ---/,$p' out/manifest.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+          rm out/manifest.txt
+
+      - name: Keep it for 90 days
+        if: steps.secrets.outputs.ready == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: san-backup
+          path: out/san-backup-*.tar.gz.gpg
+          retention-days: 90
+          if-no-files-found: error
