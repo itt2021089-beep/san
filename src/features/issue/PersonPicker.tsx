@@ -43,7 +43,7 @@ export function PersonPicker({
 
   const words = q.toLowerCase().split(/\s+/).filter(Boolean)
   const matches = people
-    .filter((p) => words.every((w) => `${p.full_name} ${p.nid}`.toLowerCase().includes(w)))
+    .filter((p) => words.every((w) => `${p.full_name} ${p.staff_id}`.toLowerCase().includes(w)))
     .slice(0, 8)
 
   return (

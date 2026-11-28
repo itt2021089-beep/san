@@ -30,7 +30,7 @@ function asset(over: Partial<AssetListRow>): AssetListRow {
     department_id: 4,
     assigned_employee_id: 'e1',
     category: { name: 'Laptop', tag_prefix: 'LAP' },
-    employee: { full_name: 'Test Person One', nid: '200012345678' },
+    employee: { full_name: 'Test Person One', staff_id: '200012345678' },
     department: { name: 'Travel' },
     asset_accessories: [],
     ...over,
@@ -140,7 +140,7 @@ describe('groupAssets', () => {
     asset({
       asset_tag: 'PBS-LAP-004',
       assigned_employee_id: 'e2',
-      employee: { full_name: 'Another Person', nid: '199900000017' },
+      employee: { full_name: 'Another Person', staff_id: '199900000017' },
       department_id: 2,
       department: { name: 'Sales' },
     }),

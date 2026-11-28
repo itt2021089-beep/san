@@ -6,6 +6,9 @@
 
 begin;
 
+-- The company this suite was written for: PBS- tags, NIC numbers, Colombo time.
+update public.organizations set company_code = 'PBS', staff_id_type = 'sri_lanka_nic', timezone = 'Asia/Colombo';
+
 create function pg_temp.act_as(p_user uuid) returns void language plpgsql as $$
 begin
   perform set_config('request.jwt.claim.sub', coalesce(p_user::text, ''), true);
@@ -53,7 +56,7 @@ declare
 begin
   perform pg_temp.act_as(admin_id);
 
-  insert into employees (full_name, nid) values ('Test Person One', '200012345678') returning id into e1;
+  insert into employees (full_name, staff_id) values ('Test Person One', '200012345678') returning id into e1;
   insert into vendors (name) values ('Test Vendor') returning id into vendor;
   perform add_assets(lap, 2, '{}');
   perform add_assets(acu, 2, '{}');

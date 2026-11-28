@@ -6,6 +6,9 @@
 
 begin;
 
+-- The company this suite was written for: PBS- tags, NIC numbers, Colombo time.
+update public.organizations set company_code = 'PBS', staff_id_type = 'sri_lanka_nic', timezone = 'Asia/Colombo';
+
 create function pg_temp.check(p_ok boolean, p_label text) returns void language plpgsql as $$
 begin
   if p_ok is not true then raise exception 'FAIL: %', p_label; end if;
@@ -46,35 +49,35 @@ declare
   {
     "categories": [{"name": "Laptop", "tag_prefix": "LAP"}, {"name": "Headset", "tag_prefix": "HST"}],
     "employees": [
-      {"full_name": "Test Person One", "nid": "200012345678", "department": "Test Travel"}
+      {"full_name": "Test Person One", "staff_id": "200012345678", "department": "Test Travel"}
     ],
     "assets": [
       {"asset_tag": "PBS-LAP-007", "category": "Laptop", "make": "Dell", "model": "Latitude 5400",
-       "serial_number": "SN-AAA", "status": "in_use", "condition": "good", "nid": "200012345678",
+       "serial_number": "SN-AAA", "status": "in_use", "condition": "good", "staff_id": "200012345678",
        "department": "Test Travel", "date_assigned": "2026-10-01",
        "specification": "i7 / 8GB", "accessories_note": null, "notes": null,
        "accessories": ["Charger", "Mouse"]},
       {"asset_tag": "PBS-HST-001", "category": "Headset", "make": "Jabra", "model": null,
-       "serial_number": null, "status": "spare", "condition": "new", "nid": null,
+       "serial_number": null, "status": "spare", "condition": "new", "staff_id": null,
        "department": null, "date_assigned": null, "specification": null,
        "accessories_note": null, "notes": "model to confirm", "accessories": []}
     ],
     "change_log": [
       {"change_no": "CHG-0009", "change_date": "2026-10-01", "asset_tag": "PBS-LAP-007",
-       "change_type": "issued", "to_nid": "200012345678",
+       "change_type": "issued", "to_staff_id": "200012345678",
        "from_text": null, "to_text": null, "reason": "recorded during inventory setup"},
       {"change_no": "CHG-0004", "change_date": "2026-09-15", "asset_tag": "PBS-HST-001",
-       "change_type": "location_changed", "to_nid": null,
+       "change_type": "location_changed", "to_staff_id": null,
        "from_text": "Store room", "to_text": "Training room", "reason": "from an older workbook"}
     ],
     "faults": [
       {"fault_no": "FLT-0001", "asset_tag": "PBS-LAP-007", "date_reported": "2026-10-01",
-       "reported_by_nid": null, "reported_by_name": "Front Desk Visitor",
+       "reported_by_staff_id": null, "reported_by_name": "Front Desk Visitor",
        "description": "nuts are on loose", "action_taken": "fix by supplier (test supplier)",
        "vendor": "Test Supplier", "cost": 0, "status": "closed", "date_closed": "2026-10-01",
        "under_warranty": false, "remarks": null},
       {"fault_no": "FLT-0003", "asset_tag": "PBS-HST-001", "date_reported": "2026-10-02",
-       "reported_by_nid": "200012345678", "reported_by_name": null,
+       "reported_by_staff_id": "200012345678", "reported_by_name": null,
        "description": "Mic crackles", "action_taken": null, "vendor": null, "cost": 0,
        "status": "open", "date_closed": null, "under_warranty": false,
        "remarks": "check cable"}
@@ -106,7 +109,7 @@ begin
   -- The asset is In Use with its person, which a direct insert could never do.
   select * into r from assets where asset_tag = 'PBS-LAP-007';
   perform pg_temp.check(r.status = 'in_use', 'imported as In Use');
-  perform pg_temp.check(r.assigned_employee_id = (select id from employees where nid = '200012345678'),
+  perform pg_temp.check(r.assigned_employee_id = (select id from employees where staff_id = '200012345678'),
     'holder set from the NID');
   perform pg_temp.check(r.date_assigned = '2026-10-01', 'date kept');
   perform pg_temp.check(r.department_id = (select id from departments where name = 'Test Travel'),
@@ -131,10 +134,10 @@ begin
   perform pg_temp.check(r.action_taken = 'fix by supplier (test supplier)', 'action text kept');
   perform pg_temp.check(r.reported_by_name = 'Front Desk Visitor' and r.reported_by_employee_id is null,
     'an unknown reporter keeps the typed name');
-  perform pg_temp.check(r.holder_employee_id = (select id from employees where nid = '200012345678'),
+  perform pg_temp.check(r.holder_employee_id = (select id from employees where staff_id = '200012345678'),
     'holder filled in from the asset');
   select * into r from fault_log where fault_no = 'FLT-0003';
-  perform pg_temp.check(r.reported_by_employee_id = (select id from employees where nid = '200012345678')
+  perform pg_temp.check(r.reported_by_employee_id = (select id from employees where staff_id = '200012345678')
     and r.status = 'open' and r.date_closed is null and r.holder_employee_id is null, 'FLT-0003 open, reporter matched');
 
   -- Consumables: the stock item, its reorder level, and the opening balance as two movements.

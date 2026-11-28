@@ -9,6 +9,9 @@
 
 begin;
 
+-- The company this suite was written for: PBS- tags, NIC numbers, Colombo time.
+update public.organizations set company_code = 'PBS', staff_id_type = 'sri_lanka_nic', timezone = 'Asia/Colombo';
+
 -- Test helpers, private to this session.
 create function pg_temp.act_as(p_user uuid) returns void language plpgsql as $$
 begin
@@ -70,12 +73,14 @@ begin
   update accessory_types set stock_item_id = mouse_stock where id = mouse;
 
   -- People. NIDs are stored normalised; the app normalises before saving.
-  insert into employees (full_name, nid, department_id)
+  insert into employees (full_name, staff_id, department_id)
   values ('Test Person One', '200012345678', travel) returning id into e1;
-  insert into employees (full_name, nid, department_id)
+  insert into employees (full_name, staff_id, department_id)
   values ('Test Person Two', '901234567V', sales) returning id into e2;
-  perform pg_temp.expect_error($q$insert into employees (full_name, nid) values ('Bad', 'NIC 2000 1234 5678')$q$,
-    '%employees_nid_check%', 'NID must be normalised');
+  perform pg_temp.expect_error($q$insert into employees (full_name, staff_id) values ('Bad', 'NIC 2000 1234')$q$,
+    '%staff ID must be an NIC number%', 'a staff ID that is not an NIC is refused');
+  perform pg_temp.expect_error($q$insert into employees (full_name, staff_id) values ('Dup', 'nic 2000 1234 5678')$q$,
+    '%employees_staff_id_key%', 'an NIC is tidied (prefix, spaces) before the unique check');
 
   -- add_assets: tags in order, Received rows, counter moves on.
   tags := add_assets(lap, 2, jsonb_build_object('make', 'Dell', 'model', 'Latitude 5400', 'condition', 'good'),
@@ -310,7 +315,7 @@ begin
   update assets set notes = 'viewer edit';
   get diagnostics n = row_count;
   perform pg_temp.check(n = 0, 'viewer update of assets matches no rows');
-  perform pg_temp.expect_error($q$insert into employees (full_name, nid) values ('X', '200099999999')$q$,
+  perform pg_temp.expect_error($q$insert into employees (full_name, staff_id) values ('X', '200099999999')$q$,
     '%row-level security%', 'viewer cannot add people');
   update categories set min_spares = 9;
   get diagnostics n = row_count;

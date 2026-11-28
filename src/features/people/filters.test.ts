@@ -7,7 +7,7 @@ import { EMPTY_PEOPLE_FILTERS, filterPeople, peopleRow, PEOPLE_COLUMNS } from '.
 const person = (over: Partial<PersonRow>): PersonRow => ({
   id: 'p1',
   full_name: 'Test Person One',
-  nid: '200012345678',
+  staff_id: '200012345678',
   department_id: 4,
   designation: 'Travel Agent',
   contact_no: '0770000000',
@@ -25,7 +25,7 @@ const ROWS = [
   person({
     id: 'p2',
     full_name: 'Test Person Two',
-    nid: '901234567V',
+    staff_id: '901234567V',
     department_id: null,
     department: null,
   }),

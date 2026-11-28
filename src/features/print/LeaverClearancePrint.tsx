@@ -80,7 +80,7 @@ export function LeaverClearancePrint() {
           <table className="w-full border-collapse">
             <tbody>
               {[
-                ['Employee name', p.full_name, 'NID No.', p.nid],
+                ['Employee name', p.full_name, 'NID No.', p.staff_id],
                 ['Department', p.department?.name, 'Designation', p.designation],
                 ['Contact no.', p.contact_no, '', ''],
               ].map(([l1, v1, l2, v2]) => (

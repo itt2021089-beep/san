@@ -12,7 +12,7 @@ export const peopleKeys = {
 export type PersonRow = {
   id: string
   full_name: string
-  nid: string
+  staff_id: string
   department_id: number | null
   designation: string | null
   contact_no: string | null
@@ -25,7 +25,7 @@ export type PersonRow = {
 }
 
 const PERSON_SELECT = `
-  id, full_name, nid, department_id, designation, contact_no, status,
+  id, full_name, staff_id, department_id, designation, contact_no, status,
   joined_on, left_on, notes,
   department:departments!employees_department_id_fkey ( name ),
   held:assets!assets_assigned_employee_id_fkey ( count )

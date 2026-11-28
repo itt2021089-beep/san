@@ -19,7 +19,7 @@ const ASSET_SELECT = `
   id, asset_tag, make, model, serial_number, status, condition, date_assigned, specification,
   notes, accessories_note, category_id, department_id, assigned_employee_id,
   category:categories!assets_category_id_fkey ( name, tag_prefix ),
-  employee:employees!assets_assigned_employee_id_fkey ( full_name, nid ),
+  employee:employees!assets_assigned_employee_id_fkey ( full_name, staff_id ),
   department:departments!assets_department_id_fkey ( name ),
   asset_accessories ( accessory_type_id, accessory_types ( name ) )
 `

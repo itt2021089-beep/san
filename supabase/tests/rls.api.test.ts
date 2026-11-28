@@ -252,7 +252,7 @@ describe('2. viewer: Phase 1', () => {
   it('cannot add a person', async () => {
     const { error } = await s.c
       .from('employees')
-      .insert({ full_name: 'RLS Test', nid: '200099999999' })
+      .insert({ full_name: 'RLS Test', staff_id: '200099999999' })
     expect(error?.code, error?.message).toBe(PERMISSION_DENIED)
   })
 })

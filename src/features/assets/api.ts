@@ -16,7 +16,7 @@ const LIST_SELECT = `
   specification, notes, accessories_note, category_id, department_id,
   assigned_employee_id, label_printed_at,
   category:categories!assets_category_id_fkey ( name, tag_prefix ),
-  employee:employees!assets_assigned_employee_id_fkey ( full_name, nid ),
+  employee:employees!assets_assigned_employee_id_fkey ( full_name, staff_id ),
   department:departments!assets_department_id_fkey ( name ),
   asset_accessories ( accessory_type_id, accessory_types ( name ) )
 `
@@ -38,7 +38,7 @@ export type AssetListRow = {
   assigned_employee_id: string | null
   label_printed_at?: string | null
   category: { name: string; tag_prefix: string } | null
-  employee: { full_name: string; nid: string } | null
+  employee: { full_name: string; staff_id: string } | null
   department: { name: string } | null
   asset_accessories: { accessory_type_id: number; accessory_types: { name: string } | null }[]
 }

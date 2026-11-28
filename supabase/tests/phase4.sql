@@ -7,6 +7,9 @@
 
 begin;
 
+-- The company this suite was written for: PBS- tags, NIC numbers, Colombo time.
+update public.organizations set company_code = 'PBS', staff_id_type = 'sri_lanka_nic', timezone = 'Asia/Colombo';
+
 create function pg_temp.act_as(p_user uuid) returns void language plpgsql as $$
 begin
   perform set_config('request.jwt.claim.sub', coalesce(p_user::text, ''), true);
@@ -56,7 +59,7 @@ begin
   -- The suite makes its own department and stock item, so it does not depend on seed.sql.
   insert into departments (name) values ('Test Travel') returning id into travel;
   insert into stock_items (name, reorder_level) values ('Test mouse', 10);
-  insert into employees (full_name, nid, department_id)
+  insert into employees (full_name, staff_id, department_id)
   values ('Test Person One', '200012345678', travel) returning id into e1;
 
   update categories set min_spares = 2 where id = lap;

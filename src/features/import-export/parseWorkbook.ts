@@ -26,7 +26,7 @@ export type ImportPayload = {
   categories: { name: string; tag_prefix: string }[]
   employees: {
     full_name: string
-    nid: string
+    staff_id: string
     department: string | null
   }[]
   assets: {
@@ -37,7 +37,7 @@ export type ImportPayload = {
     serial_number: string | null
     status: AssetStatus
     condition: Condition
-    nid: string | null
+    staff_id: string | null
     department: string | null
     date_assigned: string | null
     specification: string | null
@@ -50,7 +50,7 @@ export type ImportPayload = {
     change_date: string | null
     asset_tag: string
     change_type: string
-    to_nid: string | null
+    to_staff_id: string | null
     from_text: string | null
     to_text: string | null
     reason: string | null
@@ -60,7 +60,7 @@ export type ImportPayload = {
     asset_tag: string
     date_reported: string | null
     /** Set when "Reported By" matches someone in the register; otherwise the name is kept. */
-    reported_by_nid: string | null
+    reported_by_staff_id: string | null
     reported_by_name: string | null
     description: string
     action_taken: string | null
@@ -237,7 +237,7 @@ export function parseWorkbook(sheets: Sheets): ParseResult {
     if (employees.has(r.nid)) continue
     employees.set(r.nid, {
       full_name: tidyName(clean(r.row['Assigned To'])),
-      nid: r.nid,
+      staff_id: r.nid,
       department: orNull(r.row['Department']),
     })
   }
@@ -327,7 +327,7 @@ export function parseWorkbook(sheets: Sheets): ParseResult {
       serial_number: serial && seenSerials.get(serial.toUpperCase()) === tag ? serial : null,
       status,
       condition,
-      nid,
+      staff_id: nid,
       // Someone's item serves their department (CLAUDE.md rule 3), whatever its own row says.
       department: (nid && employees.get(nid)?.department) || orNull(r.row['Department']),
       date_assigned: toIsoDate(r.row['Date Assigned']),
@@ -341,7 +341,7 @@ export function parseWorkbook(sheets: Sheets): ParseResult {
   }
 
   // --- Change Log. The register is the truth, so "To" becomes that asset's current holder.
-  const holderOf = new Map(assets.map((a) => [a.asset_tag, a.nid]))
+  const holderOf = new Map(assets.map((a) => [a.asset_tag, a.staff_id]))
   const change_log: ImportPayload['change_log'] = []
   const seenChangeNos = new Set<string>()
   for (const [i, r] of changeRows.entries()) {
@@ -372,7 +372,7 @@ export function parseWorkbook(sheets: Sheets): ParseResult {
       asset_tag: tag,
       change_type: type,
       // The log used placeholders like "Travel User 1"; the register says who really holds it.
-      to_nid: type === 'issued' || type === 'reassigned' ? (holderOf.get(tag) ?? null) : null,
+      to_staff_id: type === 'issued' || type === 'reassigned' ? (holderOf.get(tag) ?? null) : null,
       from_text: isStore ? null : from || null,
       to_text: type === 'issued' || type === 'reassigned' ? null : to || null,
       reason: orNull(r['Reason / Details']),
@@ -381,7 +381,7 @@ export function parseWorkbook(sheets: Sheets): ParseResult {
 
   // --- Fault Log. A person's name is matched to the register; anyone else keeps the typed name.
   const nidByName = new Map(
-    [...employees.values()].map((e) => [e.full_name.toLowerCase(), e.nid] as const),
+    [...employees.values()].map((e) => [e.full_name.toLowerCase(), e.staff_id] as const),
   )
   const personNid = (raw: string) =>
     raw ? (nidByName.get(tidyName(raw).toLowerCase()) ?? null) : null
@@ -440,7 +440,7 @@ export function parseWorkbook(sheets: Sheets): ParseResult {
       fault_no: no.toUpperCase(),
       asset_tag: tag,
       date_reported: dateReported,
-      reported_by_nid: reporterNid,
+      reported_by_staff_id: reporterNid,
       reported_by_name: reporter && !reporterNid ? tidyName(reporter) : null,
       description,
       action_taken: action,

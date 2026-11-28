@@ -151,13 +151,24 @@ Each step is one commit, with lint, tests and build green, as in Phoenix.
      the smoke check allow `get_branding` and nothing more; unit tests for the form.
    - Nothing reads the settings yet; steps 4 and 5 do. The old `settings.company_name` key is
      still there, unused by the app; step 5 can drop it once the screens read `organizations`.
-4. **The database follows the settings.**
-   - Tag numbering, the staff-ID check, `org_today()` and the date defaults.
-   - SQL tests:
-     - `ACM-` tags;
-     - the company code can't change after the first asset;
-     - an employee number is accepted and a NIC check refuses bad input;
-     - "today" in Europe/London differs from Asia/Colombo around midnight.
+4. [x] **The database follows the settings** (28/11/2026).
+   - Migration `20261128200000_db_follows_settings.sql`:
+     - **Tags:** `next_asset_tag` builds `<company code>-<prefix>-<NNN>`; the tag check takes 2 to
+       5 letters of code. The code is refused once any asset exists, and Settings -> Company shows
+       it as locked, with the reason (`company_code_locked()`).
+     - **Staff ID:** `employees.nid` is now `staff_id`. The trigger `employees_staff_id_check`
+       checks and tidies it by the ID type (NIC, employee number, passport, free text); an ID type
+       that existing IDs don't fit is refused. Messages never contain the ID.
+     - **Timezone:** `org_today()` (and `org_timezone()`) in every date default, view and
+       function. No function keeps `current_date`, `set timezone`, `Asia/Colombo` or `PBS-`.
+       The functions were rewritten from their own definitions by the migration (see its
+       comments) rather than copied out by hand.
+   - The frontend only follows the rename (queries, types, import payload keys `staff_id`,
+     `to_staff_id`, `reported_by_staff_id`). Labels ("NID No."), the NIC-only check in the
+     people form and the import, and the `PBS-` tag previews on screens are step 5.
+   - SQL tests: new suite `settings.sql` (in CI): `ACM-` tags, the code lock, each ID type good
+     and bad, a refused type change, London vs Colombo near midnight, no literals left. The
+     older suites set the company to `PBS`, NIC and Colombo at their start.
 5. **The screens follow the settings.**
    - A `useOrg()` hook; formatters take the company's currency, date format and timezone.
    - Today that means:

@@ -9,6 +9,9 @@
 
 begin;
 
+-- The company this suite was written for: PBS- tags, NIC numbers, Colombo time.
+update public.organizations set company_code = 'PBS', staff_id_type = 'sri_lanka_nic', timezone = 'Asia/Colombo';
+
 -- Newer Supabase storage refuses a direct delete from storage.objects unless this is on. The
 -- test cleans up its fake files that way; it lasts only for this transaction, which is rolled back.
 set local storage.allow_delete_query = 'true';
@@ -56,7 +59,7 @@ declare
   long_text text := repeat('x', 1001);
 begin
   perform pg_temp.act_as(admin_id);
-  insert into employees (full_name, nid) values ('Test Person One', '200012345678') returning id into e1;
+  insert into employees (full_name, staff_id) values ('Test Person One', '200012345678') returning id into e1;
   perform add_assets(lap, 3, '{"make": "Dell", "model": "Latitude 5400"}');
   select id into l1 from assets where asset_tag = 'PBS-LAP-001';
   select id into l2 from assets where asset_tag = 'PBS-LAP-002';
