@@ -1,4 +1,5 @@
--- Business dates the database fills in itself are the Sri Lanka date (see the baseline migration).
+-- Business dates the database fills in itself are the company's date (org_today(); this suite
+-- sets the company's timezone to Asia/Colombo).
 --
 --   psql "$DB_URL" -v ON_ERROR_STOP=1 -f supabase/tests/dates.sql
 --
@@ -9,6 +10,9 @@
 -- suites, never run it against PROD: it uses up CHG/FLT/HO numbers even though it rolls back.
 
 begin;
+
+-- The company this suite was written for: PBS- tags, NIC numbers, Colombo time.
+update public.organizations set company_code = 'PBS', staff_id_type = 'sri_lanka_nic', timezone = 'Asia/Colombo';
 
 set local storage.allow_delete_query = 'true';
 
@@ -49,14 +53,13 @@ begin
     'no column in public defaults to current_date');
   perform pg_temp.check(not exists (
       select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace
-      where n.nspname = 'public' and p.prosrc ~* 'current_date'
-        and not coalesce(array_to_string(p.proconfig, ',') ilike '%timezone=Asia/Colombo%', false)),
-    'every function in public that uses current_date runs with timezone Asia/Colombo '
-    || '(create or replace drops the setting: repeat set timezone = ''Asia/Colombo'')');
+      where n.nspname = 'public'
+        and (p.prosrc ~* '\mcurrent_date\M' or array_to_string(p.proconfig, ',') ilike '%timezone=%')),
+    'no function in public uses current_date or sets its own timezone: they call org_today()');
 
   -- Behaviour, as the admin, with no dates passed in.
   perform pg_temp.act_as(admin_id);
-  insert into employees (full_name, nid) values ('Test Dates Person', '199900000017') returning id into e1;
+  insert into employees (full_name, staff_id) values ('Test Dates Person', '199900000017') returning id into e1;
   tags := add_assets(lap, 2, '{"make": "Dell"}');
   select id into l1 from assets where asset_tag = tags[1];
   select id into l2 from assets where asset_tag = tags[2];

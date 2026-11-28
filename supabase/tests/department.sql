@@ -8,6 +8,9 @@
 
 begin;
 
+-- The company this suite was written for: PBS- tags, NIC numbers, Colombo time.
+update public.organizations set company_code = 'PBS', staff_id_type = 'sri_lanka_nic', timezone = 'Asia/Colombo';
+
 create function pg_temp.act_as(p_user uuid) returns void language plpgsql as $$
 begin
   perform set_config('request.jwt.claim.sub', coalesce(p_user::text, ''), true);
@@ -56,7 +59,7 @@ begin
   -- The suite makes its own departments, so it does not depend on seed.sql.
   insert into departments (name) values ('Test Sales') returning id into sales;
   insert into departments (name) values ('Test Travel') returning id into travel;
-  insert into employees (full_name, nid, department_id) values ('Test Dept Person', '199900000031', sales)
+  insert into employees (full_name, staff_id, department_id) values ('Test Dept Person', '199900000031', sales)
   returning id into e1;
   tags := add_assets(lap, 3, '{"make": "Dell"}');
   select id into l1 from assets where asset_tag = tags[1];
