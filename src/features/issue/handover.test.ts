@@ -64,10 +64,10 @@ describe('missingSummary', () => {
     expect(
       missingSummary(
         lines,
-        () => 'PBS-LAP-001',
+        () => 'BGE-LAP-001',
         (id) => (id === 2 ? 'Mouse' : 'Charger'),
       ),
-    ).toBe('Missing: Mouse (PBS-LAP-001)')
+    ).toBe('Missing: Mouse (BGE-LAP-001)')
     expect(
       missingSummary(
         [line({})],
@@ -86,27 +86,27 @@ describe('spareShortcuts', () => {
     category: { name },
   })
   const spares = [
-    spare('PBS-LAP-010', 1, 'Laptop'),
-    spare('PBS-LAP-009', 1, 'Laptop'),
-    spare('PBS-HST-002', 2, 'Headset'),
+    spare('BGE-LAP-010', 1, 'Laptop'),
+    spare('BGE-LAP-009', 1, 'Laptop'),
+    spare('BGE-HST-002', 2, 'Headset'),
   ]
 
   it('offers one per category, the lowest tag first, with how many are spare', () => {
     expect(spareShortcuts(spares, []).map((s) => [s.name, s.next.asset_tag, s.count])).toEqual([
-      ['Headset', 'PBS-HST-002', 1],
-      ['Laptop', 'PBS-LAP-009', 2],
+      ['Headset', 'BGE-HST-002', 1],
+      ['Laptop', 'BGE-LAP-009', 2],
     ])
   })
 
   it('skips what is already picked, and drops a category with none left', () => {
     expect(
-      spareShortcuts(spares, ['PBS-LAP-009', 'PBS-HST-002']).map((s) => [s.name, s.next.asset_tag]),
-    ).toEqual([['Laptop', 'PBS-LAP-010']])
+      spareShortcuts(spares, ['BGE-LAP-009', 'BGE-HST-002']).map((s) => [s.name, s.next.asset_tag]),
+    ).toEqual([['Laptop', 'BGE-LAP-010']])
   })
 
   it('puts the kinds people hold first and marks the ones nobody holds', () => {
     const s = spareShortcuts(
-      [...spares, spare('PBS-ACU-001', 3, 'Air Conditioner')],
+      [...spares, spare('BGE-ACU-001', 3, 'Air Conditioner')],
       [],
       new Map([
         [1, 9],

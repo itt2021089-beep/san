@@ -6,8 +6,8 @@
 
 begin;
 
--- The company this suite was written for: PBS- tags, NIC numbers, Colombo time.
-update public.organizations set company_code = 'PBS', staff_id_type = 'sri_lanka_nic', timezone = 'Asia/Colombo';
+-- The company this suite was written for: BGE- tags, NIC numbers, Colombo time.
+update public.organizations set company_code = 'BGE', staff_id_type = 'sri_lanka_nic', timezone = 'Asia/Colombo';
 
 create function pg_temp.act_as(p_user uuid) returns void language plpgsql as $$
 begin
@@ -60,10 +60,10 @@ begin
   insert into vendors (name) values ('Test Vendor') returning id into vendor;
   perform add_assets(lap, 2, '{}');
   perform add_assets(acu, 2, '{}');
-  select id into l1 from assets where asset_tag = 'PBS-LAP-001';
-  select id into l2 from assets where asset_tag = 'PBS-LAP-002';
-  select id into ac1 from assets where asset_tag = 'PBS-ACU-001';
-  select id into ac2 from assets where asset_tag = 'PBS-ACU-002';
+  select id into l1 from assets where asset_tag = 'BGE-LAP-001';
+  select id into l2 from assets where asset_tag = 'BGE-LAP-002';
+  select id into ac1 from assets where asset_tag = 'BGE-ACU-001';
+  select id into ac2 from assets where asset_tag = 'BGE-ACU-002';
 
   -- A fault reported directly: FLT number, holder filled from the asset.
   perform issue_assets(e1, jsonb_build_array(jsonb_build_object('asset_id', l1)));
@@ -147,7 +147,7 @@ begin
   perform pg_temp.expect_error(format($q$update fault_log set service_line_id = (select id from service_lines where asset_id = %L) where id = %s$q$, ac1, f1),
     '%different asset%', 'a fault links only to a line for its own asset');
   perform pg_temp.expect_error(format($q$select record_service_job('{}', jsonb_build_array(jsonb_build_object('asset_id', %L, 'work_done', 'x', 'fault_id', %s)))$q$, ac1, f1),
-    '%is not on PBS-ACU-001%', 'a job line links only faults on that asset');
+    '%is not on BGE-ACU-001%', 'a job line links only faults on that asset');
   perform pg_temp.expect_error($q$select record_service_job('{}', '[]')$q$, '%at least one asset%', 'a job needs lines');
   perform pg_temp.expect_error(format($q$select record_service_job('{}', jsonb_build_array(jsonb_build_object('asset_id', %L, 'work_done', ' ')))$q$, ac1),
     '%service_lines_work_done_check%', 'a line says what was done');

@@ -31,7 +31,7 @@ type Lookup =
   | { state: 'failed' }
   | { state: 'ok'; asset: PublicAsset }
 
-const NAME_KEY = 'phoenix-inventory.reporter-name'
+const NAME_KEY = 'san.reporter-name'
 // Storage can be blocked (private windows), and a form must still work without it.
 const remembered = () => {
   try {

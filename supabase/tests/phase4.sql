@@ -7,8 +7,8 @@
 
 begin;
 
--- The company this suite was written for: PBS- tags, NIC numbers, Colombo time.
-update public.organizations set company_code = 'PBS', staff_id_type = 'sri_lanka_nic', timezone = 'Asia/Colombo';
+-- The company this suite was written for: BGE- tags, NIC numbers, Colombo time.
+update public.organizations set company_code = 'BGE', staff_id_type = 'sri_lanka_nic', timezone = 'Asia/Colombo';
 
 create function pg_temp.act_as(p_user uuid) returns void language plpgsql as $$
 begin
@@ -67,11 +67,11 @@ begin
 
   perform add_assets(lap, 2, '{"make": "Dell", "model": "Latitude 5400"}');
   perform add_assets(acu, 3, jsonb_build_object('warranty_until', (today + 10)::text));
-  select id into l1 from assets where asset_tag = 'PBS-LAP-001';
-  select id into l2 from assets where asset_tag = 'PBS-LAP-002';
-  select id into ac1 from assets where asset_tag = 'PBS-ACU-001';
-  select id into ac2 from assets where asset_tag = 'PBS-ACU-002';
-  select id into ac3 from assets where asset_tag = 'PBS-ACU-003';
+  select id into l1 from assets where asset_tag = 'BGE-LAP-001';
+  select id into l2 from assets where asset_tag = 'BGE-LAP-002';
+  select id into ac1 from assets where asset_tag = 'BGE-ACU-001';
+  select id into ac2 from assets where asset_tag = 'BGE-ACU-002';
+  select id into ac3 from assets where asset_tag = 'BGE-ACU-003';
 
   -- ---- Settings are checked ------------------------------------------------------------
   perform pg_temp.expect_error($q$update settings set value = '"half"' where key = 'report_rate_limit'$q$,
@@ -126,7 +126,7 @@ begin
   insert into fault_log (asset_id, source, description, reported_by_name)
   values (l2, 'qr', 'Keys stick', 'Kamal') returning fault_no into fno;
   select * into r from v_open_faults where fault_no = fno;
-  perform pg_temp.check(r.asset_tag = 'PBS-LAP-002' and r.holder = 'Test Person One' and r.age_days = 0 and r.source = 'qr',
+  perform pg_temp.check(r.asset_tag = 'BGE-LAP-002' and r.holder = 'Test Person One' and r.age_days = 0 and r.source = 'qr',
     'an open fault shows its asset, holder and age');
   perform pg_temp.check(not exists (select 1 from v_open_faults where fault_no = (select min(fault_no) from fault_log where status = 'closed')),
     'closed faults are not listed');

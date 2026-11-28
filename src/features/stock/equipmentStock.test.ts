@@ -13,7 +13,7 @@ import {
 
 const row = (over: Partial<EquipmentRow> = {}): EquipmentRow => ({
   id: 'a1',
-  asset_tag: 'PBS-LAP-001',
+  asset_tag: 'BGE-LAP-001',
   make: 'Lenovo',
   model: 'ThinkPad E14',
   serial_number: 'PF3ABC12',
@@ -35,16 +35,16 @@ const cat = (id: number, name: string, min_spares: number): Category =>
 describe('compareForIssue', () => {
   it('puts the oldest delivery first, undated last, then by tag', () => {
     const rows = [
-      row({ asset_tag: 'PBS-LAP-003', purchase_date: null }),
-      row({ asset_tag: 'PBS-LAP-002', purchase_date: '2026-10-01' }),
-      row({ asset_tag: 'PBS-LAP-005', purchase_date: '2026-08-01' }),
-      row({ asset_tag: 'PBS-LAP-004', purchase_date: '2026-08-01' }),
+      row({ asset_tag: 'BGE-LAP-003', purchase_date: null }),
+      row({ asset_tag: 'BGE-LAP-002', purchase_date: '2026-10-01' }),
+      row({ asset_tag: 'BGE-LAP-005', purchase_date: '2026-08-01' }),
+      row({ asset_tag: 'BGE-LAP-004', purchase_date: '2026-08-01' }),
     ]
     expect(rows.sort(compareForIssue).map((r) => r.asset_tag)).toEqual([
-      'PBS-LAP-004',
-      'PBS-LAP-005',
-      'PBS-LAP-002',
-      'PBS-LAP-003',
+      'BGE-LAP-004',
+      'BGE-LAP-005',
+      'BGE-LAP-002',
+      'BGE-LAP-003',
     ])
   })
 })
@@ -60,7 +60,7 @@ describe('matchesEquipment', () => {
 
   it('copes with missing fields', () => {
     const bare = row({ make: null, model: null, serial_number: null, supplier: null })
-    expect(matchesEquipment(bare, 'pbs-lap-001')).toBe(true)
+    expect(matchesEquipment(bare, 'bge-lap-001')).toBe(true)
     expect(matchesEquipment(bare, 'lenovo')).toBe(false)
   })
 })
@@ -69,7 +69,7 @@ describe('groupByCategory', () => {
   const categories = [cat(1, 'Laptop', 2), cat(2, 'Headset', 0), cat(3, 'Monitor', 0)]
 
   it('groups, counts and flags a category below its minimum', () => {
-    const groups = groupByCategory([row(), row({ id: 'a2', asset_tag: 'PBS-LAP-002' })], categories)
+    const groups = groupByCategory([row(), row({ id: 'a2', asset_tag: 'BGE-LAP-002' })], categories)
     expect(groups.map((g) => [g.name, g.rows.length, g.short])).toEqual([['Laptop', 2, false]])
   })
 
@@ -97,7 +97,7 @@ describe('equipmentRow', () => {
   it('lines up with the column headings and uses display formats', () => {
     const out = equipmentRow(row())
     expect(out).toHaveLength(equipmentColumns().length)
-    expect(out[0]).toBe('PBS-LAP-001')
+    expect(out[0]).toBe('BGE-LAP-001')
     expect(out[4]).toBe('PF3ABC12')
     expect(out[7]).toBe('01/09/2026')
     expect(out[8]).toBe(185000)

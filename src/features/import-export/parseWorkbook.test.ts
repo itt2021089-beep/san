@@ -19,7 +19,7 @@ const LISTS = [
 ]
 
 const register = (over: Partial<Record<string, string>> = {}) => ({
-  'Asset Tag': 'PBS-LAP-001',
+  'Asset Tag': 'BGE-LAP-001',
   Category: 'Laptop',
   Make: 'Dell',
   Model: 'Latitude 5400',
@@ -87,7 +87,7 @@ describe('parseWorkbook', () => {
         'Asset Register': [
           register(),
           register({
-            'Asset Tag': 'PBS-MOU-001',
+            'Asset Tag': 'BGE-MOU-001',
             Category: 'Mouse',
             Model: 'MS116T',
             'Serial Number': '',
@@ -106,7 +106,7 @@ describe('parseWorkbook', () => {
     const r = parseWorkbook(
       sheets({
         'Asset Register': [
-          register({ 'Asset Tag': 'PBS-MOU-001', Category: 'Mouse', 'Serial Number': '' }),
+          register({ 'Asset Tag': 'BGE-MOU-001', Category: 'Mouse', 'Serial Number': '' }),
         ],
       }),
     )
@@ -120,7 +120,7 @@ describe('parseWorkbook', () => {
         'Asset Register': [
           register(),
           register({
-            'Asset Tag': 'PBS-HST-001',
+            'Asset Tag': 'BGE-HST-001',
             Category: 'Headset',
             'Serial Number': 'SN-B',
             'NID No.': 'nic 2000 1234 5678',
@@ -141,13 +141,13 @@ describe('parseWorkbook', () => {
         'Asset Register': [
           register({ Department: 'Travel' }),
           register({
-            'Asset Tag': 'PBS-HST-001',
+            'Asset Tag': 'BGE-HST-001',
             Category: 'Headset',
             'Serial Number': 'SN-B',
             Department: 'Sales',
           }),
           register({
-            'Asset Tag': 'PBS-HST-002',
+            'Asset Tag': 'BGE-HST-002',
             Category: 'Headset',
             'Serial Number': 'SN-C',
             Status: 'Spare',
@@ -159,8 +159,8 @@ describe('parseWorkbook', () => {
       }),
     )
     const dept = (tag: string) => r.payload.assets.find((a) => a.asset_tag === tag)?.department
-    expect(dept('PBS-HST-001')).toBe('Travel')
-    expect(dept('PBS-HST-002')).toBe('IT')
+    expect(dept('BGE-HST-001')).toBe('Travel')
+    expect(dept('BGE-HST-002')).toBe('IT')
   })
 
   it('ignores the Location / Desk column: department is enough', () => {
@@ -169,13 +169,13 @@ describe('parseWorkbook', () => {
         'Asset Register': [
           register({ 'Location / Desk': 'travel section' }),
           register({
-            'Asset Tag': 'PBS-HST-001',
+            'Asset Tag': 'BGE-HST-001',
             Category: 'Headset',
             'Serial Number': 'SN-B',
             'Location / Desk': 'Travel Section',
           }),
           register({
-            'Asset Tag': 'PBS-HST-002',
+            'Asset Tag': 'BGE-HST-002',
             Category: 'Headset',
             'Serial Number': 'SN-C',
             'Location / Desk': 'Travel Section',
@@ -215,19 +215,19 @@ describe('parseWorkbook', () => {
       sheets({
         'Asset Register': [
           register(),
-          register({ 'Serial Number': 'sn-aaa', 'Asset Tag': 'PBS-LAP-002' }),
-          register({ 'Asset Tag': 'PBS-LAP-001' }),
-          register({ 'Asset Tag': 'PBS-LAP-003', 'NID No.': '12345', 'Location / Desk': '' }),
+          register({ 'Serial Number': 'sn-aaa', 'Asset Tag': 'BGE-LAP-002' }),
+          register({ 'Asset Tag': 'BGE-LAP-001' }),
+          register({ 'Asset Tag': 'BGE-LAP-003', 'NID No.': '12345', 'Location / Desk': '' }),
         ],
       }),
     )
     const all = r.warnings.map((w) => w.message).join('\n')
-    expect(all).toMatch(/PBS-LAP-001 appears more than once/)
-    expect(all).toMatch(/serial number is already on PBS-LAP-001/)
+    expect(all).toMatch(/BGE-LAP-001 appears more than once/)
+    expect(all).toMatch(/serial number is already on BGE-LAP-001/)
     expect(all).toMatch(/NIC must be an NIC number: 12 digits, or 9 digits/)
-    expect(all).toMatch(/PBS-LAP-003: In Use but with nobody/)
+    expect(all).toMatch(/BGE-LAP-003: In Use but with nobody/)
     // The second laptop loses only the clashing serial.
-    expect(r.payload.assets.find((a) => a.asset_tag === 'PBS-LAP-002')?.serial_number).toBeNull()
+    expect(r.payload.assets.find((a) => a.asset_tag === 'BGE-LAP-002')?.serial_number).toBeNull()
   })
 
   it('never puts an NID in a warning', () => {
@@ -245,7 +245,7 @@ describe('parseWorkbook', () => {
           {
             'Log ID': 'CHG-0001',
             Date: '2026-10-01',
-            'Asset Tag': 'PBS-LAP-001',
+            'Asset Tag': 'BGE-LAP-001',
             'Change Type': 'Issued',
             From: 'IT Store',
             To: 'Travel User 1',
@@ -258,7 +258,7 @@ describe('parseWorkbook', () => {
     expect(r.payload.change_log[0]).toEqual({
       change_no: 'CHG-0001',
       change_date: '2026-10-01',
-      asset_tag: 'PBS-LAP-001',
+      asset_tag: 'BGE-LAP-001',
       change_type: 'issued',
       to_staff_id: '200012345678',
       from_text: null,
@@ -273,7 +273,7 @@ describe('parseWorkbook', () => {
         'Change Log': [
           {
             'Log ID': 'CHG-0002',
-            'Asset Tag': 'PBS-MOU-001',
+            'Asset Tag': 'BGE-MOU-001',
             'Change Type': 'Issued',
             Date: '',
             From: '',
@@ -281,19 +281,19 @@ describe('parseWorkbook', () => {
             'Reason / Details': '',
           },
         ],
-        'Fault Log': [{ 'Fault ID': 'FLT-0001', 'Asset Tag': 'PBS-MOU-001', 'Fault / Issue': 'x' }],
+        'Fault Log': [{ 'Fault ID': 'FLT-0001', 'Asset Tag': 'BGE-MOU-001', 'Fault / Issue': 'x' }],
       }),
     )
     expect(r.payload.change_log).toHaveLength(0)
     expect(r.payload.faults).toHaveLength(0)
     expect(r.warnings.map((w) => w.message)).toContain(
-      'FLT-0001: the asset PBS-MOU-001 is not in the Asset Register, so it is skipped.',
+      'FLT-0001: the asset BGE-MOU-001 is not in the Asset Register, so it is skipped.',
     )
   })
 
   it('creates a category the Lists tab forgot, and says so', () => {
     const r = parseWorkbook(
-      sheets({ 'Asset Register': [register({ 'Asset Tag': 'PBS-MON-001', Category: 'Monitor' })] }),
+      sheets({ 'Asset Register': [register({ 'Asset Tag': 'BGE-MON-001', Category: 'Monitor' })] }),
     )
     expect(r.payload.categories.find((c) => c.name === 'Monitor')).toEqual({
       name: 'Monitor',
@@ -305,7 +305,7 @@ describe('parseWorkbook', () => {
 
 const fault = (over: Partial<Record<string, string>> = {}) => ({
   'Fault ID': 'FLT-0001',
-  'Asset Tag': 'PBS-LAP-001',
+  'Asset Tag': 'BGE-LAP-001',
   'Date Reported': '2026-10-01',
   'Reported By': 'TEST PERSON ONE',
   'Fault / Issue': 'nuts are on loose',
@@ -340,7 +340,7 @@ describe('the Fault Log tab', () => {
     expect(r.counts.faults).toBe(1)
     expect(r.payload.faults[0]).toEqual({
       fault_no: 'FLT-0001',
-      asset_tag: 'PBS-LAP-001',
+      asset_tag: 'BGE-LAP-001',
       date_reported: '2026-10-01',
       reported_by_staff_id: '200012345678',
       reported_by_name: null,

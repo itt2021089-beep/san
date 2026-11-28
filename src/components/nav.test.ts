@@ -32,7 +32,7 @@ describe('isNavActive', () => {
   })
 
   it('lights a list for its own detail pages, and Home only on the home page', () => {
-    expect(isNavActive('/assets', '/assets/PBS-LAP-001')).toBe(true)
+    expect(isNavActive('/assets', '/assets/BGE-LAP-001')).toBe(true)
     expect(isNavActive('/assets', '/assetsx')).toBe(false)
     expect(isNavActive('/', '/assets')).toBe(false)
     expect(isNavActive('/export', '/import')).toBe(true)

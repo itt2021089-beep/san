@@ -9,8 +9,8 @@
 
 begin;
 
--- The company this suite was written for: PBS- tags, NIC numbers, Colombo time.
-update public.organizations set company_code = 'PBS', staff_id_type = 'sri_lanka_nic', timezone = 'Asia/Colombo';
+-- The company this suite was written for: BGE- tags, NIC numbers, Colombo time.
+update public.organizations set company_code = 'BGE', staff_id_type = 'sri_lanka_nic', timezone = 'Asia/Colombo';
 
 -- Newer Supabase storage refuses a direct delete from storage.objects unless this is on. The
 -- test cleans up its fake files that way; it lasts only for this transaction, which is rolled back.
@@ -61,9 +61,9 @@ begin
   perform pg_temp.act_as(admin_id);
   insert into employees (full_name, staff_id) values ('Test Person One', '200012345678') returning id into e1;
   perform add_assets(lap, 3, '{"make": "Dell", "model": "Latitude 5400"}');
-  select id into l1 from assets where asset_tag = 'PBS-LAP-001';
-  select id into l2 from assets where asset_tag = 'PBS-LAP-002';
-  select id into l3 from assets where asset_tag = 'PBS-LAP-003';
+  select id into l1 from assets where asset_tag = 'BGE-LAP-001';
+  select id into l2 from assets where asset_tag = 'BGE-LAP-002';
+  select id into l3 from assets where asset_tag = 'BGE-LAP-003';
   perform issue_assets(e1, jsonb_build_array(jsonb_build_object('asset_id', l1)));
   perform retire_asset(l3, 'Test: old');
   reset role;
@@ -72,11 +72,11 @@ begin
   perform pg_temp.act_as(null);
 
   -- get_public_asset: tag, category, make, model; nothing for a retired or unknown tag.
-  select * into r from get_public_asset('  pbs-lap-001 ');
-  perform pg_temp.check(r.asset_tag = 'PBS-LAP-001' and r.category = 'Laptop' and r.make = 'Dell'
+  select * into r from get_public_asset('  bge-lap-001 ');
+  perform pg_temp.check(r.asset_tag = 'BGE-LAP-001' and r.category = 'Laptop' and r.make = 'Dell'
     and r.model = 'Latitude 5400', 'public asset: tag, category, make, model (tag tidied)');
-  perform pg_temp.check((select count(*) from get_public_asset('PBS-LAP-003')) = 0, 'a retired asset is not shown');
-  perform pg_temp.check((select count(*) from get_public_asset('PBS-NOPE-001')) = 0, 'an unknown tag shows nothing');
+  perform pg_temp.check((select count(*) from get_public_asset('BGE-LAP-003')) = 0, 'a retired asset is not shown');
+  perform pg_temp.check((select count(*) from get_public_asset('BGE-NOPE-001')) = 0, 'an unknown tag shows nothing');
   perform pg_temp.check((select count(*) from get_public_asset(null)) = 0, 'a null tag shows nothing');
   perform pg_temp.check((select count(*) from get_public_asset(repeat('A', 5000))) = 0, 'a huge tag shows nothing');
   perform pg_temp.check(
@@ -87,23 +87,23 @@ begin
   perform pg_temp.check(ping() = 1, 'ping answers 1');
 
   -- submit_fault_report: inputs are checked, in plain words.
-  perform pg_temp.expect_error($q$select submit_fault_report('PBS-LAP-001', '   ', 'Screen flickers')$q$,
+  perform pg_temp.expect_error($q$select submit_fault_report('BGE-LAP-001', '   ', 'Screen flickers')$q$,
     'Please enter your name%', 'a name is needed');
-  perform pg_temp.expect_error(format($q$select submit_fault_report('PBS-LAP-001', %L, 'Screen flickers')$q$, repeat('N', 81)),
+  perform pg_temp.expect_error(format($q$select submit_fault_report('BGE-LAP-001', %L, 'Screen flickers')$q$, repeat('N', 81)),
     'Please enter your name%', 'names over 80 characters are refused');
-  perform pg_temp.expect_error($q$select submit_fault_report('PBS-LAP-001', 'Kamal', 'bad')$q$,
+  perform pg_temp.expect_error($q$select submit_fault_report('BGE-LAP-001', 'Kamal', 'bad')$q$,
     'Please say what is wrong in 5 to 1000%', 'a description under 5 characters is refused');
-  perform pg_temp.expect_error(format($q$select submit_fault_report('PBS-LAP-001', 'Kamal', %L)$q$, long_text),
+  perform pg_temp.expect_error(format($q$select submit_fault_report('BGE-LAP-001', 'Kamal', %L)$q$, long_text),
     'Please say what is wrong in 5 to 1000%', 'a description over 1000 characters is refused');
-  perform pg_temp.expect_error($q$select submit_fault_report('PBS-LAP-003', 'Kamal', 'Screen flickers')$q$,
+  perform pg_temp.expect_error($q$select submit_fault_report('BGE-LAP-003', 'Kamal', 'Screen flickers')$q$,
     'This label is not recognised%', 'a retired asset cannot be reported');
-  perform pg_temp.expect_error($q$select submit_fault_report('PBS-XYZ-999', 'Kamal', 'Screen flickers')$q$,
+  perform pg_temp.expect_error($q$select submit_fault_report('BGE-XYZ-999', 'Kamal', 'Screen flickers')$q$,
     'This label is not recognised%', 'an unknown tag cannot be reported');
   perform pg_temp.expect_error($q$select submit_fault_report(null, 'Kamal', 'Screen flickers')$q$,
     'This label is not recognised%', 'a missing tag cannot be reported');
 
   -- A good report: FLT number back, source qr, holder filled in, text tidied.
-  no := submit_fault_report('pbs-lap-001', E'  Kamal\t  Perera ', E'Screen flickers\nafter lunch\u0007');
+  no := submit_fault_report('bge-lap-001', E'  Kamal\t  Perera ', E'Screen flickers\nafter lunch\u0007');
   perform pg_temp.check(no ~ '^FLT-[0-9]{4}$', 'a report returns its FLT number');
   reset role;
   select * into r from fault_log where fault_no = no;
@@ -118,7 +118,7 @@ begin
   perform pg_temp.act_as(null);
 
   -- Photos: only a picture that really was uploaded to reports/, and only once.
-  perform pg_temp.expect_error(format($q$select submit_fault_report('PBS-LAP-002', 'Kamal', 'Fan noise', %L)$q$, pic),
+  perform pg_temp.expect_error(format($q$select submit_fault_report('BGE-LAP-002', 'Kamal', 'Fan noise', %L)$q$, pic),
     'The photo did not upload%', 'a photo path that was never uploaded is refused');
   insert into storage.objects (bucket_id, name) values ('photos', pic);
   perform pg_temp.expect_error($q$insert into storage.objects (bucket_id, name) values ('photos', 'reports/not-a-uuid.jpg')$q$,
@@ -132,24 +132,24 @@ begin
   delete from storage.objects;
   get diagnostics n = row_count;
   perform pg_temp.check(n = 0, 'anon cannot delete');
-  perform pg_temp.expect_error($q$select submit_fault_report('PBS-LAP-002', 'Kamal', 'Fan noise', 'assets/../reports/x.jpg')$q$,
+  perform pg_temp.expect_error($q$select submit_fault_report('BGE-LAP-002', 'Kamal', 'Fan noise', 'assets/../reports/x.jpg')$q$,
     'The photo did not upload%', 'a path outside reports/ is refused');
-  no := submit_fault_report('PBS-LAP-002', 'Kamal', 'Fan noise', pic);
+  no := submit_fault_report('BGE-LAP-002', 'Kamal', 'Fan noise', pic);
   reset role;
   perform pg_temp.check((select count(*) from photos p join fault_log f on f.id::text = p.entity_id
                          where f.fault_no = no and p.entity_type = 'fault' and p.kind = 'report' and p.storage_path = pic) = 1,
     'the photo is recorded against the report');
   perform pg_temp.act_as(null);
-  perform pg_temp.expect_error(format($q$select submit_fault_report('PBS-LAP-002', 'Nimal', 'Fan noise again', %L)$q$, pic),
+  perform pg_temp.expect_error(format($q$select submit_fault_report('BGE-LAP-002', 'Nimal', 'Fan noise again', %L)$q$, pic),
     'The photo did not upload%', 'the same photo cannot be attached twice');
 
   -- Rate limit per asset: 3 an hour (LAP-001 has 1 so far).
-  perform submit_fault_report('PBS-LAP-001', 'Kamal', 'Screen flickers 2');
-  perform submit_fault_report('PBS-LAP-001', 'Kamal', 'Screen flickers 3');
-  perform pg_temp.expect_error($q$select submit_fault_report('PBS-LAP-001', 'Kamal', 'Screen flickers 4')$q$,
+  perform submit_fault_report('BGE-LAP-001', 'Kamal', 'Screen flickers 2');
+  perform submit_fault_report('BGE-LAP-001', 'Kamal', 'Screen flickers 3');
+  perform pg_temp.expect_error($q$select submit_fault_report('BGE-LAP-001', 'Kamal', 'Screen flickers 4')$q$,
     'This item has already been reported several times%', 'a 4th report on one asset in an hour is refused');
   begin
-    perform submit_fault_report('PBS-LAP-001', 'Kamal', 'Screen flickers 4');
+    perform submit_fault_report('BGE-LAP-001', 'Kamal', 'Screen flickers 4');
   exception when others then
     perform pg_temp.check(sqlstate = 'PT429', 'a rate-limited report carries PT429, which PostgREST answers with HTTP 429');
   end;
@@ -162,15 +162,15 @@ begin
   -- An hour later the asset can be reported again.
   update fault_log set created_at = created_at - interval '61 minutes' where asset_id = l1;
   perform pg_temp.act_as(null);
-  perform submit_fault_report('PBS-LAP-001', 'Kamal', 'Screen flickers again');
+  perform submit_fault_report('BGE-LAP-001', 'Kamal', 'Screen flickers again');
   reset role;
 
   -- The total cap across all assets: 20 an hour (setting), here lowered to 3 to test it.
   update settings set value = '3' where key = 'report_rate_limit_total';
   perform pg_temp.act_as(null);
   -- QR reports in the last hour now: LAP-002 x1, LAP-001 x1 = 2.
-  perform submit_fault_report('PBS-LAP-002', 'Kamal', 'Keyboard sticky');
-  perform pg_temp.expect_error($q$select submit_fault_report('PBS-LAP-002', 'Nimal', 'Battery dies fast')$q$,
+  perform submit_fault_report('BGE-LAP-002', 'Kamal', 'Keyboard sticky');
+  perform pg_temp.expect_error($q$select submit_fault_report('BGE-LAP-002', 'Nimal', 'Battery dies fast')$q$,
     'Too many reports right now%', 'the total cap across assets holds');
   reset role;
   perform pg_temp.check((select (value #>> '{}')::int from settings where key = 'report_rate_limit') = 3
@@ -180,7 +180,7 @@ begin
   delete from settings where key = 'report_rate_limit_total';
   update fault_log set created_at = created_at - interval '2 hours';
   perform pg_temp.act_as(null);
-  perform submit_fault_report('PBS-LAP-002', 'Kamal', 'A missing setting falls back to 20');
+  perform submit_fault_report('BGE-LAP-002', 'Kamal', 'A missing setting falls back to 20');
   reset role;
 
   -- Logged out: no table, view, sequence or other function (rls.sql covers the sweep).
@@ -195,13 +195,13 @@ begin
 
   -- Logged in: the lookup works, the report does not (it is for logged-out phones only).
   perform pg_temp.act_as(viewer_id);
-  perform pg_temp.check((select count(*) from get_public_asset('PBS-LAP-001')) = 1, 'viewer can look up a tag');
+  perform pg_temp.check((select count(*) from get_public_asset('BGE-LAP-001')) = 1, 'viewer can look up a tag');
   perform pg_temp.check((select count(*) from storage.objects where name = pic) = 1, 'viewer sees the report photo');
-  perform pg_temp.expect_error($q$select submit_fault_report('PBS-LAP-002', 'Boss', 'Logged-in report')$q$,
+  perform pg_temp.expect_error($q$select submit_fault_report('BGE-LAP-002', 'Boss', 'Logged-in report')$q$,
     '%permission denied%', 'a viewer cannot file a report: viewers write nothing');
   reset role;
   perform pg_temp.act_as(admin_id);
-  perform pg_temp.expect_error($q$select submit_fault_report('PBS-LAP-002', 'Sahan', 'Logged-in report')$q$,
+  perform pg_temp.expect_error($q$select submit_fault_report('BGE-LAP-002', 'Sahan', 'Logged-in report')$q$,
     '%permission denied%', 'admin opens faults from the asset page, not this');
   reset role;
 

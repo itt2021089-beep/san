@@ -263,7 +263,7 @@ describe('3. admin: the asset guard', () => {
   afterAll(async () => void (await s?.c.auth.signOut()))
 
   it('cannot add an asset directly (only add_assets can)', async () => {
-    const { error } = await s.c.from('assets').insert({ asset_tag: 'PBS-OTH-999', category_id: 1 })
+    const { error } = await s.c.from('assets').insert({ asset_tag: 'BGE-OTH-999', category_id: 1 })
     expect(error?.code, error?.message).toBe(PERMISSION_DENIED)
   })
 
@@ -435,12 +435,12 @@ describe('1. logged out: the QR report functions', () => {
   })
 
   it('get_public_asset gives tag, category, make and model only, or nothing', async () => {
-    const unknown = await anon.rpc('get_public_asset', { p_tag: 'PBS-NOPE-999' })
+    const unknown = await anon.rpc('get_public_asset', { p_tag: 'BGE-NOPE-999' })
     expect(unknown.error).toBeNull()
     expect(unknown.data).toEqual([])
 
     // Any real tag will do; read it as the viewer would, without printing it.
-    const { data: rows, error } = await anon.rpc('get_public_asset', { p_tag: 'PBS-LAP-001' })
+    const { data: rows, error } = await anon.rpc('get_public_asset', { p_tag: 'BGE-LAP-001' })
     expect(error).toBeNull()
     for (const row of (rows ?? []) as Record<string, unknown>[]) {
       expect(Object.keys(row).sort()).toEqual(['asset_tag', 'category', 'make', 'model'])
@@ -449,7 +449,7 @@ describe('1. logged out: the QR report functions', () => {
 
   it('submit_fault_report refuses an unknown tag', async () => {
     const { error } = await anon.rpc('submit_fault_report', {
-      p_tag: 'PBS-NOPE-999',
+      p_tag: 'BGE-NOPE-999',
       p_reporter_name: 'RLS test',
       p_description: 'RLS test, must be refused',
     })
@@ -458,7 +458,7 @@ describe('1. logged out: the QR report functions', () => {
 
   it('submit_fault_report refuses a missing name before anything is saved', async () => {
     const { error } = await anon.rpc('submit_fault_report', {
-      p_tag: 'PBS-LAP-001',
+      p_tag: 'BGE-LAP-001',
       p_reporter_name: '   ',
       p_description: 'RLS test, must be refused',
     })
@@ -467,7 +467,7 @@ describe('1. logged out: the QR report functions', () => {
 
   it('submit_fault_report refuses a photo path that was never uploaded', async () => {
     const { error } = await anon.rpc('submit_fault_report', {
-      p_tag: 'PBS-LAP-001',
+      p_tag: 'BGE-LAP-001',
       p_reporter_name: 'RLS test',
       p_description: 'RLS test, must be refused',
       p_photo_path: 'reports/00000000-0000-0000-0000-000000000000.jpg',
@@ -495,7 +495,7 @@ describe('2. viewer: the QR report is for logged-out phones only', () => {
 
   it('cannot file a report (viewers write nothing)', async () => {
     const { error } = await s.c.rpc('submit_fault_report', {
-      p_tag: 'PBS-LAP-001',
+      p_tag: 'BGE-LAP-001',
       p_reporter_name: 'RLS test',
       p_description: 'RLS test, must be refused',
     })
@@ -503,7 +503,7 @@ describe('2. viewer: the QR report is for logged-out phones only', () => {
   })
 
   it('can still look up a tag', async () => {
-    const { error } = await s.c.rpc('get_public_asset', { p_tag: 'PBS-LAP-001' })
+    const { error } = await s.c.rpc('get_public_asset', { p_tag: 'BGE-LAP-001' })
     expect(error).toBeNull()
   })
 })

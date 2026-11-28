@@ -87,7 +87,7 @@
   }
 }
 
-/* Tag and number links (PBS-LAP-001, FLT-0001, CHG-0001, HO-0001) inside the app: plain
+/* Tag and number links (BGE-LAP-001, FLT-0001, CHG-0001, HO-0001) inside the app: plain
    brand-coloured text, underlined only on hover, instead of small underlined code. Unlayered,
    so it wins over the `underline` utility those links carry. Print pages have no <main>. */
 main a.font-mono {

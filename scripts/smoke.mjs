@@ -92,12 +92,12 @@ for (const [fn, args] of Object.entries(writes)) {
 check(openFns.length === 0, `${Object.keys(writes).length} write functions refuse a logged-out visitor${openFns.length ? `. OPEN: ${openFns.join(', ')}` : ''}`)
 
 // 4. The public report: shows only what it should, and rejects bad input (nothing is filed).
-const none = await call('/rest/v1/rpc/get_public_asset', { method: 'POST', body: JSON.stringify({ p_tag: 'PBS-NOPE-999' }) })
+const none = await call('/rest/v1/rpc/get_public_asset', { method: 'POST', body: JSON.stringify({ p_tag: 'BGE-NOPE-999' }) })
 check(none.status === 200 && empty(none), 'an unknown tag shows nothing')
-const probe = await call('/rest/v1/rpc/get_public_asset', { method: 'POST', body: JSON.stringify({ p_tag: 'PBS-LAP-001' }) })
+const probe = await call('/rest/v1/rpc/get_public_asset', { method: 'POST', body: JSON.stringify({ p_tag: 'BGE-LAP-001' }) })
 const leaked = Array.isArray(probe.json) ? probe.json.flatMap((row) => Object.keys(row)).filter((k) => !['asset_tag', 'category', 'make', 'model'].includes(k)) : []
 check(probe.status === 200 && leaked.length === 0, 'a tag lookup returns only tag, category, make and model')
-const bad = await call('/rest/v1/rpc/submit_fault_report', { method: 'POST', body: JSON.stringify({ p_tag: 'PBS-NOPE-999', p_reporter_name: ' ', p_description: 'smoke test, must be rejected' }) })
+const bad = await call('/rest/v1/rpc/submit_fault_report', { method: 'POST', body: JSON.stringify({ p_tag: 'BGE-NOPE-999', p_reporter_name: ' ', p_description: 'smoke test, must be rejected' }) })
 check(bad.status >= 400 && bad.status < 500, 'a bad report is rejected, in a plain sentence, and nothing is filed')
 check(!/permission|relation|column|violates|SQLSTATE|auth\.uid/i.test(String(bad.json?.message ?? '')), 'the rejection reveals nothing technical')
 

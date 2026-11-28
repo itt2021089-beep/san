@@ -35,15 +35,15 @@ describe('paginate', () => {
 describe('qrUrl', () => {
   it('is the app address and the tag, nothing else', () => {
     expect(
-      qrUrl('PBS-LAP-001', 'https://phoenix.example.pages.dev/', 'http://localhost:5173'),
-    ).toBe('https://phoenix.example.pages.dev/a/PBS-LAP-001')
+      qrUrl('BGE-LAP-001', 'https://inventory.example.com/', 'http://localhost:5173'),
+    ).toBe('https://inventory.example.com/a/BGE-LAP-001')
   })
   it('falls back to where the app is open now', () => {
-    expect(qrUrl('PBS-LAP-001', undefined, 'http://localhost:5173')).toBe(
-      'http://localhost:5173/a/PBS-LAP-001',
+    expect(qrUrl('BGE-LAP-001', undefined, 'http://localhost:5173')).toBe(
+      'http://localhost:5173/a/BGE-LAP-001',
     )
-    expect(qrUrl('PBS-LAP-001', '  ', 'http://localhost:5173')).toBe(
-      'http://localhost:5173/a/PBS-LAP-001',
+    expect(qrUrl('BGE-LAP-001', '  ', 'http://localhost:5173')).toBe(
+      'http://localhost:5173/a/BGE-LAP-001',
     )
   })
 })

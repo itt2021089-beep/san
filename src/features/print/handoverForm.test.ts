@@ -24,7 +24,7 @@ describe('handover form', () => {
         condition: 'good',
         accessories: ['Charger', 'Mouse'],
         asset: {
-          asset_tag: 'PBS-LAP-002',
+          asset_tag: 'BGE-LAP-002',
           make: 'Dell',
           model: 'Latitude 5400',
           serial_number: 'SN1',
@@ -35,7 +35,7 @@ describe('handover form', () => {
         condition: 'new',
         accessories: [],
         asset: {
-          asset_tag: 'PBS-HST-001',
+          asset_tag: 'BGE-HST-001',
           make: 'Jabra',
           model: null,
           serial_number: null,
@@ -43,7 +43,7 @@ describe('handover form', () => {
         },
       },
     ])
-    expect(lines.map((l) => l.asset_tag)).toEqual(['PBS-HST-001', 'PBS-LAP-002'])
+    expect(lines.map((l) => l.asset_tag)).toEqual(['BGE-HST-001', 'BGE-LAP-002'])
     expect(lines[1]).toMatchObject({
       item: 'Laptop',
       makeModel: 'Dell Latitude 5400',

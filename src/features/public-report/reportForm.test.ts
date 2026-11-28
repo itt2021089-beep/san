@@ -4,12 +4,12 @@ import { publicErrorMessage, reportPhotoPath, tagFromPath, validateReport } from
 
 describe('tagFromPath', () => {
   it('reads the tag from /a/<tag>', () => {
-    expect(tagFromPath('/a/PBS-LAP-001')).toBe('PBS-LAP-001')
-    expect(tagFromPath('/a/PBS-LAP-001/')).toBe('PBS-LAP-001')
-    expect(tagFromPath('/a/pbs%2Dlap%2D001')).toBe('pbs-lap-001')
+    expect(tagFromPath('/a/BGE-LAP-001')).toBe('BGE-LAP-001')
+    expect(tagFromPath('/a/BGE-LAP-001/')).toBe('BGE-LAP-001')
+    expect(tagFromPath('/a/bge%2Dlap%2D001')).toBe('bge-lap-001')
   })
   it('refuses anything else', () => {
-    expect(tagFromPath('/assets/PBS-LAP-001')).toBeNull()
+    expect(tagFromPath('/assets/BGE-LAP-001')).toBeNull()
     expect(tagFromPath('/a/')).toBeNull()
     expect(tagFromPath('/a/x/y')).toBeNull()
     expect(tagFromPath('/a/%E0%A4%A')).toBeNull()

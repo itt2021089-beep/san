@@ -6,8 +6,8 @@
 
 begin;
 
--- The company this suite was written for: PBS- tags, NIC numbers, Colombo time.
-update public.organizations set company_code = 'PBS', staff_id_type = 'sri_lanka_nic', timezone = 'Asia/Colombo';
+-- The company this suite was written for: BGE- tags, NIC numbers, Colombo time.
+update public.organizations set company_code = 'BGE', staff_id_type = 'sri_lanka_nic', timezone = 'Asia/Colombo';
 
 create function pg_temp.check(p_ok boolean, p_label text) returns void language plpgsql as $$
 begin
@@ -52,31 +52,31 @@ declare
       {"full_name": "Test Person One", "staff_id": "200012345678", "department": "Test Travel"}
     ],
     "assets": [
-      {"asset_tag": "PBS-LAP-007", "category": "Laptop", "make": "Dell", "model": "Latitude 5400",
+      {"asset_tag": "BGE-LAP-007", "category": "Laptop", "make": "Dell", "model": "Latitude 5400",
        "serial_number": "SN-AAA", "status": "in_use", "condition": "good", "staff_id": "200012345678",
        "department": "Test Travel", "date_assigned": "2026-10-01",
        "specification": "i7 / 8GB", "accessories_note": null, "notes": null,
        "accessories": ["Charger", "Mouse"]},
-      {"asset_tag": "PBS-HST-001", "category": "Headset", "make": "Jabra", "model": null,
+      {"asset_tag": "BGE-HST-001", "category": "Headset", "make": "Jabra", "model": null,
        "serial_number": null, "status": "spare", "condition": "new", "staff_id": null,
        "department": null, "date_assigned": null, "specification": null,
        "accessories_note": null, "notes": "model to confirm", "accessories": []}
     ],
     "change_log": [
-      {"change_no": "CHG-0009", "change_date": "2026-10-01", "asset_tag": "PBS-LAP-007",
+      {"change_no": "CHG-0009", "change_date": "2026-10-01", "asset_tag": "BGE-LAP-007",
        "change_type": "issued", "to_staff_id": "200012345678",
        "from_text": null, "to_text": null, "reason": "recorded during inventory setup"},
-      {"change_no": "CHG-0004", "change_date": "2026-09-15", "asset_tag": "PBS-HST-001",
+      {"change_no": "CHG-0004", "change_date": "2026-09-15", "asset_tag": "BGE-HST-001",
        "change_type": "location_changed", "to_staff_id": null,
        "from_text": "Store room", "to_text": "Training room", "reason": "from an older workbook"}
     ],
     "faults": [
-      {"fault_no": "FLT-0001", "asset_tag": "PBS-LAP-007", "date_reported": "2026-10-01",
+      {"fault_no": "FLT-0001", "asset_tag": "BGE-LAP-007", "date_reported": "2026-10-01",
        "reported_by_staff_id": null, "reported_by_name": "Front Desk Visitor",
        "description": "nuts are on loose", "action_taken": "fix by supplier (test supplier)",
        "vendor": "Test Supplier", "cost": 0, "status": "closed", "date_closed": "2026-10-01",
        "under_warranty": false, "remarks": null},
-      {"fault_no": "FLT-0003", "asset_tag": "PBS-HST-001", "date_reported": "2026-10-02",
+      {"fault_no": "FLT-0003", "asset_tag": "BGE-HST-001", "date_reported": "2026-10-02",
        "reported_by_staff_id": "200012345678", "reported_by_name": null,
        "description": "Mic crackles", "action_taken": null, "vendor": null, "cost": 0,
        "status": "open", "date_closed": null, "under_warranty": false,
@@ -107,7 +107,7 @@ begin
     'faults and opening stock counted');
 
   -- The asset is In Use with its person, which a direct insert could never do.
-  select * into r from assets where asset_tag = 'PBS-LAP-007';
+  select * into r from assets where asset_tag = 'BGE-LAP-007';
   perform pg_temp.check(r.status = 'in_use', 'imported as In Use');
   perform pg_temp.check(r.assigned_employee_id = (select id from employees where staff_id = '200012345678'),
     'holder set from the NID');
@@ -183,21 +183,21 @@ begin
     'the tag counter does not jump on a re-run');
   perform pg_temp.check(
     (select count(*) from asset_accessories where asset_id =
-       (select id from assets where asset_tag = 'PBS-LAP-007')) = 2, 'accessories not duplicated');
+       (select id from assets where asset_tag = 'BGE-LAP-007')) = 2, 'accessories not duplicated');
 
   -- After the import the ordinary rules are back: no direct movement changes.
   perform pg_temp.expect_error(
-    $q$update assets set status = 'spare' where asset_tag = 'PBS-LAP-007'$q$,
+    $q$update assets set status = 'spare' where asset_tag = 'BGE-LAP-007'$q$,
     '%only through the Issue%', 'the guard is back on after importing');
 
   -- And the app's own actions carry on from the imported numbers.
   perform return_assets(jsonb_build_array(jsonb_build_object(
-    'asset_id', (select id from assets where asset_tag = 'PBS-LAP-007'))));
+    'asset_id', (select id from assets where asset_tag = 'BGE-LAP-007'))));
   perform pg_temp.check(
     (select regexp_replace(change_no, '\D', '', 'g')::int from change_log order by id desc limit 1) > 9,
     'the next real change number does not clash with the workbook');
   insert into fault_log (asset_id, description)
-  values ((select id from assets where asset_tag = 'PBS-HST-001'), 'New fault after import');
+  values ((select id from assets where asset_tag = 'BGE-HST-001'), 'New fault after import');
   perform pg_temp.check(
     (select regexp_replace(fault_no, '\D', '', 'g')::int from fault_log order by id desc limit 1) > 3,
     'the next fault number does not clash with the workbook');

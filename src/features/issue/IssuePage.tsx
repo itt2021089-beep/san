@@ -31,7 +31,7 @@ import { useIssue } from './useHandover'
  * The accessories ticked last time for each category ("a laptop goes out with a charger and a
  * mouse"), kept in this browser only. A convenience: if storage is blocked, nothing is ticked.
  */
-const ACCESSORY_MEMORY = 'phoenix.issue.accessoriesByCategory'
+const ACCESSORY_MEMORY = 'san.issue.accessoriesByCategory'
 
 function rememberedAccessories(categoryId: number): number[] {
   try {
