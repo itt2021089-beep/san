@@ -64,7 +64,7 @@ function dueGroupText(rows: DueRow[]): string {
 }
 
 /**
- * Everything on the dashboard that needs Sahan to act, as one short list: red (overdue, empty,
+ * Everything on the dashboard that needs the admin to act, as one short list: red (overdue, empty,
  * broken) before amber (coming up, running low). Alike reminders are grouped, so twelve laptops
  * bought together make one line, not twelve.
  */
@@ -120,4 +120,61 @@ export function attentionItems(d: AttentionInput): AttentionItem[] {
 
   // Red first; otherwise keep the order above (a stable sort).
   return items.sort((a, b) => (a.tone === b.tone ? 0 : a.tone === 'danger' ? -1 : 1))
+}
+
+export type CategoryRow = Pick<
+  Tables<'v_category_summary'>,
+  | 'category_id'
+  | 'category'
+  | 'tag_prefix'
+  | 'in_use'
+  | 'spare'
+  | 'faulty'
+  | 'under_repair'
+  | 'lost_stolen'
+  | 'active_total'
+  | 'min_spares'
+  | 'below_min'
+>
+
+export type EquipmentCard = {
+  id: number
+  name: string
+  prefix: string
+  inUse: number
+  spare: number
+  /** Faulty plus Under Repair. */
+  repair: number
+  lost: number
+  /** What the company has: in use, spare and at repair. Lost / stolen is not counted. */
+  total: number
+  minSpares: number
+  belowMin: boolean
+}
+
+/**
+ * One card per category on Home, biggest first. A category shows when it has active assets,
+ * or a minimum (so an empty spare shelf is still visible).
+ */
+export function equipmentCards(rows: CategoryRow[]): EquipmentCard[] {
+  return rows
+    .filter((c) => (c.active_total ?? 0) > 0 || (c.min_spares ?? 0) > 0)
+    .map((c) => {
+      const inUse = c.in_use ?? 0
+      const spare = c.spare ?? 0
+      const repair = (c.faulty ?? 0) + (c.under_repair ?? 0)
+      return {
+        id: c.category_id ?? 0,
+        name: c.category ?? '',
+        prefix: c.tag_prefix ?? '',
+        inUse,
+        spare,
+        repair,
+        lost: c.lost_stolen ?? 0,
+        total: inUse + spare + repair,
+        minSpares: c.min_spares ?? 0,
+        belowMin: c.below_min ?? false,
+      }
+    })
+    .sort((a, b) => b.total - a.total || a.name.localeCompare(b.name))
 }
