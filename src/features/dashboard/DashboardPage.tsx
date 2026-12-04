@@ -235,7 +235,7 @@ export function DashboardPage() {
         {cards.length === 0 ? (
           <p className="text-sm text-muted-foreground">No assets yet. Add them from Assets.</p>
         ) : (
-          <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
+          <div className="grid grid-cols-1 gap-4 md:grid-cols-2 2xl:grid-cols-3">
             {cards.map((c) => (
               <EquipmentCardView key={c.id} c={c} />
             ))}
@@ -251,7 +251,7 @@ export function DashboardPage() {
         {grid.departments.length === 0 ? (
           <p className="text-sm text-muted-foreground">No assets are with a department yet.</p>
         ) : (
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
             {grid.departments.map((d) => {
               const counts = grid.categories
                 .map((name) => ({
