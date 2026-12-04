@@ -8,9 +8,16 @@ It is for a small company (tens of staff, not thousands) with one IT person who 
 records, and a boss or HR who want to look things up and print reports without being able to
 break anything.
 
-> **Screenshots: to be added.** They will be taken from the fictional example company
-> ("Bluegate Example Ltd" in `supabase/seed.sql`), never from real data.
-> <!-- SCREENSHOTS: dashboard, asset page on a phone, issue form, handover print, QR report page -->
+![Home: what needs attention, each category's totals, and each department](docs/screenshots/home.png)
+
+| Assets | An asset and its history |
+|---|---|
+| ![The asset list with search, filters and statuses](docs/screenshots/assets.png) | ![An asset page: details, its fault with the vendor, and the Change Log](docs/screenshots/asset-page.png) |
+| **Issue** | **Settings → Company** |
+| ![Issuing a laptop: pick the person, the item and the accessories](docs/screenshots/issue.png) | ![Company settings: name, code, colour, currency, timezone, staff ID type and form wording](docs/screenshots/settings-company.png) |
+
+All screenshots show the fictional example company ("Bluegate Example Ltd" in
+`supabase/seed.sql`, with the made-up people and assets of `supabase/demo.sql`), never real data.
 
 ## Where it came from
 
@@ -39,8 +46,8 @@ contains no Phoenix data.
 - **Faults** (Open, In Progress, With Vendor, Closed) and **service jobs** (one job, many items,
   one vendor, with the next due date per item).
 - **Stock** of consumables, with reorder levels.
-- **Dashboard:** what needs attention, the spare pool per category, warranties ending and services
-  due.
+- **Home:** one list of what needs attention (faults, warranties ending, services due, spares
+  and stock running low), then each category's total, in use and spare, and each department.
 - **Excel import and export** on every list.
 - **Roles:** one admin who edits; viewers who read everything and print, but change nothing.
 - **Installable** as an app on a laptop or phone (PWA). Phone-first where IT works on their feet.
@@ -125,6 +132,16 @@ Authentication → Add user) and give it the admin role in the Studio's SQL edit
 insert into public.profiles (id, full_name, role)
 values ('<the user id>', 'Your Name', 'admin');
 ```
+
+To fill the example company with made-up people, assets in mixed statuses, faults and a
+service job (what the screenshots show), run this once after making the admin user:
+
+```bash
+docker exec -i supabase_db_san psql -U postgres -d postgres -v ON_ERROR_STOP=1 -q < supabase/demo.sql
+```
+
+It refuses to run twice; `npx supabase db reset` starts again from the empty example company
+(and removes the users, so make the admin again first).
 
 Before committing: `npm run lint && npm test && npm run build`.
 

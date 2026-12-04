@@ -27,43 +27,145 @@ import { useAuth } from '@/features/auth/useAuth'
 import { formatDate, todayInOrg } from '@/lib/format'
 import { cn } from '@/lib/utils'
 
-import { type AttentionItem, attentionItems, type DueRow, dueLabel, sortDue } from './panels'
+import { CategoryIcon } from './categoryIcon'
+import {
+  type AttentionItem,
+  attentionItems,
+  type DueRow,
+  dueLabel,
+  type EquipmentCard,
+  equipmentCards,
+  sortDue,
+} from './panels'
 import { departmentGrid, useDashboard } from './useDashboard'
 
-function Stat({
+/** A section heading on Home, the same size everywhere, with an optional link on the right. */
+function SectionHeading({ title, link }: { title: string; link?: { to: string; label: string } }) {
+  return (
+    <div className="flex items-baseline justify-between gap-3">
+      <h2 className="text-base font-semibold">{title}</h2>
+      {link && (
+        <Link to={link.to} className="text-sm text-primary hover:underline">
+          {link.label}
+        </Link>
+      )}
+    </div>
+  )
+}
+
+/** One of the three numbers on a category card; it opens the matching asset list. */
+function Count({
   label,
-  value,
+  n,
   to,
-  tone,
+  accent,
+  note,
 }: {
   label: string
-  value: number
+  n: number
   to: string
-  tone?: 'warn'
+  /** In the company colour (In use); the others stay in the text colour. */
+  accent?: boolean
+  /** A small line under the label, e.g. "5 ready · 1 at repair". */
+  note?: string
 }) {
   return (
     <Link
       to={to}
-      className={cn(
-        'rounded-lg border bg-card px-4 py-3 transition-colors hover:bg-accent',
-        tone === 'warn' && value > 0 && 'border-red-300 dark:border-red-900',
-      )}
+      className="flex flex-1 flex-col items-center rounded-md px-2 py-1.5 transition-colors hover:bg-accent"
     >
-      <p className="text-xs text-muted-foreground">{label}</p>
-      <p
+      <span
         className={cn(
-          'text-xl font-semibold tabular-nums',
-          tone === 'warn' && value > 0 && 'text-red-700 dark:text-red-400',
+          'text-3xl font-semibold tabular-nums',
+          accent ? 'text-primary' : 'text-foreground',
+          n === 0 && 'text-muted-foreground/50',
         )}
       >
-        {value}
-      </p>
+        {n}
+      </span>
+      <span className="mt-0.5 text-sm text-muted-foreground">{label}</span>
+      {note && <span className="text-xs text-muted-foreground">{note}</span>}
     </Link>
   )
 }
 
+/** A category at a glance: what the company has, how many are in use, and how many are spare. */
+function EquipmentCardView({ c }: { c: EquipmentCard }) {
+  const list = `/assets?category=${c.id}`
+  // The bar splits everything counted in the total the same way as the numbers: the company
+  // colour for in use, grey for spare, amber only for the ones away at repair.
+  const segments = [
+    { n: c.inUse, cls: 'bg-primary', label: 'In use' },
+    { n: c.spare, cls: 'bg-muted-foreground/35', label: 'Spare, ready' },
+    { n: c.repair, cls: 'bg-amber-500', label: 'Spare, at repair' },
+  ].filter((x) => x.n > 0)
+
+  return (
+    <Card className="gap-4 py-5">
+      <CardHeader className="flex flex-row items-center gap-2 px-5">
+        <CategoryIcon prefix={c.prefix} className="size-4 shrink-0 text-muted-foreground" />
+        <CardTitle className="min-w-0 flex-1 truncate text-base">
+          <Link to={list} className="underline-offset-4 hover:underline">
+            {c.name}
+          </Link>
+        </CardTitle>
+        {c.belowMin && (
+          <span className="rounded-md border border-red-200 bg-red-50 px-2 py-0.5 text-xs font-medium whitespace-nowrap text-red-800 dark:border-red-900 dark:bg-red-950 dark:text-red-200">
+            Spares below {c.minSpares}
+          </span>
+        )}
+      </CardHeader>
+      <CardContent className="space-y-3 px-5">
+        <div className="flex divide-x">
+          <Count label="Total" n={c.total} to={list} />
+          <Count label="In use" n={c.inUse} to={`${list}&status=in_use`} accent />
+          {/* Spare counts the ones at repair too: they are not with anyone, and come back. */}
+          <Count
+            label="Spare"
+            n={c.spare + c.repair}
+            to={`${list}&status=spare`}
+            note={c.repair > 0 ? `${c.spare} ready · ${c.repair} at repair` : undefined}
+          />
+        </div>
+        {c.total > 0 && (
+          <div
+            className="flex h-1.5 overflow-hidden rounded-full bg-muted"
+            role="img"
+            aria-label={segments.map((x) => `${x.label} ${x.n}`).join(', ')}
+          >
+            {segments.map((x) => (
+              <div key={x.label} className={x.cls} style={{ width: `${(x.n / c.total) * 100}%` }} />
+            ))}
+          </div>
+        )}
+        {(c.repair > 0 || c.lost > 0) && (
+          <div className="flex flex-wrap gap-x-4 gap-y-1 text-sm">
+            {c.repair > 0 && (
+              <Link
+                to={`${list}&status=needs_repair`}
+                className="text-amber-700 hover:underline dark:text-amber-400"
+              >
+                {c.repair} at repair
+              </Link>
+            )}
+            {c.lost > 0 && (
+              <Link
+                to={`${list}&status=lost_stolen`}
+                className="text-red-700 hover:underline dark:text-red-400"
+              >
+                {c.lost} lost / stolen (not in the total)
+              </Link>
+            )}
+          </div>
+        )}
+      </CardContent>
+    </Card>
+  )
+}
+
 /**
- * Home: the shortcuts Sahan uses most, then one list of what needs doing, then the counts.
+ * Home: the shortcuts the admin uses most, then one list of what needs doing, then each category
+ * (total, in use, spare: the spare count includes any at repair) and each department.
  * The full reminder list is folded away at the bottom; the list at the top groups it.
  */
 export function DashboardPage() {
@@ -80,11 +182,9 @@ export function DashboardPage() {
     )
   }
 
-  const t = data.totals
-  const shownCategories = data.categories.filter(
-    (c) => (c.active_total ?? 0) > 0 || (c.min_spares ?? 0) > 0,
-  )
-  const grid = departmentGrid(data.departments)
+  const cards = equipmentCards(data.categories)
+  // Shared items (no department) are left out here: a "Common" card read like a department.
+  const grid = departmentGrid(data.departments.filter((r) => r.department_id !== null))
   const attention = attentionItems(data)
   // A grouped reminder opens the folded list below and scrolls to it.
   const openDue = () => {
@@ -94,167 +194,101 @@ export function DashboardPage() {
   }
 
   return (
-    <div className="space-y-6">
-      <PageHeader title="Home" description={`Today is ${formatDate(todayInOrg())}.`} />
+    <div className="space-y-8">
+      <div className="space-y-4">
+        <PageHeader title="Home" description={`Today is ${formatDate(todayInOrg())}.`} />
 
-      {profile?.role === 'admin' && (
-        <div className="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap">
-          <Button asChild>
-            <Link to="/issue">
-              <ArrowLeftRight aria-hidden />
-              Issue
-            </Link>
-          </Button>
-          <Button asChild variant="outline">
-            <Link to="/return">
-              <Undo2 aria-hidden />
-              Return
-            </Link>
-          </Button>
-          <Button asChild variant="outline">
-            <Link to="/assets/new">
-              <PackagePlus aria-hidden />
-              Add asset
-            </Link>
-          </Button>
-          <Button asChild variant="outline">
-            <Link to="/people/new">
-              <UserPlus aria-hidden />
-              New joiner
-            </Link>
-          </Button>
-        </div>
-      )}
+        {profile?.role === 'admin' && (
+          <div className="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap">
+            <Button asChild>
+              <Link to="/issue">
+                <ArrowLeftRight aria-hidden />
+                Issue
+              </Link>
+            </Button>
+            <Button asChild variant="outline">
+              <Link to="/return">
+                <Undo2 aria-hidden />
+                Return
+              </Link>
+            </Button>
+            <Button asChild variant="outline">
+              <Link to="/assets/new">
+                <PackagePlus aria-hidden />
+                Add asset
+              </Link>
+            </Button>
+            <Button asChild variant="outline">
+              <Link to="/people/new">
+                <UserPlus aria-hidden />
+                New joiner
+              </Link>
+            </Button>
+          </div>
+        )}
+      </div>
 
       <AttentionPanel items={attention} onOpenDue={openDue} />
 
-      <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
-        <Stat label="In Use" value={t?.in_use ?? 0} to="/assets?status=in_use" />
-        <Stat
-          label="Spare (ready to issue)"
-          value={t?.spare_total ?? 0}
-          to="/assets?status=spare"
-        />
-        <Stat
-          label="Faulty / Under Repair"
-          value={t?.faulty_or_repair ?? 0}
-          to="/assets?status=needs_repair"
-          tone="warn"
-        />
-        <Stat
-          label="Lost / Stolen"
-          value={t?.lost_stolen ?? 0}
-          to="/assets?status=lost_stolen"
-          tone="warn"
-        />
-        <Stat label="Active (not retired)" value={t?.active_total ?? 0} to="/assets" />
-      </div>
+      <section className="space-y-3">
+        <SectionHeading title="Equipment" link={{ to: '/assets', label: 'All assets' }} />
+        {cards.length === 0 ? (
+          <p className="text-sm text-muted-foreground">No assets yet. Add them from Assets.</p>
+        ) : (
+          <div className="grid grid-cols-1 gap-4 md:grid-cols-2 2xl:grid-cols-3">
+            {cards.map((c) => (
+              <EquipmentCardView key={c.id} c={c} />
+            ))}
+          </div>
+        )}
+      </section>
 
-      <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
-        <Card>
-          <CardHeader>
-            <CardTitle>Spare pool by category</CardTitle>
-          </CardHeader>
-          <CardContent>
-            {shownCategories.length === 0 ? (
-              <p className="text-sm text-muted-foreground">
-                No assets yet. Add them, or import the workbook.
-              </p>
-            ) : (
-              <Table>
-                <TableHeader>
-                  <TableRow>
-                    <TableHead>Category</TableHead>
-                    <TableHead className="text-right">In Use</TableHead>
-                    <TableHead className="text-right">Spare</TableHead>
-                    <TableHead className="text-right">Min</TableHead>
-                    <TableHead className="text-right">Faulty</TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {shownCategories.map((c) => (
-                    <TableRow
-                      key={c.category_id}
-                      className={cn(c.below_min && 'bg-red-50 dark:bg-red-950/40')}
-                    >
-                      <TableCell>
-                        <Link
-                          className="underline-offset-4 hover:underline"
-                          to={`/assets?category=${c.category_id}`}
-                        >
-                          {c.category}
-                        </Link>
-                      </TableCell>
-                      <TableCell className="text-right tabular-nums">{c.in_use}</TableCell>
-                      <TableCell
-                        className={cn(
-                          'text-right tabular-nums',
-                          c.below_min && 'font-semibold text-red-700 dark:text-red-400',
-                        )}
+      <section className="space-y-3">
+        <SectionHeading
+          title="By department"
+          link={{ to: '/assets?group=department', label: 'Grouped list' }}
+        />
+        {grid.departments.length === 0 ? (
+          <p className="text-sm text-muted-foreground">No assets are with a department yet.</p>
+        ) : (
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
+            {grid.departments.map((d) => {
+              const counts = grid.categories
+                .map((name) => ({
+                  name,
+                  n: grid.cell(d, name),
+                  prefix: cards.find((c) => c.name === name)?.prefix ?? '',
+                }))
+                .filter((x) => x.n > 0)
+              const total = counts.reduce((sum, x) => sum + x.n, 0)
+              return (
+                <Link
+                  key={d}
+                  to={`/assets?department=${grid.idOf(d)}`}
+                  className="rounded-xl border bg-card p-4 shadow-sm transition-colors hover:bg-accent"
+                >
+                  <div className="flex items-baseline justify-between gap-2">
+                    <span className="truncate font-medium">{d}</span>
+                    <span className="text-lg font-semibold tabular-nums">{total}</span>
+                  </div>
+                  <ul className="mt-2 space-y-1">
+                    {counts.map((x) => (
+                      <li
+                        key={x.name}
+                        className="flex items-center gap-2 text-sm text-muted-foreground"
                       >
-                        <Link
-                          className="underline-offset-4 hover:underline"
-                          to={`/assets?category=${c.category_id}&status=spare`}
-                        >
-                          {c.spare}
-                        </Link>
-                        {c.below_min && <span className="sr-only"> (below minimum)</span>}
-                      </TableCell>
-                      <TableCell className="text-right text-muted-foreground tabular-nums">
-                        {c.min_spares || ''}
-                      </TableCell>
-                      <TableCell className="text-right tabular-nums">
-                        {(c.faulty ?? 0) + (c.under_repair ?? 0) || ''}
-                      </TableCell>
-                    </TableRow>
-                  ))}
-                </TableBody>
-              </Table>
-            )}
-            <p className="mt-2 text-xs text-muted-foreground">
-              Red when the Spare count is below the minimum set in Settings.
-            </p>
-          </CardContent>
-        </Card>
-
-        <Card>
-          <CardHeader className="flex flex-row items-center justify-between">
-            <CardTitle>Assets by department</CardTitle>
-            <Link to="/assets?group=department" className="text-sm text-primary hover:underline">
-              Open grouped list
-            </Link>
-          </CardHeader>
-          <CardContent>
-            {grid.departments.length === 0 ? (
-              <p className="text-sm text-muted-foreground">No active assets yet.</p>
-            ) : (
-              <ul className="divide-y text-sm">
-                {grid.departments.map((d) => {
-                  const counts = grid.categories
-                    .map((c) => ({ c, n: grid.cell(d, c) }))
-                    .filter((x) => x.n > 0)
-                  const total = counts.reduce((sum, x) => sum + x.n, 0)
-                  return (
-                    <li key={d}>
-                      <Link
-                        to={`/assets?department=${grid.idOf(d) ?? 'common'}`}
-                        className="flex items-center gap-3 py-2 hover:bg-accent/50"
-                      >
-                        <span className="w-24 shrink-0 font-medium">{d}</span>
-                        <span className="min-w-0 flex-1 truncate text-muted-foreground">
-                          {counts.map((x) => `${x.n} ${x.c}`).join(' · ')}
-                        </span>
-                        <span className="font-semibold tabular-nums">{total}</span>
-                        <ChevronRight className="size-4 text-muted-foreground" aria-hidden />
-                      </Link>
-                    </li>
-                  )
-                })}
-              </ul>
-            )}
-          </CardContent>
-        </Card>
-      </div>
+                        <CategoryIcon prefix={x.prefix} className="size-3.5 shrink-0" />
+                        <span className="flex-1 truncate">{x.name}</span>
+                        <span className="text-foreground tabular-nums">{x.n}</span>
+                      </li>
+                    ))}
+                  </ul>
+                </Link>
+              )
+            })}
+          </div>
+        )}
+      </section>
 
       <DuePanel detailsRef={dueRef} due={data.due} windowDays={data.windowDays} />
     </div>
@@ -264,57 +298,51 @@ export function DashboardPage() {
 /** One short list of what needs doing: red first, then amber; each line opens where to act. */
 function AttentionPanel({ items, onOpenDue }: { items: AttentionItem[]; onOpenDue: () => void }) {
   return (
-    <Card>
-      <CardHeader>
-        <CardTitle>Needs attention</CardTitle>
-      </CardHeader>
-      <CardContent>
-        {items.length === 0 ? (
-          <p className="flex items-center gap-2 text-sm text-muted-foreground">
-            <CheckCircle2 className="size-4 text-green-600" aria-hidden />
-            All clear: nothing is overdue, running low or waiting on you.
-          </p>
-        ) : (
-          <ul className="divide-y overflow-hidden rounded-md border">
-            {items.map((i) => {
-              const Icon = i.tone === 'danger' ? AlertTriangle : CircleAlert
-              const inner = (
-                <>
-                  <Icon
-                    className={cn(
-                      'size-4 shrink-0',
-                      i.tone === 'danger'
-                        ? 'text-red-600 dark:text-red-400'
-                        : 'text-amber-600 dark:text-amber-400',
-                    )}
-                    aria-hidden
-                  />
-                  <span className="flex-1">{i.text}</span>
-                  <ChevronRight className="size-4 shrink-0 text-muted-foreground" aria-hidden />
-                </>
-              )
-              const cls = cn(
-                'flex w-full items-center gap-3 px-3 py-2.5 text-left text-sm hover:bg-accent',
-                i.tone === 'danger' && 'bg-red-50/70 dark:bg-red-950/30',
-              )
-              return (
-                <li key={i.key}>
-                  {i.to === '#due-soon' ? (
-                    <button type="button" className={cls} onClick={onOpenDue}>
-                      {inner}
-                    </button>
-                  ) : (
-                    <Link to={i.to} className={cls}>
-                      {inner}
-                    </Link>
+    <section className="space-y-3">
+      <SectionHeading title="Needs attention" />
+      {items.length === 0 ? (
+        <p className="flex items-center gap-2 rounded-xl border bg-card px-4 py-3 text-sm text-muted-foreground shadow-sm">
+          <CheckCircle2 className="size-4 text-muted-foreground" aria-hidden />
+          All clear: nothing is overdue, running low or waiting on you.
+        </p>
+      ) : (
+        <ul className="divide-y overflow-hidden rounded-xl border bg-card shadow-sm">
+          {items.map((i) => {
+            const Icon = i.tone === 'danger' ? AlertTriangle : CircleAlert
+            const inner = (
+              <>
+                <Icon
+                  className={cn(
+                    'size-4 shrink-0',
+                    i.tone === 'danger'
+                      ? 'text-red-600 dark:text-red-400'
+                      : 'text-amber-600 dark:text-amber-400',
                   )}
-                </li>
-              )
-            })}
-          </ul>
-        )}
-      </CardContent>
-    </Card>
+                  aria-hidden
+                />
+                <span className="flex-1">{i.text}</span>
+                <ChevronRight className="size-4 shrink-0 text-muted-foreground" aria-hidden />
+              </>
+            )
+            const cls =
+              'flex w-full items-center gap-3 px-4 py-2.5 text-left text-sm hover:bg-accent'
+            return (
+              <li key={i.key}>
+                {i.to === '#due-soon' ? (
+                  <button type="button" className={cls} onClick={onOpenDue}>
+                    {inner}
+                  </button>
+                ) : (
+                  <Link to={i.to} className={cls}>
+                    {inner}
+                  </Link>
+                )}
+              </li>
+            )
+          })}
+        </ul>
+      )}
+    </section>
   )
 }
 
@@ -330,13 +358,13 @@ function DuePanel({
 }) {
   const rows = sortDue(due)
   return (
-    <details ref={detailsRef} id="due-soon" className="group rounded-xl border bg-card">
-      <summary className="flex cursor-pointer list-none items-center gap-2 px-6 py-4 font-semibold">
+    <details ref={detailsRef} id="due-soon" className="group rounded-xl border bg-card shadow-sm">
+      <summary className="flex cursor-pointer list-none items-center gap-2 px-4 py-3 text-sm font-semibold">
         <ChevronRight className="size-4 transition-transform group-open:rotate-90" aria-hidden />
         All reminders in the next {windowDays} days
         <span className="font-normal text-muted-foreground">({rows.length})</span>
       </summary>
-      <div className="px-6 pb-6">
+      <div className="px-4 pb-4">
         {rows.length === 0 ? (
           <p className="text-sm text-muted-foreground">
             No warranty ends and no service is due in the next {windowDays} days.
@@ -352,10 +380,7 @@ function DuePanel({
             </TableHeader>
             <TableBody>
               {rows.map((r) => (
-                <TableRow
-                  key={`${r.asset_id}-${r.kind}`}
-                  className={cn(r.overdue && 'bg-red-50 dark:bg-red-950/40')}
-                >
+                <TableRow key={`${r.asset_id}-${r.kind}`}>
                   <TableCell>
                     <Link className="font-mono text-xs" to={`/assets/${r.asset_tag}`}>
                       {r.asset_tag}
@@ -365,7 +390,7 @@ function DuePanel({
                     </div>
                   </TableCell>
                   <TableCell
-                    className={cn(r.overdue && 'font-semibold text-red-700 dark:text-red-400')}
+                    className={cn(r.overdue && 'font-medium text-red-700 dark:text-red-400')}
                   >
                     {dueLabel(r)}
                   </TableCell>

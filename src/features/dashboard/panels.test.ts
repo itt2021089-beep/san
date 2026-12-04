@@ -1,6 +1,13 @@
 import { describe, expect, it } from 'vitest'
 
-import { type AttentionInput, attentionItems, type DueRow, dueLabel, sortDue } from './panels'
+import {
+  type AttentionInput,
+  attentionItems,
+  type DueRow,
+  dueLabel,
+  equipmentCards,
+  sortDue,
+} from './panels'
 
 describe('dueLabel', () => {
   it('says what is coming, in words', () => {
@@ -88,5 +95,69 @@ describe('attentionItems', () => {
       ['warn', 'Optical mouse: 6 left, reorder at 10'],
     ])
     expect(items[1].to).toBe('/assets?category=1&status=spare')
+  })
+})
+
+describe('equipmentCards', () => {
+  const row = (over: Record<string, unknown>) => ({
+    category_id: 1,
+    category: 'X',
+    tag_prefix: 'XXX',
+    in_use: 0,
+    spare: 0,
+    faulty: 0,
+    under_repair: 0,
+    lost_stolen: 0,
+    active_total: 0,
+    min_spares: 0,
+    below_min: false,
+    ...over,
+  })
+
+  it('puts the biggest categories first and adds faulty and under repair together', () => {
+    const cards = equipmentCards([
+      row({
+        category_id: 4,
+        category: 'Headset',
+        tag_prefix: 'HST',
+        in_use: 15,
+        spare: 10,
+        active_total: 25,
+      }),
+      row({
+        category_id: 1,
+        category: 'Laptop',
+        tag_prefix: 'LAP',
+        in_use: 17,
+        spare: 5,
+        faulty: 1,
+        under_repair: 1,
+        active_total: 24,
+      }),
+    ])
+    expect(cards.map((c) => c.name)).toEqual(['Headset', 'Laptop'])
+    expect(cards[1]).toMatchObject({ inUse: 17, spare: 5, repair: 2, prefix: 'LAP' })
+  })
+
+  it('totals what the company has: in use, spare and at repair, but not lost / stolen', () => {
+    const [laptop] = equipmentCards([
+      row({
+        category: 'Laptop',
+        in_use: 17,
+        spare: 5,
+        under_repair: 1,
+        lost_stolen: 1,
+        active_total: 24,
+      }),
+    ])
+    expect(laptop).toMatchObject({ total: 23, inUse: 17, spare: 5, repair: 1, lost: 1 })
+  })
+
+  it('leaves out empty categories unless they have a minimum to warn about', () => {
+    const cards = equipmentCards([
+      row({ category_id: 3, category: 'Monitor' }),
+      row({ category_id: 5, category: 'Webcam', min_spares: 2, below_min: true }),
+    ])
+    expect(cards.map((c) => [c.name, c.belowMin])).toEqual([['Webcam', true]])
   })
 })
