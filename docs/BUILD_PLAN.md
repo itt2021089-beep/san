@@ -1,6 +1,7 @@
 # SAN: build plan
 
-Phase 1 plan approved by Sahan on 28/11/2026.
+Phase 1 plan approved by Sahan on 28/11/2026. Phase 2 plan written 04/12/2026, waiting for
+your OK (below phase 1).
 
 **SAN** is the general product built from Phoenix Inventory, for any company's IT and asset
 tracking. Agreed on 28/11/2026:
@@ -10,8 +11,8 @@ tracking. Agreed on 28/11/2026:
 - **real companies run their own copy**, so SAN never holds their staff data.
 
 The five phases:
-1. **Clean repo, Phoenix's details become settings** (this plan).
-2. **Many companies**, with tests proving none can see another.
+1. **Clean repo, Phoenix's details become settings** (done).
+2. **Many companies**, with tests proving none can see another (plan below, to approve).
 3. **Setup wizard**, industry templates and Excel column matching.
 4. **Features on or off**, and document and vocabulary wording.
 5. **Public demo** with sandbox companies, and a case-study page.
@@ -232,6 +233,153 @@ merging (GitHub → Settings → General → Danger Zone → Change visibility).
 - **The name:** "SAN" is also a common IT term (Storage Area Network), so IT people may misread
   it and searches will mix the two. A short tagline next to it (for example "SAN: asset
   tracking that fits your company") avoids that. The name stays your call.
+
+---
+
+## Phase 2 goal (plan written 04/12/2026, waiting for your OK)
+
+**Many companies in one database, each walled off from the others.** Today the database holds
+one company (one `organizations` row). After phase 2 it can hold any number, and the database
+itself, not the app, makes sure a person signed in to company A can never see or change
+anything of company B: not a row, a number, a photo or a logo.
+
+This is what phase 5's public demo needs (one sandbox company per visitor). A real company
+still runs its own copy (decision agreed on 28/11/2026); for them nothing changes: their copy
+simply has one company in it.
+
+**Phase 2 is done when:**
+- [ ] Every table has an `organization_id`, and RLS lets a signed-in person see and change only
+      their own company's rows. A test fails if a new table is added without both.
+- [ ] Two companies in one database can both have `CHG-0001`, `FLT-0001`, `HO-0001`, `SRV-0001`,
+      `CON-001`, a Laptop category with prefix `LAP`, a department called "Sales" and the same
+      staff ID, without clashing.
+- [ ] A new SQL suite (`tenancy.sql`) proves, for every table, view, RPC and storage path, that
+      company A's admin and viewer can't read, add, change or link to company B's data, and
+      `npm run test:rls` proves the same through the real API.
+- [ ] The QR report page still works logged out, and only ever shows and writes to the asset's
+      own company.
+- [ ] A database with one company (every self-hosted copy, and the local example) upgrades by
+      migration with nothing lost and nothing renumbered, and the app looks and works the same.
+- [ ] Lint, unit tests, build, every SQL suite and the leak scan pass, locally and in CI.
+
+---
+
+## Decisions in phase 2 (please confirm or change)
+
+1. **One company per user account.** `profiles` gets an `organization_id`; a person belongs to
+   exactly one company, with one role there (admin or viewer, as today). Someone who works for
+   two companies gets two accounts. Many-to-many "memberships" with a company switcher can come
+   later if it is ever needed; it makes every screen and test more complicated.
+2. **"My company" comes from the profile, not from the login token.** A helper
+   `current_org_id()` (security definer, like `is_admin()`) reads `profiles.organization_id`
+   for `auth.uid()`. Putting it in the JWT would need an auth hook and goes stale when a profile
+   changes; the profile lookup is one indexed row and always current.
+3. **`organization_id` on every table**, child tables too (`change_log`, `asset_accessories`,
+   `service_lines`, `stock_movements`, `photos`, `audit_log`, ...), not just the main ones. Each
+   RLS policy is then one simple comparison with no joins, and a test can check every table the
+   same way. New rows get it by default from `current_org_id()`; nobody types it.
+4. **Links can't cross companies.** Every foreign key between company tables becomes a
+   two-column key `(organization_id, id)`, so the database refuses, for example, an asset of
+   company A in a category of company B, or issuing A's laptop to B's person, even from inside
+   a security definer function. (A trigger per table could do the same, but is easier to forget.)
+5. **Company codes are unique across the whole database**, so an asset tag like `ACM-LAP-001`
+   still names exactly one asset in the database and the QR URL stays `/a/<asset_tag>`, with
+   no company in it. Labels already printed keep working. A demo sandbox in phase 5 gets a
+   generated code.
+6. **Numbering per company.** The five sequences (`CHG-`, `FLT-`, `HO-`, `SRV-`, `CON-`) are
+   replaced by one small table, `org_counters (organization_id, kind, next_no)`, and a trigger
+   that takes the next number while locking that one row. Each company starts at 0001, two
+   companies never wait on each other, and as today a number is never reused. Tag numbers are
+   already per category, so they become per company for free. Display numbers become unique per
+   company, `(organization_id, change_no)`, not across the database.
+7. **Names unique per company, not globally:** department, category, tag prefix, vendor, stock
+   item, accessory type, staff ID and serial number are all unique within a company only.
+8. **The key/value `settings` table goes.** Its keys (reminder window, the two QR rate limits)
+   become columns on `organizations`, edited in the same Settings tabs as today. The unused
+   `company_name` key is dropped with it (left over from step 5).
+9. **Storage per company.**
+   - New files go under the company's folder: `photos` bucket
+     `<organization_id>/assets/<asset_id>/...` (and the same for changes, faults, handover,
+     service), `branding` bucket `<organization_id>/logo/<uuid>.png`.
+   - **Reading** a photo is allowed when a `photos` row of your company points at it, rather than
+     by the path alone. Files uploaded before phase 2 (old paths) therefore keep working, and
+     nothing has to be moved.
+   - QR report uploads from a logged-out phone stay `reports/<uuid>.jpg` (the phone doesn't know
+     the company); `submit_fault_report` attaches it to the asset's company, and from then on only
+     that company can read it.
+10. **Branding before sign-in.** The QR report page shows the asset's company (name, logo,
+    colour), from `get_public_asset`. The sign-in page shows the company's branding when the
+    database has exactly one company (every self-hosted copy), and SAN's own otherwise (the demo).
+    `get_branding()` keeps taking no input.
+11. **QR rate limits per company.** The per-asset and per-hour limits become each company's own
+    settings (decision 8), so one company's busy hour can't block another's reports. A fixed
+    database-wide ceiling stays as a backstop against abuse.
+12. **Making a company.** A new function `create_organization(name, short_name, company_code)`
+    makes the company with SAN's standard categories, accessory types and counters, and returns
+    its id. In phase 2 only the database owner runs it (in SQL, like making a user today); the
+    setup wizard (phase 3) and the demo sandboxes (phase 5) will call it. Accounts are still
+    made by hand in the dashboard, with a `profiles` row naming the company and the role.
+13. **No "super admin" in the app.** Nobody can see two companies from the app. Looking across
+    companies is done with SQL by the database owner, as now.
+14. **The rules don't change.** Never delete, every movement in the Change Log, one SQL function
+    per action, the guard trigger, the four public functions and their input checks: all stay,
+    now inside each company.
+
+---
+
+## Phase 2 steps
+
+Each step is one commit (or a small run of commits) with lint, tests and build green, and a
+migration of its own; `docs/SCHEMA.md` and the generated types change in the same commit.
+
+1. [ ] **Tests first.** `supabase/tests/tenancy.sql` with two fictional companies (A and B, each
+   with an admin, a viewer, people, assets, a fault, a service job, stock and photos), written
+   to fail today. It covers:
+   - every table and view: B's admin and viewer read none of A's rows;
+   - insert or update with A's `organization_id`, or pointing at A's rows: refused;
+   - every write RPC called by B with A's ids (issue A's asset, return it, transfer to A's
+     person, record a service job on A's AC, receive A's stock...): refused with "Unknown ...",
+     never leaking whether the id exists;
+   - numbering: A and B both get `CHG-0001`, `FLT-0001`, `HO-0001`, `SRV-0001`, `CON-001`;
+   - storage: B can't read, list or write A's paths, or A's QR uploads;
+   - logged out: the QR page and report for A's tag touch only A; rate limits count per company;
+   - a **catalogue check**: every table in `public` has a not-null `organization_id` and RLS
+     policies that use `current_org_id()`, so a future table can't be forgotten.
+2. [ ] **Companies and members.** Drop `organizations_one_row`; make `company_code` unique;
+   `profiles.organization_id`; `current_org_id()`; `create_organization()`; the `settings` keys
+   move to `organizations` (decision 8).
+3. [ ] **`organization_id` everywhere.** Add the column to every table, fill it with the one
+   existing company's id, then make it not null with the `current_org_id()` default. Unique
+   constraints become per company (decision 7) and foreign keys become two-column
+   (decision 4).
+4. [ ] **RLS.** Every policy adds `organization_id = current_org_id()`; `is_admin()` and
+   `is_viewer_or_admin()` keep meaning "in your company". The audit log records the company too.
+5. [ ] **Numbering.** `org_counters` and the numbering trigger replace the five sequences; the
+   migration starts each counter after the existing company's highest number, so nothing is
+   renumbered.
+6. [ ] **Functions.** Every RPC and view checked for company: they find rows only in the
+   caller's company, `org_today()` and the other settings read the caller's company (or, for the
+   two public functions, the asset's company). `get_public_asset` returns the asset's company
+   branding.
+7. [ ] **Storage** policies and paths (decision 9); the app uploads to the new paths.
+8. [ ] **App.** Few changes, because RLS does the filtering: the sign-in and QR pages' branding
+   (decision 10), the cache is cleared on sign-out so nothing of one company shows to the next
+   person on the same laptop, Settings reads the moved keys, and `useOrg()` reads the user's own
+   company.
+9. [ ] **API tests.** `npm run test:rls` gains a second company's admin and viewer
+   (`TEST_B_ADMIN_*`, `TEST_B_VIEWER_*` in `.env.test.local`) and checks the wall through the real
+   API; `npm run smoke` unchanged (logged out still sees nothing).
+10. [ ] **Upgrade check.** Load the local example (seed plus `supabase/demo.sql`) on the phase 1
+    schema, run the phase 2 migrations, and check that row counts, numbers, tags, photos and every
+    screen are the same; a short note in `docs/SELF_HOST.md` on upgrading a copy.
+11. [ ] **Docs.** SCHEMA, CLAUDE.md / AGENTS.md (the "one company" lines and the RLS checklist
+    above), README roadmap; build plan ticked.
+
+## Not in phase 2
+- A sign-up page or anything that creates companies from the app (phase 3 wizard, phase 5 demo).
+- One person in several companies, or a company switcher (decision 1).
+- Moving old photo files to the new paths (they keep working, decision 9).
+- Any cloud Supabase project: phase 2 runs on the local Supabase and in CI only.
 
 ---
 
