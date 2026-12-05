@@ -197,9 +197,10 @@ function MatchingForm({
 
   const go = useMutation({
     mutationFn: async () => {
-      // The choices are saved first (never any row data), so the next file with the same
-      // headers is matched by itself.
-      const { error } = await supabase.from('import_mappings').upsert(
+      const counts = await runImport(result.payload)
+      // Then the choices (never row data or staff IDs), so the next file with the same headers
+      // is matched by itself. Failing to remember them doesn't undo a good import.
+      await supabase.from('import_mappings').upsert(
         {
           name: name.trim() || 'Spreadsheet',
           header_signature: signatureOf(sheets, m),
@@ -207,8 +208,7 @@ function MatchingForm({
         },
         { onConflict: 'organization_id,name' },
       )
-      if (error) throw error
-      return runImport(result.payload)
+      return counts
     },
     onSuccess: (counts) => {
       void qc.invalidateQueries({ queryKey: ['import'] })

@@ -450,10 +450,14 @@ id                bigint identity PK
 name              text not null          -- trimmed, 1–60 chars; unique per company
 header_signature  text not null          -- the sheet's tidied headers joined, to recognise the
                                          -- same layout next time
-mapping           jsonb not null         -- an object, at most 20,000 characters:
-                                         -- { sheet, columns: {field: header},
-                                         --   values: {field: {sheet value: code}}, ignore: [...] }
-                                         -- choices only, never row data
+mapping           jsonb not null         -- an object, at most 20,000 characters
+                                         -- (Matching in src/features/import-export/matching.ts):
+                                         -- { assetsSheet, peopleSheet,
+                                         --   assetColumns / personColumns: {field: header},
+                                         --   defaultCategory, ignore: [header, ...],
+                                         --   status / condition / category / department:
+                                         --     {sheet value, lowercased: choice} }
+                                         -- choices only, never row data or staff IDs
 created_at, created_by, updated_at, org
 grants: the company's admin reads, inserts and updates (name, header_signature, mapping);
         viewers nothing; no delete (save under the same name to replace)

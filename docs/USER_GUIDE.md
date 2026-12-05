@@ -10,6 +10,7 @@ Some words on your screens are your company's own: its name and logo, the start 
 3. If you see **"Ask IT for access"**, your account has no permission yet. Tell your IT admin.
 
 ## Home (the first page)
+- While IT is still setting SAN up, Home says so at the top. Some lists may be empty until they finish.
 - **Needs attention** at the top: one short list of what is overdue, running low or waiting on IT. Red lines are overdue or empty; amber ones are coming up. Alike items are grouped ("12 Laptop warranties end in 18 days"). Click a line to see the details.
 - **In Use / Spare / Faulty / Lost / Active**: counts of everything the company owns. "Active" means not retired or thrown away.
 - **Spare pool by category**: a red row means there are fewer spare ones than IT wants to keep (for example no spare laptop to give a new joiner).
