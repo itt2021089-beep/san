@@ -49,6 +49,7 @@ declare
   admin_id  uuid := 'a0000000-0000-0000-0000-000000000001';
   viewer_id uuid := 'a0000000-0000-0000-0000-000000000002';
   b record; n int;
+  o text := (select min(id) from organizations)::text;  -- the company folder (phase 2)
 begin
   select * into b from storage.buckets where id = 'photos';
   perform pg_temp.check(found and b.public = false, 'bucket photos exists and is private');
@@ -58,16 +59,20 @@ begin
   perform pg_temp.act_as(admin_id);
   -- Admin uploads into the known folders, and records what each file is.
   insert into storage.objects (bucket_id, name) values
-    ('photos', 'assets/a1/front.jpg'), ('photos', 'changes/CHG-0001/issue-1.jpg'),
-    ('photos', 'faults/FLT-0001/1.jpg'), ('photos', 'handover/HO-0001/signed.jpg'),
-    ('photos', 'service/SRV-0001/invoice.jpg');
+    ('photos', o || '/assets/a1/front.jpg'), ('photos', o || '/changes/CHG-0001/issue-1.jpg'),
+    ('photos', o || '/faults/FLT-0001/1.jpg'), ('photos', o || '/handover/HO-0001/signed.jpg'),
+    ('photos', o || '/service/SRV-0001/invoice.jpg');
+  perform pg_temp.expect_error($q$insert into storage.objects (bucket_id, name) values ('photos', 'assets/a1/old.jpg')$q$,
+    '%row-level security%', 'new files go in the company folder, not the old top-level ones');
+  perform pg_temp.expect_error($q$insert into storage.objects (bucket_id, name) values ('photos', '999999/assets/a1/x.jpg')$q$,
+    '%row-level security%', 'not in another company''s folder');
   perform pg_temp.expect_error($q$insert into storage.objects (bucket_id, name) values ('photos', 'other/x.jpg')$q$,
     '%row-level security%', 'admin uploads only into the known folders');
   perform pg_temp.expect_error($q$insert into storage.objects (bucket_id, name) values ('photos', 'loose.jpg')$q$,
     '%row-level security%', 'no files at the top of the bucket');
   perform pg_temp.expect_error($q$insert into storage.objects (bucket_id, name) values ('photos', 'reports/x.jpg')$q$,
-    '%row-level security%', 'reports/ is not open yet (Phase 3)');
-  update storage.objects set name = 'assets/a1/back.jpg' where name = 'assets/a1/front.jpg';
+    '%row-level security%', 'reports/ is only for logged-out QR reports');
+  update storage.objects set name = o || '/assets/a1/back.jpg' where name = o || '/assets/a1/front.jpg';
   get diagnostics n = row_count;
   perform pg_temp.check(n = 0, 'admin cannot overwrite or rename a photo');
   delete from storage.objects where bucket_id = 'photos';
@@ -75,22 +80,27 @@ begin
   perform pg_temp.check(n = 0, 'admin cannot delete a photo');
 
   insert into photos (entity_type, entity_id, kind, storage_path) values
-    ('asset', 'a1', 'asset', 'assets/a1/front.jpg'),
-    ('change_log', '1', 'issue', 'changes/CHG-0001/issue-1.jpg'),
-    ('fault', '1', 'damage', 'faults/FLT-0001/1.jpg'),
-    ('fault', '2', 'report', 'reports/0b6c-test.jpg'),
-    ('handover_form', '1', 'signed_form', 'handover/HO-0001/signed.jpg'),
-    ('service_job', '1', 'invoice', 'service/SRV-0001/invoice.jpg');
+    ('asset', 'a1', 'asset', o || '/assets/a1/front.jpg'),
+    ('change_log', '1', 'issue', o || '/changes/CHG-0001/issue-1.jpg'),
+    ('fault', '1', 'damage', o || '/faults/FLT-0001/1.jpg'),
+    ('handover_form', '1', 'signed_form', o || '/handover/HO-0001/signed.jpg'),
+    ('service_job', '1', 'invoice', o || '/service/SRV-0001/invoice.jpg');
+  perform pg_temp.expect_error($q$insert into photos (entity_type, entity_id, kind, storage_path) values ('asset', 'a1', 'asset', 'assets/a1/old.jpg')$q$,
+    '%row-level security%', 'a new photo row names a file in the company folder');
+  reset role;
+  -- A QR report's photo row (submit_fault_report adds these, as the database owner).
+  insert into photos (entity_type, entity_id, kind, storage_path) values ('fault', '2', 'report', 'reports/0b6c-test.jpg');
+  perform pg_temp.act_as(admin_id);
   perform pg_temp.check((select created_by from photos limit 1) = admin_id, 'photos record who added them');
-  perform pg_temp.expect_error($q$insert into photos (entity_type, entity_id, kind, storage_path) values ('asset', 'a1', 'asset', 'faults/FLT-0001/1.jpg')$q$,
+  perform pg_temp.expect_error(format($q$insert into photos (entity_type, entity_id, kind, storage_path) values ('asset', 'a1', 'asset', '%s/faults/FLT-0001/1.jpg')$q$, o),
     '%photos_path_matches%', 'the path is in the folder for its entity');
-  perform pg_temp.expect_error($q$insert into photos (entity_type, entity_id, kind, storage_path) values ('asset', 'a1', 'asset', 'assets/../faults/x.jpg')$q$,
+  perform pg_temp.expect_error(format($q$insert into photos (entity_type, entity_id, kind, storage_path) values ('asset', 'a1', 'asset', '%s/assets/../faults/x.jpg')$q$, o),
     '%photos_path_matches%', 'no .. in a path');
-  perform pg_temp.expect_error($q$insert into photos (entity_type, entity_id, kind, storage_path) values ('asset', 'a1', 'asset', 'assets/a1/')$q$,
+  perform pg_temp.expect_error(format($q$insert into photos (entity_type, entity_id, kind, storage_path) values ('asset', 'a1', 'asset', '%s/assets/a1/')$q$, o),
     '%photos_path_matches%', 'a path names a file');
-  perform pg_temp.expect_error($q$insert into photos (entity_type, entity_id, kind, storage_path) values ('asset', 'a1', 'selfie', 'assets/a1/z.jpg')$q$,
+  perform pg_temp.expect_error(format($q$insert into photos (entity_type, entity_id, kind, storage_path) values ('asset', 'a1', 'selfie', '%s/assets/a1/z.jpg')$q$, o),
     '%photos_kind_check%', 'kind comes from the list');
-  perform pg_temp.expect_error($q$insert into photos (entity_type, entity_id, kind, storage_path) values ('asset', 'a1', 'asset', 'assets/a1/front.jpg')$q$,
+  perform pg_temp.expect_error(format($q$insert into photos (entity_type, entity_id, kind, storage_path) values ('asset', 'a1', 'asset', '%s/assets/a1/front.jpg')$q$, o),
     '%duplicate key%', 'one row per file');
   perform pg_temp.expect_error($q$delete from photos$q$, '%permission denied%', 'photo rows are never deleted');
   perform pg_temp.expect_error($q$update photos set kind = 'damage'$q$, '%permission denied%', 'photo rows never change');

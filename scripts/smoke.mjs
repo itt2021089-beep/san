@@ -63,7 +63,7 @@ check(ping.status === 200 && ping.text.trim() === '1', 'ping() answers 1 (the ke
 // 2. Every table and view: nothing readable. Discover the names the API publishes.
 const spec = await call('/rest/v1/')
 let names = spec.json?.paths ? Object.keys(spec.json.paths).map((p) => p.slice(1)).filter((p) => p && !p.startsWith('rpc/')) : []
-const FALLBACK = ['profiles', 'departments', 'locations', 'categories', 'vendors', 'stock_items', 'accessory_types', 'settings', 'organizations', 'employees', 'assets', 'asset_accessories', 'handover_forms', 'change_log', 'audit_log', 'fault_log', 'service_jobs', 'service_lines', 'stock_movements', 'photos', 'v_dashboard', 'v_category_summary', 'v_department_summary', 'v_employee_holdings', 'v_asset_costs', 'v_due_soon', 'v_stock_levels', 'v_open_faults', 'v_spend_monthly']
+const FALLBACK = ['profiles', 'departments', 'locations', 'categories', 'vendors', 'stock_items', 'accessory_types', 'organizations', 'org_counters', 'employees', 'assets', 'asset_accessories', 'handover_forms', 'change_log', 'audit_log', 'fault_log', 'service_jobs', 'service_lines', 'stock_movements', 'photos', 'v_dashboard', 'v_category_summary', 'v_department_summary', 'v_employee_holdings', 'v_asset_costs', 'v_due_soon', 'v_stock_levels', 'v_open_faults', 'v_spend_monthly']
 names = [...new Set([...names, ...FALLBACK])]
 let open = []
 for (const n of names) {
@@ -95,17 +95,18 @@ check(openFns.length === 0, `${Object.keys(writes).length} write functions refus
 const none = await call('/rest/v1/rpc/get_public_asset', { method: 'POST', body: JSON.stringify({ p_tag: 'BGE-NOPE-999' }) })
 check(none.status === 200 && empty(none), 'an unknown tag shows nothing')
 const probe = await call('/rest/v1/rpc/get_public_asset', { method: 'POST', body: JSON.stringify({ p_tag: 'BGE-LAP-001' }) })
-const leaked = Array.isArray(probe.json) ? probe.json.flatMap((row) => Object.keys(row)).filter((k) => !['asset_tag', 'category', 'make', 'model'].includes(k)) : []
-check(probe.status === 200 && leaked.length === 0, 'a tag lookup returns only tag, category, make and model')
+const leaked = Array.isArray(probe.json) ? probe.json.flatMap((row) => Object.keys(row)).filter((k) => !['asset_tag', 'category', 'make', 'model', 'company_name', 'company_short_name', 'logo_path', 'main_colour'].includes(k)) : []
+check(probe.status === 200 && leaked.length === 0, 'a tag lookup returns only tag, category, make, model and the company branding')
 const bad = await call('/rest/v1/rpc/submit_fault_report', { method: 'POST', body: JSON.stringify({ p_tag: 'BGE-NOPE-999', p_reporter_name: ' ', p_description: 'smoke test, must be rejected' }) })
 check(bad.status >= 400 && bad.status < 500, 'a bad report is rejected, in a plain sentence, and nothing is filed')
 check(!/permission|relation|column|violates|SQLSTATE|auth\.uid/i.test(String(bad.json?.message ?? '')), 'the rejection reveals nothing technical')
 
-// 4b. Branding: the one row a stranger may see, and only its four public fields.
+// 4b. Branding: with one company, the one row a stranger may see (none with several), and
+// only its four public fields.
 const brand = await call('/rest/v1/rpc/get_branding', { method: 'POST', body: '{}' })
 const brandRows = Array.isArray(brand.json) ? brand.json : []
 const brandExtra = brandRows.flatMap((row) => Object.keys(row)).filter((k) => !['name', 'short_name', 'logo_path', 'main_colour'].includes(k))
-check(brand.status === 200 && brandRows.length === 1 && brandExtra.length === 0, 'get_branding() returns only name, short name, logo path and colour')
+check(brand.status === 200 && brandRows.length <= 1 && brandExtra.length === 0, 'get_branding() returns only name, short name, logo path and colour')
 const orgWrite = await call('/rest/v1/organizations?id=gte.0', { method: 'PATCH', headers: { prefer: 'return=representation' }, body: JSON.stringify({ name: 'smoke' }) })
 check(refused(orgWrite) || empty(orgWrite), 'a stranger cannot change the company settings')
 

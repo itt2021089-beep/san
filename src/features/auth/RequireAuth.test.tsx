@@ -11,6 +11,7 @@ const PROFILE = {
   full_name: 'Test Admin',
   role: 'admin' as const,
   employee_id: null,
+  organization_id: 1,
   created_at: '2026-01-01T00:00:00Z',
 }
 

@@ -16,14 +16,18 @@ import {
   reportPhotoPath,
   validateReport,
 } from './reportForm'
-import { useBranding } from '@/features/org/useOrg'
 import { applyMainColour } from '@/features/org/brand'
 
+/** The asset and, for the header, its own company (a database may hold several companies). */
 type PublicAsset = {
   asset_tag: string
   category: string
   make: string | null
   model: string | null
+  company_name: string
+  company_short_name: string
+  logo_path: string | null
+  main_colour: string
 }
 type Lookup =
   | { state: 'loading' }
@@ -55,10 +59,10 @@ const remember = (name: string) => {
  * phone over mobile data.
  */
 export function PublicReportPage({ tag }: { tag: string }) {
-  const branding = useBranding()
-  const colour = branding.data?.mainColour
-  useEffect(() => applyMainColour(colour), [colour])
   const [lookup, setLookup] = useState<Lookup>({ state: 'loading' })
+  const company = lookup.state === 'ok' ? lookup.asset : null
+  const colour = company?.main_colour
+  useEffect(() => applyMainColour(colour), [colour])
   const [name, setName] = useState(remembered)
   const [description, setDescription] = useState('')
   const [photo, setPhoto] = useState<File | null>(null)
@@ -124,10 +128,10 @@ export function PublicReportPage({ tag }: { tag: string }) {
   return (
     <main className="mx-auto flex min-h-dvh max-w-md flex-col gap-4 p-4">
       <header className="flex items-center gap-3">
-        <BrandMark logoPath={branding.data?.logoPath} className="size-10" />
+        <BrandMark logoPath={company?.logo_path} className="size-10" />
         <div>
-          {branding.data && (
-            <p className="text-sm text-muted-foreground">{branding.data.shortName} · IT</p>
+          {company && (
+            <p className="text-sm text-muted-foreground">{company.company_short_name} · IT</p>
           )}
           <h1 className="text-xl font-semibold">Report a problem</h1>
         </div>

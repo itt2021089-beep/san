@@ -6,7 +6,7 @@ export type Threshold = {
   label: string
   hint: string
   fallback: number
-  /** Same ranges as the database's settings_validate trigger. */
+  /** Same ranges as the checks on these organizations columns. */
   max: number
   suffix?: string
 }
@@ -44,7 +44,7 @@ export function validateThreshold(t: Threshold, text: string): string | null {
   return null
 }
 
-/** The stored settings as numbers, with a default for anything missing or not a number. */
+/** The stored values as numbers, with a default for anything missing or not a number. */
 export function currentValues(
   rows: { key: string; value: unknown }[],
 ): Record<ThresholdKey, number> {

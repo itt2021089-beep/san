@@ -102,6 +102,10 @@ insert into public.profiles (id, full_name, role) values
   ('<viewer user id>', 'Viewer Name', 'viewer');
 ```
 
+Your copy holds one company, so the profile belongs to it without saying so. (A database can
+hold several companies since phase 2; there, each `profiles` row must also name its
+`organization_id`. You don't need that for your own copy.)
+
 Someone who signs in without a `profiles` row only sees "Ask IT for access". Passwords are reset
 by the admin in the same Users list.
 
@@ -179,7 +183,16 @@ Actions → New repository secret.
 
 - Every few months: run `npm run smoke`, do a test restore, and check the Actions tab is green.
 - **Updating SAN:** pull the new version into your copy, run `npx supabase db push` on the test
-  project, check it, then on the live one. Migrations only ever add; they never delete your data.
+  project, check it, then on the live one. Migrations never delete your data.
+- **Upgrading from phase 1 to phase 2** (the `20261205…` migrations, "many companies"): nothing
+  to do by hand. Your one company stays the only one, every row is given its id, and nothing is
+  renumbered: CHG, FLT, HO, SRV and CON numbers carry on from your highest. Your reminder window
+  and QR report limits move from the old `settings` table onto your company (still in Settings →
+  Reminders & limits), and that table goes. Photos and the logo you already uploaded stay where
+  they are and keep working; new ones go under a folder named after your company's id. Still,
+  take a backup first (`npm run backup`), push to the test project, sign in and look around
+  (dashboard, an asset with photos, a QR scan), then push to live. Afterwards `npm run smoke`
+  should pass as before.
 - **Can't sign in:** check the account exists and has a `profiles` row; reset the password in
   Authentication → Users.
 - **"Could not reach the server":** check the internet first, then `VITE_SUPABASE_URL` on the

@@ -6,9 +6,12 @@
  * Needs, in gitignored env files:
  *   .env.local       VITE_SUPABASE_URL, VITE_SUPABASE_PUBLISHABLE_KEY   (DEV only)
  *   .env.test.local  TEST_{ADMIN,VIEWER,NOPROFILE}_{EMAIL,PASSWORD}
+ *                    and, optionally, TEST_{B_ADMIN,B_VIEWER}_{EMAIL,PASSWORD}
  *
  * The three accounts are made by hand in the DEV dashboard: admin and viewer each with a
- * profiles row of that role, and noprofile with none. Uses only the publishable key, exactly
+ * profiles row of that role, and noprofile with none. The two B accounts are an admin and a
+ * viewer of a SECOND company in the same database (phase 2); without them the "two companies"
+ * checks are skipped. Uses only the publishable key, exactly
  * like the app. Nothing here may ever use the secret key: that key bypasses RLS, so a test run
  * with it would prove nothing.
  *
@@ -33,7 +36,9 @@ function client(): SupabaseClient {
   return createClient(url, key, { auth: { persistSession: false, autoRefreshToken: false } })
 }
 
-async function signedIn(who: 'ADMIN' | 'VIEWER' | 'NOPROFILE') {
+type Who = 'ADMIN' | 'VIEWER' | 'NOPROFILE' | 'B_ADMIN' | 'B_VIEWER'
+
+async function signedIn(who: Who) {
   const c = client()
   const { data, error } = await c.auth.signInWithPassword({
     email: need(`TEST_${who}_EMAIL`),
@@ -156,7 +161,6 @@ const PHASE1_READABLE = [
   'vendors',
   'stock_items',
   'accessory_types',
-  'settings',
   'organizations',
   'employees',
   'assets',
@@ -411,6 +415,18 @@ describe('3. admin: stock', () => {
 // Phase 3: what a logged-out phone may do after scanning a QR label. Every report attempted
 // here is one that must be refused, so DEV gains no faults and no files.
 // ---------------------------------------------------------------------------
+/** What a QR scan may learn: the item, and whose it is (for the page header). */
+const PUBLIC_ASSET_COLUMNS = [
+  'asset_tag',
+  'category',
+  'company_name',
+  'company_short_name',
+  'logo_path',
+  'main_colour',
+  'make',
+  'model',
+]
+
 describe('1. logged out: the QR report functions', () => {
   const anon = client()
 
@@ -423,18 +439,25 @@ describe('1. logged out: the QR report functions', () => {
   it('get_branding gives name, short name, logo path and colour only', async () => {
     const { data, error } = await anon.rpc('get_branding')
     expect(error).toBeNull()
+    // One row when the database holds one company, none when it holds several (phase 2).
     const rows = (data ?? []) as Record<string, unknown>[]
-    expect(rows).toHaveLength(1)
-    expect(Object.keys(rows[0]).sort()).toEqual(['logo_path', 'main_colour', 'name', 'short_name'])
+    expect(rows.length).toBeLessThanOrEqual(1)
+    for (const row of rows) {
+      expect(Object.keys(row).sort()).toEqual(['logo_path', 'main_colour', 'name', 'short_name'])
+    }
   })
 
   it('cannot change the company row', async () => {
-    const { data, error } = await anon.from('organizations').update({ name: 'RLS test' }).gte('id', 0).select()
+    const { data, error } = await anon
+      .from('organizations')
+      .update({ name: 'RLS test' })
+      .gte('id', 0)
+      .select()
     if (error) expect(error.code, error.message).toBe(PERMISSION_DENIED)
     else expect(data).toHaveLength(0)
   })
 
-  it('get_public_asset gives tag, category, make and model only, or nothing', async () => {
+  it('get_public_asset gives tag, category, make, model and the branding only, or nothing', async () => {
     const unknown = await anon.rpc('get_public_asset', { p_tag: 'BGE-NOPE-999' })
     expect(unknown.error).toBeNull()
     expect(unknown.data).toEqual([])
@@ -443,7 +466,7 @@ describe('1. logged out: the QR report functions', () => {
     const { data: rows, error } = await anon.rpc('get_public_asset', { p_tag: 'BGE-LAP-001' })
     expect(error).toBeNull()
     for (const row of (rows ?? []) as Record<string, unknown>[]) {
-      expect(Object.keys(row).sort()).toEqual(['asset_tag', 'category', 'make', 'model'])
+      expect(Object.keys(row).sort()).toEqual(PUBLIC_ASSET_COLUMNS)
     }
   })
 
@@ -522,12 +545,14 @@ describe('1. logged out: Phase 4', () => {
     else expect(data).toHaveLength(0)
   })
 
-  it('cannot read or change the settings', async () => {
-    const read = await anon.from('settings').select('key').limit(1)
-    if (read.error) expect(read.error.code).toBe(PERMISSION_DENIED)
-    else expect(read.data).toHaveLength(0)
-    const write = await anon.from('settings').update({ value: 1 }).eq('key', 'reminder_window_days')
-    expect(write.error?.code, write.error?.message).toBe(PERMISSION_DENIED)
+  it('cannot change the reminder window or the report limits', async () => {
+    const write = await anon
+      .from('organizations')
+      .update({ reminder_window_days: 1, report_rate_limit: 1000 })
+      .gte('id', 0)
+      .select()
+    if (write.error) expect(write.error.code, write.error.message).toBe(PERMISSION_DENIED)
+    else expect(write.data).toHaveLength(0)
   })
 })
 
@@ -564,29 +589,17 @@ describe('2. viewer: Phase 4', () => {
     expect(error).toBeNull()
     expect(data).toHaveLength(1)
     expect(Object.keys(data![0])).toEqual(
-      expect.arrayContaining([
-        'open_faults',
-        'stock_to_reorder',
-        'due_soon',
-        'overdue',
-      ]),
+      expect.arrayContaining(['open_faults', 'stock_to_reorder', 'due_soon', 'overdue']),
     )
   })
 
   it('cannot change a setting', async () => {
     // Under RLS the update matches no rows: no error, and the value must be unchanged.
-    const before = await s.c
-      .from('settings')
-      .select('value')
-      .eq('key', 'reminder_window_days')
-      .single()
-    await s.c.from('settings').update({ value: 99 }).eq('key', 'reminder_window_days')
-    const after = await s.c
-      .from('settings')
-      .select('value')
-      .eq('key', 'reminder_window_days')
-      .single()
-    expect(after.data?.value).toEqual(before.data?.value)
+    const before = await s.c.from('organizations').select('reminder_window_days').single()
+    expect(before.error).toBeNull()
+    await s.c.from('organizations').update({ reminder_window_days: 99 }).gte('id', 0)
+    const after = await s.c.from('organizations').select('reminder_window_days').single()
+    expect(after.data?.reminder_window_days).toEqual(before.data?.reminder_window_days)
   })
 })
 
@@ -619,5 +632,131 @@ describe('3. admin: the audit log', () => {
     expect(change.error?.code, change.error?.message).toBe(PERMISSION_DENIED)
     const del = await s.c.from('audit_log').delete().eq('id', read.data![0].id)
     expect(del.error?.code, del.error?.message).toBe(PERMISSION_DENIED)
+  })
+})
+
+// ---------------------------------------------------------------------------
+// Phase 2: two companies in one database. Company A is the ADMIN / VIEWER accounts' company,
+// company B the B_ADMIN / B_VIEWER accounts'. Each must see only its own rows, and every write
+// across the wall must be refused. Skipped when the B accounts are not set.
+// ---------------------------------------------------------------------------
+const HAS_B = Boolean(process.env.TEST_B_ADMIN_EMAIL && process.env.TEST_B_VIEWER_EMAIL)
+
+/** Every company table and view a viewer may read, each with a column to read. */
+const COMPANY_READABLE: [string, string][] = [
+  ['organizations', 'id'],
+  ['profiles', 'organization_id'],
+  ['departments', 'organization_id'],
+  ['categories', 'organization_id'],
+  ['vendors', 'organization_id'],
+  ['stock_items', 'organization_id'],
+  ['accessory_types', 'organization_id'],
+  ['employees', 'organization_id'],
+  ['assets', 'organization_id'],
+  ['asset_accessories', 'organization_id'],
+  ['handover_forms', 'organization_id'],
+  ['change_log', 'organization_id'],
+  ['fault_log', 'organization_id'],
+  ['service_jobs', 'organization_id'],
+  ['service_lines', 'organization_id'],
+  ['stock_movements', 'organization_id'],
+  ['photos', 'organization_id'],
+  ['org_counters', 'organization_id'],
+]
+
+describe.skipIf(!HAS_B)('5. two companies: each sees only its own', () => {
+  const who: Who[] = ['ADMIN', 'VIEWER', 'B_ADMIN', 'B_VIEWER']
+  const s = {} as Record<Who, Awaited<ReturnType<typeof signedIn>>>
+  const org = {} as Record<Who, number>
+
+  beforeAll(async () => {
+    for (const w of who) {
+      s[w] = await signedIn(w)
+      const { data, error } = await s[w].c.rpc('current_org_id')
+      if (error) throw new Error(`current_org_id() failed for ${w}: ${error.message}`)
+      org[w] = data as number
+    }
+  })
+  afterAll(async () => {
+    for (const w of who) await s[w]?.c.auth.signOut()
+  })
+
+  it('the A and B accounts belong to two different companies (test setup check)', () => {
+    expect(org.ADMIN).toBe(org.VIEWER)
+    expect(org.B_ADMIN).toBe(org.B_VIEWER)
+    expect(org.ADMIN).not.toBe(org.B_ADMIN)
+  })
+
+  it.each(COMPANY_READABLE)(
+    "every %s row read is of the reader's own company",
+    async (table, col) => {
+      for (const w of who) {
+        const { data, error } = await s[w].c.from(table).select(col).limit(1000)
+        expect(error, `${w} reading ${table}`).toBeNull()
+        for (const row of (data ?? []) as unknown as Record<string, number>[]) {
+          expect(row[col], `${w} reading ${table}`).toBe(org[w])
+        }
+      }
+    },
+  )
+
+  it('a company sees one company row: its own', async () => {
+    for (const w of who) {
+      const { data } = await s[w].c.from('organizations').select('id')
+      expect(data).toEqual([{ id: org[w] }])
+    }
+  })
+
+  it("B cannot look up, change or act on A's assets", async () => {
+    const { data: a } = await s.ADMIN.c.from('assets').select('id, notes').limit(1)
+    expect(a?.length, 'company A needs at least one asset').toBe(1)
+    const id = a![0].id as string
+
+    const read = await s.B_ADMIN.c.from('assets').select('id').eq('id', id)
+    expect(read.data).toHaveLength(0)
+
+    // Under RLS the update matches no rows; A's asset must be unchanged.
+    await s.B_ADMIN.c.from('assets').update({ notes: 'RLS test' }).eq('id', id)
+    const after = await s.ADMIN.c.from('assets').select('notes').eq('id', id).single()
+    expect(after.data?.notes).toEqual(a![0].notes)
+
+    for (const [fn, args] of [
+      ['change_asset_status', { p_asset_id: id, p_status: 'spare', p_reason: 'rls test' }],
+      ['retire_asset', { p_asset_id: id, p_reason: 'rls test' }],
+      ['set_asset_accessories', { p_asset_id: id, p_accessory_type_ids: [] }],
+    ] as const) {
+      const { error } = await s.B_ADMIN.c.rpc(fn, args)
+      expect(error?.message, fn).toMatch(/Unknown asset|not found|No asset/i)
+    }
+  })
+
+  it("B's admin cannot move its profile into A's company", async () => {
+    await s.B_ADMIN.c.from('profiles').update({ organization_id: org.ADMIN }).eq('id', s.B_ADMIN.id)
+    const { data } = await s.B_ADMIN.c.rpc('current_org_id')
+    expect(data).toBe(org.B_ADMIN)
+  })
+
+  it("B's admin cannot add a row into A's company", async () => {
+    const { error } = await s.B_ADMIN.c
+      .from('departments')
+      .insert({ name: 'RLS test', organization_id: org.ADMIN })
+    expect(error, 'must be refused').not.toBeNull()
+  })
+
+  it('nobody can make a company through the API', async () => {
+    const { error } = await s.B_ADMIN.c.rpc('create_organization', {
+      p_name: 'RLS test',
+      p_short_name: 'RLS',
+      p_company_code: 'RLST',
+    })
+    expect(error, 'must be refused').not.toBeNull()
+  })
+
+  it("B cannot upload into A's photo folder", async () => {
+    const path = `${org.ADMIN}/assets/rls-test/${crypto.randomUUID()}.jpg`
+    const { error } = await s.B_ADMIN.c.storage
+      .from('photos')
+      .upload(path, new Blob(['x'], { type: 'image/jpeg' }), { contentType: 'image/jpeg' })
+    expect(error, 'must be refused').not.toBeNull()
   })
 })

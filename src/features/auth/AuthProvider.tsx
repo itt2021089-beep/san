@@ -1,4 +1,5 @@
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useQueryClient } from '@tanstack/react-query'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 
 import { isUserRole, type Profile } from '@/lib/db'
 import { supabase } from '@/lib/supabase'
@@ -25,6 +26,11 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [profileError, setProfileError] = useState(false)
   // Bumped by retryProfile() to run the effect's session read again.
   const [attempt, setAttempt] = useState(0)
+  // Each person sees only their own company. When the signed-in user changes (sign-out, or
+  // someone else signs in on the same laptop), everything cached for the last one is dropped,
+  // so nothing of one company shows to the next person.
+  const queryClient = useQueryClient()
+  const lastUser = useRef<string | null>(null)
 
   const retryProfile = useCallback(() => {
     setLoading(true)
@@ -36,6 +42,10 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
     async function applySession(id: string | null, mail: string | null) {
       if (cancelled) return
+      if (id !== lastUser.current) {
+        queryClient.clear()
+        lastUser.current = id
+      }
       setUserId(id)
       setEmail(mail)
       setProfileError(false)
@@ -72,7 +82,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       cancelled = true
       sub.subscription.unsubscribe()
     }
-  }, [attempt])
+  }, [attempt, queryClient])
 
   const signIn = useCallback(async (mail: string, password: string) => {
     const { error } = await supabase.auth.signInWithPassword({ email: mail, password })
@@ -82,7 +92,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const signOut = useCallback(async () => {
     const { error } = await supabase.auth.signOut()
     if (error) throw error
-  }, [])
+    queryClient.clear()
+  }, [queryClient])
 
   const value = useMemo<AuthState>(
     () => ({ loading, userId, email, profile, profileError, retryProfile, signIn, signOut }),

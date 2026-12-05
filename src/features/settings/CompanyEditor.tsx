@@ -89,9 +89,9 @@ async function compressLogo(file: File): Promise<Blob> {
 }
 
 /** Uploads under a new random name and returns its path. Old logos are never overwritten. */
-async function uploadLogo(file: File): Promise<string> {
+async function uploadLogo(orgId: number, file: File): Promise<string> {
   const blob = await compressLogo(file)
-  const path = logoPath(file.type)
+  const path = logoPath(orgId, file.type)
   const { error } = await supabase.storage
     .from('branding')
     .upload(path, blob, { contentType: file.type, upsert: false })
@@ -155,7 +155,7 @@ function CompanyForm({
     setLogoError(null)
     setUploading(true)
     try {
-      const path = await uploadLogo(file)
+      const path = await uploadLogo(org.id, file)
       setValue('logo_path', path, { shouldDirty: true })
       setSaved(false)
     } catch (e) {

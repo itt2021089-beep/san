@@ -7,36 +7,39 @@ import { Alert, AlertDescription } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { dashboardKeys } from '@/features/dashboard/useDashboard'
+import { orgKeys } from '@/features/org/useOrg'
 import { errorMessage } from '@/lib/errors'
 import { supabase } from '@/lib/supabase'
 
-import { currentValues, THRESHOLDS, validateThreshold } from './thresholds'
+import { currentValues, type ThresholdKey, THRESHOLDS, validateThreshold } from './thresholds'
 
-const KEYS = THRESHOLDS.map((t) => t.key)
-
+// Columns of the company's own row (organizations) since phase 2; RLS returns only that row.
 function useThresholdRows() {
   return useQuery({
-    queryKey: ['settings', 'thresholds'],
+    queryKey: [...orgKeys.all, 'thresholds'],
     queryFn: async () => {
-      const { data, error } = await supabase.from('settings').select('key, value').in('key', KEYS)
+      const { data, error } = await supabase
+        .from('organizations')
+        .select('id, reminder_window_days, report_rate_limit, report_rate_limit_total')
+        .single()
       if (error) throw error
-      return data ?? []
+      return {
+        id: data.id,
+        rows: THRESHOLDS.map((t) => ({ key: t.key, value: data[t.key] as unknown })),
+      }
     },
   })
 }
 
-function useSaveThresholds() {
+function useSaveThresholds(orgId: number) {
   const qc = useQueryClient()
   return useMutation({
-    mutationFn: async (values: Record<string, number>) => {
-      const { error } = await supabase.from('settings').upsert(
-        Object.entries(values).map(([key, value]) => ({ key, value })),
-        { onConflict: 'key' },
-      )
+    mutationFn: async (values: Record<ThresholdKey, number>) => {
+      const { error } = await supabase.from('organizations').update(values).eq('id', orgId)
       if (error) throw error
     },
     onSuccess: () => {
-      void qc.invalidateQueries({ queryKey: ['settings'] })
+      void qc.invalidateQueries({ queryKey: orgKeys.all })
       // The dashboard's flags, reminders and window all depend on these.
       void qc.invalidateQueries({ queryKey: dashboardKeys.all })
     },
@@ -53,7 +56,8 @@ export function ThresholdsEditor({ canEdit }: { canEdit: boolean }) {
   return (
     <ThresholdsForm
       key={JSON.stringify(rows.data)}
-      initial={currentValues(rows.data)}
+      orgId={rows.data.id}
+      initial={currentValues(rows.data.rows)}
       canEdit={canEdit}
       saved={saved}
       setSaved={setSaved}
@@ -62,17 +66,19 @@ export function ThresholdsEditor({ canEdit }: { canEdit: boolean }) {
 }
 
 function ThresholdsForm({
+  orgId,
   initial,
   canEdit,
   saved,
   setSaved,
 }: {
+  orgId: number
   initial: ReturnType<typeof currentValues>
   canEdit: boolean
   saved: boolean
   setSaved: (saved: boolean) => void
 }) {
-  const save = useSaveThresholds()
+  const save = useSaveThresholds(orgId)
   const [text, setText] = useState(() =>
     Object.fromEntries(THRESHOLDS.map((t) => [t.key, String(initial[t.key])])),
   )
@@ -88,7 +94,10 @@ function ThresholdsForm({
       onSubmit={(e) => {
         e.preventDefault()
         setSaved(false)
-        save.mutate(Object.fromEntries(THRESHOLDS.map((t) => [t.key, Number(text[t.key])])), {
+        const values = Object.fromEntries(
+          THRESHOLDS.map((t) => [t.key, Number(text[t.key])]),
+        ) as Record<ThresholdKey, number>
+        save.mutate(values, {
           onSuccess: () => setSaved(true),
         })
       }}

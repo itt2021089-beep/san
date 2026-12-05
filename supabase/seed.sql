@@ -7,7 +7,6 @@
 -- The SQL test suites in supabase/tests do not rely on these rows: each one creates what it
 -- needs inside its own transaction.
 
-update public.settings set value = '"Bluegate Example Ltd"' where key = 'company_name';
 
 -- Company settings (Settings -> Company). Sri Lankan rupees, Colombo time and NIC numbers, so
 -- the example behaves like the app does today; the logo is left empty (SAN's own shows).
