@@ -5,7 +5,7 @@ import { errorMessage } from './errors'
 describe('errorMessage', () => {
   it('turns a known unique-constraint error into plain English', () => {
     const err = {
-      message: 'duplicate key value violates unique constraint "employees_staff_id_key"',
+      message: 'duplicate key value violates unique constraint "employees_organization_id_staff_id_key"',
       details: 'Key (staff_id)=(200012345678) already exists.',
     }
     expect(errorMessage(err)).toBe('Someone already has that staff ID.')
