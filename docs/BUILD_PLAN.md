@@ -395,6 +395,173 @@ about 1,500 sandboxes. Phase 5 should widen them to `integer` (or clear old sand
 
 ---
 
+## Phase 3 goal (plan written 05/12/2026, waiting for your OK)
+
+**A new company gets from "empty SAN" to "our equipment is in" in one sitting, without help and
+without retyping its spreadsheet.** Today a new admin lands on an empty dashboard, has to find
+Settings → Company, edit 21 categories that may not fit them, and can only import a workbook laid
+out exactly like the one SAN was built from. Phase 3 adds three things:
+
+1. a **setup wizard** the admin sees until setup is finished;
+2. **industry templates**, so the starting lists fit a school or a clinic, not just an office;
+3. **Excel column matching**, so any reasonable spreadsheet of assets and people comes in.
+
+This is for every self-hosted copy now, and it is what phase 5's demo sandboxes will start
+from. Phase 3 builds on phase 2 (PR "Phase 2: many companies in one database"): it should be
+merged first.
+
+**Phase 3 is done when:**
+- [ ] A new admin who signs in to a company whose setup isn't finished is taken through the
+      wizard; every step has sensible defaults, can be skipped, and is saved as they go, so
+      closing the browser half-way loses nothing. Viewers never see it.
+- [ ] Copies that already hold data (every phase 1 or 2 database) never see the wizard.
+- [ ] Picking a template sets up its categories, accessory types and suggested departments in
+      one click, and picking another one later adds without breaking anything already used.
+- [ ] A workbook with its own sheet and column names (for example "S/N", "Item type", "Given
+      to", "Working") imports its assets and people after matching columns and values on one
+      screen, with nothing silently dropped: every unmatched column ends up in Notes.
+- [ ] The old fixed layout still imports exactly as before (it becomes a saved matching).
+- [ ] Lint, unit tests, build, every SQL suite (`tenancy.sql` included), `npm run test:rls`
+      and the leak scan pass, locally and in CI.
+
+---
+
+## Decisions in phase 3 (please confirm or change)
+
+**Setup wizard**
+
+1. **When it shows.** A new column `organizations.setup_completed_at`. While it is null, an
+   admin is sent to `/setup` after signing in (they can leave with "Finish later" and come back
+   from the dashboard's banner); viewers see the normal app with a line saying IT is still
+   setting SAN up. The phase 3 migration fills it for every company that already has an asset
+   or a person, so existing copies are never interrupted.
+2. **The steps**, each one screen, phone-friendly, each saved when you press Next:
+   1. *Your company*: name, short name, company code (suggested from the name: "Harbour Line
+      Logistics" → `HLL`, checked to be free), colour and logo.
+   2. *Where you are*: currency, timezone and date format, guessed from the browser (a laptop
+      in Colombo gets LKR, Asia/Colombo, DD/MM/YYYY), and how staff are identified.
+   3. *What kind of place*: the industry template (decision 4), shown as cards.
+   4. *Your lists*: the template's categories and departments as tick-boxes, already ticked;
+      untick what you don't have, add a missing one by typing its name (the prefix is
+      suggested). Accessory types the same way.
+   5. *Bring your data in*: import a spreadsheet (decisions 7–12), download SAN's own blank
+      workbook to fill in (decision 13), or start empty.
+   6. *Done*: a short checklist of what is next (print labels, add your viewers) and a link to
+      `USER_GUIDE.md`.
+3. **It reuses the Settings forms and checks**, laid out one per screen, so there's one place
+   each rule lives (`companySchema`, `categoryDraft`, the database triggers). Everything the
+   wizard sets stays editable in Settings afterwards, except the company code once there are
+   assets (as now).
+
+**Industry templates**
+
+4. **Five templates plus "Blank":**
+
+   | Template | Categories beyond the office basics | Departments suggested | Accessories |
+   |---|---|---|---|
+   | Office / BPO (today's list) | (the 20 IT categories and Air Conditioner) | Admin, Finance, HR, IT, Operations, Sales | Charger, Mouse, Mouse pad, Bag, Keyboard |
+   | School | Projector, Smart Board, Tablet, Chromebook, Lab Equipment | Admin, Primary, Secondary, Science Lab, Library, IT | Charger, Case, Stylus, Headphones |
+   | Clinic | Medical Device (custom fields: last calibrated, calibration due), Tablet, Label Printer | Reception, Consultation, Pharmacy, Lab, Admin | Charger, Case |
+   | Retail shop | POS Terminal, Barcode Scanner, Receipt Printer, Cash Drawer, Tablet | Shop Floor, Stores, Office | Charger, Cable |
+   | Restaurant / hotel | POS Terminal, Kitchen Display, Receipt Printer, Tablet, Refrigeration (service every 90 days) | Front of House, Kitchen, Rooms, Office | Charger, Case |
+   | Blank | Other only | none | none |
+
+   Each also keeps the common office categories that fit it (Laptop, Desktop, Monitor, Printer,
+   Router, Switch, UPS, Mobile Phone, Other...). These lists are a starting point for you to
+   change in this review.
+5. **Templates live in SQL**, as one admin-only function `apply_template(p_key text)`, with the
+   lists inside it. The rules stay in SQL, the wizard and phase 5's sandboxes call the same
+   thing, and `tenancy.sql` can check it stays inside the caller's company.
+   `create_organization` gains an optional `p_template` (default `office`, today's list).
+6. **Applying a template only adds.** Categories, departments and accessory types that already
+   exist (by name, or by prefix for categories) are left alone; nothing is deleted (domain rule
+   4). Unticking something in the wizard sets it inactive (`is_active = false`), which hides it
+   from the pick-lists, and only if no asset or person uses it.
+
+**Excel column matching**
+
+7. **One matching screen per sheet.** After picking the file, the admin says which sheet holds
+   assets and which holds people (guessed from the sheet names and headers; either may be
+   "none"). For each SAN field (tag, category, make, model, serial, status, condition, holder,
+   department, purchase date, price, supplier, warranty, notes...) a drop-down lists the
+   sheet's columns. It is pre-filled by matching header names against a list of common
+   synonyms ("S/N", "Serial No." and "Serial" all mean serial number), so most of the time the
+   admin just checks it. A sample of the first five rows is shown beside each match.
+8. **Values are matched too.** For the columns with fixed choices (status, condition,
+   category, department), every distinct value the sheet uses that SAN doesn't know gets a
+   drop-down: "Working" → In Use, "Broken" → Faulty, "Lap top" → Laptop, an unknown department
+   → create it, or Common. One choice covers every row with that value.
+9. **Nothing is dropped.** Every column not matched to a field is added to the asset's (or
+   person's) Notes as `Header: value`, and the preview says so. Anything the admin really
+   doesn't want, they can mark "ignore" once.
+10. **Tags.** If the sheet's tags already look like SAN tags with this company's code, they are
+    kept, as today. Otherwise SAN gives each asset a new tag (`<CODE>-<PREFIX>-001`...) and
+    keeps the old one in a new column, `assets.old_tag`. It's shown on the asset page and found
+    by the asset search, so someone holding an old sticker can still look an item up. New labels
+    get printed anyway.
+11. **People need their staff ID** (it is how SAN tells two people with the same name apart).
+    If a person row has no ID, the preview lists those rows; the admin can type the missing
+    IDs there or skip those people, and their assets then come in unassigned (Spare), with a
+    warning. No ID is made up.
+12. **Matchings are remembered per company**, in a small table
+    `import_mappings (organization_id, name, header_signature, mapping jsonb)`. It holds column
+    and value choices only, never row data. The next file with the same headers is matched
+    automatically. The current fixed layout ships as a built-in matching ("SAN workbook"), so
+    nothing about today's import is lost.
+13. **SAN's own blank workbook.** A "Download a blank workbook" button makes an `.xlsx` (with
+    `exceljs`, already lazy-loaded on these pages) with SAN's columns and drop-down lists of the
+    company's own categories, departments, statuses and conditions. A company that would rather
+    fill in a sheet than a screen gets one that imports with no matching at all.
+14. **The import stays one transaction through `import_workbook`.** The matching runs in the
+    browser and produces the same payload as today, plus `old_tag` (decision 10) and optional
+    per-asset notes; the function is extended, not replaced. Change Log and fault history from
+    another company's sheet are not matched in phase 3 (decision 9 keeps their text in Notes if
+    they're columns of the asset sheet). Only the "SAN workbook" matching brings Change Log,
+    Fault Log and stock sheets in, as today.
+
+No new dependencies: matching headers is a small synonyms list and text normalising, written
+and unit-tested here.
+
+---
+
+## Phase 3 steps
+
+Each step is one commit (or a small run) with lint, tests and build green; any migration gets
+`docs/SCHEMA.md` and the generated types in the same commit, and the RLS checklist is run.
+
+1. [ ] **Schema.** `organizations.setup_completed_at` (filled for companies with data),
+   `assets.old_tag` (searchable, never unique), `import_mappings` with RLS (admin of the company
+   reads and writes, viewers nothing) and its `tenancy.sql` checks.
+2. [ ] **Templates.** `apply_template(p_key)` and `create_organization(..., p_template)`; SQL
+   suite `templates.sql`: each template's lists, re-applying adds nothing twice, a used
+   category is never made inactive, admin only, own company only.
+3. [ ] **Wizard shell.** `/setup` route, the redirect for admins while setup isn't finished,
+   the banner, "Finish later", viewers' line; steps 1–2 (company, where you are) reusing the
+   Settings forms; unit tests for the code suggestion and the browser guesses.
+4. [ ] **Wizard lists.** Steps 3–4 (template cards, tick-box lists) and step 6 (done).
+5. [ ] **Matching engine** (pure functions in `src/features/import-export/`): header synonyms
+   and guessing, value matching, unmatched columns to Notes, new tags with `old_tag`,
+   missing-ID rows; the fixed layout re-expressed as the built-in "SAN workbook" matching, with
+   the existing `parseWorkbook` tests still passing against it. Fixture: a second generated
+   test workbook with a different, fictional layout.
+6. [ ] **Matching screens.** Sheet picking, column matching with sample rows, value
+   matching, the preview (with the missing-ID rows), saving and re-using matchings; the import
+   page and wizard step 5 use the same screens.
+7. [ ] **Blank workbook** download (decision 13), with its round trip tested: a filled-in blank
+   workbook imports with no matching.
+8. [ ] **Docs.** SCHEMA, SELF_HOST step 6 (the wizard replaces most of it), USER_GUIDE, README
+   (features and roadmap), and this plan ticked.
+
+## Not in phase 3
+- Signing up or creating a company from the app: `create_organization` stays SQL-only until
+  phase 5's demo.
+- Features on or off, and your own wording for documents and labels (phase 4).
+- CSV, Google Sheets or `.xls` files: save as `.xlsx` first.
+- Matching Change Log or fault history from other layouts (decision 14).
+- Importing photos.
+
+---
+
 # Specs carried over from Phoenix
 
 ## Spec: handover form print page (`/print/handover/:formNo`)
