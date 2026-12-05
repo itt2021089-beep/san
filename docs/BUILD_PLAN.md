@@ -1,7 +1,7 @@
 # SAN: build plan
 
-Phase 1 plan approved by Sahan on 28/11/2026. Phase 2 plan approved on 05/12/2026 and built
-the same day (below phase 1), waiting for review and merge.
+Phase 1 plan approved by Sahan on 28/11/2026. Phase 2 plan approved on 05/12/2026, built and merged the
+same day. Phase 3 plan approved on 05/12/2026 ("start phase 3"), built the same day, in review.
 
 **SAN** is the general product built from Phoenix Inventory, for any company's IT and asset
 tracking. Agreed on 28/11/2026:
@@ -12,8 +12,8 @@ tracking. Agreed on 28/11/2026:
 
 The five phases:
 1. **Clean repo, Phoenix's details become settings** (done).
-2. **Many companies**, with tests proving none can see another (built, in review).
-3. **Setup wizard**, industry templates and Excel column matching.
+2. **Many companies**, with tests proving none can see another (done).
+3. **Setup wizard**, industry templates and Excel column matching (being built).
 4. **Features on or off**, and document and vocabulary wording.
 5. **Public demo** with sandbox companies, and a case-study page.
 
@@ -395,7 +395,7 @@ about 1,500 sandboxes. Phase 5 should widen them to `integer` (or clear old sand
 
 ---
 
-## Phase 3 goal (plan written 05/12/2026, waiting for your OK)
+## Phase 3 goal (plan approved 05/12/2026)
 
 **A new company gets from "empty SAN" to "our equipment is in" in one sitting, without help and
 without retyping its spreadsheet.** Today a new admin lands on an empty dashboard, has to find
@@ -411,17 +411,17 @@ from. Phase 3 builds on phase 2 (PR "Phase 2: many companies in one database"): 
 merged first.
 
 **Phase 3 is done when:**
-- [ ] A new admin who signs in to a company whose setup isn't finished is taken through the
+- [x] A new admin who signs in to a company whose setup isn't finished is taken through the
       wizard; every step has sensible defaults, can be skipped, and is saved as they go, so
       closing the browser half-way loses nothing. Viewers never see it.
-- [ ] Copies that already hold data (every phase 1 or 2 database) never see the wizard.
-- [ ] Picking a template sets up its categories, accessory types and suggested departments in
+- [x] Copies that already hold data (every phase 1 or 2 database) never see the wizard.
+- [x] Picking a template sets up its categories, accessory types and suggested departments in
       one click, and picking another one later adds without breaking anything already used.
-- [ ] A workbook with its own sheet and column names (for example "S/N", "Item type", "Given
+- [x] A workbook with its own sheet and column names (for example "S/N", "Item type", "Given
       to", "Working") imports its assets and people after matching columns and values on one
       screen, with nothing silently dropped: every unmatched column ends up in Notes.
-- [ ] The old fixed layout still imports exactly as before (it becomes a saved matching).
-- [ ] Lint, unit tests, build, every SQL suite (`tenancy.sql` included), `npm run test:rls`
+- [x] The old fixed layout still imports exactly as before (it becomes a saved matching).
+- [x] Lint, unit tests, build, every SQL suite (`tenancy.sql` included), `npm run test:rls`
       and the leak scan pass, locally and in CI.
 
 ---
@@ -529,28 +529,39 @@ and unit-tested here.
 Each step is one commit (or a small run) with lint, tests and build green; any migration gets
 `docs/SCHEMA.md` and the generated types in the same commit, and the RLS checklist is run.
 
-1. [ ] **Schema.** `organizations.setup_completed_at` (filled for companies with data),
+1. [x] **Schema.** `organizations.setup_completed_at` (filled for companies with data),
    `assets.old_tag` (searchable, never unique), `import_mappings` with RLS (admin of the company
    reads and writes, viewers nothing) and its `tenancy.sql` checks.
-2. [ ] **Templates.** `apply_template(p_key)` and `create_organization(..., p_template)`; SQL
+2. [x] **Templates.** `apply_template(p_key)` and `create_organization(..., p_template)`; SQL
    suite `templates.sql`: each template's lists, re-applying adds nothing twice, a used
    category is never made inactive, admin only, own company only.
-3. [ ] **Wizard shell.** `/setup` route, the redirect for admins while setup isn't finished,
+3. [x] **Wizard shell.** `/setup` route, the redirect for admins while setup isn't finished,
    the banner, "Finish later", viewers' line; steps 1–2 (company, where you are) reusing the
    Settings forms; unit tests for the code suggestion and the browser guesses.
-4. [ ] **Wizard lists.** Steps 3–4 (template cards, tick-box lists) and step 6 (done).
-5. [ ] **Matching engine** (pure functions in `src/features/import-export/`): header synonyms
+4. [x] **Wizard lists.** Steps 3–4 (template cards, tick-box lists) and step 6 (done).
+5. [x] **Matching engine** (pure functions in `src/features/import-export/`): header synonyms
    and guessing, value matching, unmatched columns to Notes, new tags with `old_tag`,
    missing-ID rows; the fixed layout re-expressed as the built-in "SAN workbook" matching, with
    the existing `parseWorkbook` tests still passing against it. Fixture: a second generated
    test workbook with a different, fictional layout.
-6. [ ] **Matching screens.** Sheet picking, column matching with sample rows, value
+6. [x] **Matching screens.** Sheet picking, column matching with sample rows, value
    matching, the preview (with the missing-ID rows), saving and re-using matchings; the import
    page and wizard step 5 use the same screens.
-7. [ ] **Blank workbook** download (decision 13), with its round trip tested: a filled-in blank
+7. [x] **Blank workbook** download (decision 13), with its round trip tested: a filled-in blank
    workbook imports with no matching.
-8. [ ] **Docs.** SCHEMA, SELF_HOST step 6 (the wizard replaces most of it), USER_GUIDE, README
+8. [x] **Docs.** SCHEMA, SELF_HOST step 6 (the wizard replaces most of it), USER_GUIDE, README
    (features and roadmap), and this plan ticked.
+
+**How phase 3 was built, where it differs from the steps above:**
+- The SQL suite is `setup.sql` (setup flag, `old_tag`, `import_mappings`, templates and the
+  wider import payload), not `templates.sql`.
+- The fixed layout is not re-expressed as a saved matching. The import page recognises the SAN
+  workbook by its tabs ("Asset Register" with "Change Log" or "Lists") and reads it with the
+  existing parser, unchanged; any other file goes to the matching screen. Same result for the
+  owner, less code to get wrong.
+- The different-layout fixture is built in the tests (`matching.test.ts`), and the round trip
+  writes and reads a real `.xlsx` (`blankWorkbook.test.ts`), so no second binary is committed.
+- Import is reached from Export to Excel (admin only) and from the wizard, not a new menu item.
 
 ## Not in phase 3
 - Signing up or creating a company from the app: `create_organization` stays SQL-only until

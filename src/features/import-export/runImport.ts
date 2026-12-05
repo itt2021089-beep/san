@@ -12,6 +12,10 @@ export type ImportCounts = {
   faults: number
   /** Stock items with an opening balance written by this run (0 when re-run). */
   stock_items: number
+  /** Departments created by an import from another layout. */
+  departments?: number
+  /** Assets that got a new tag (their old one is kept in old_tag). */
+  new_tags?: number
 }
 
 const COUNT_KEYS: (keyof ImportCounts)[] = [

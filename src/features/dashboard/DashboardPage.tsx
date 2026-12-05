@@ -24,6 +24,7 @@ import {
   TableRow,
 } from '@/components/ui/table'
 import { useAuth } from '@/features/auth/useAuth'
+import { SetupBanner } from '@/features/setup/SetupBanner'
 import { formatDate, todayInOrg } from '@/lib/format'
 import { cn } from '@/lib/utils'
 
@@ -197,6 +198,7 @@ export function DashboardPage() {
     <div className="space-y-8">
       <div className="space-y-4">
         <PageHeader title="Home" description={`Today is ${formatDate(todayInOrg())}.`} />
+        <SetupBanner />
 
         {profile?.role === 'admin' && (
           <div className="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap">

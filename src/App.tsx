@@ -36,6 +36,7 @@ import { LeaverClearancePrint } from '@/features/print/LeaverClearancePrint'
 import { HandoverFormPrint } from '@/features/print/HandoverFormPrint'
 import { SettingsPage } from '@/features/settings/SettingsPage'
 import { OrgGate } from '@/features/org/OrgGate'
+import { SetupPage } from '@/features/setup/SetupPage'
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -67,6 +68,8 @@ export default function App() {
                 <Route path="print/leaver/:id" element={<LeaverClearancePrint />} />
                 <Route element={<RequireAdmin />}>
                   <Route path="print/labels" element={<LabelsPrintPage />} />
+                  {/* The setup wizard: full screen, no menu. */}
+                  <Route path="setup" element={<SetupPage />} />
                 </Route>
                 <Route path="a/:tag" element={<ScanToAsset />} />
                 <Route element={<AppLayout />}>
@@ -84,8 +87,7 @@ export default function App() {
                     <Route path="assets/:tag/edit" element={<EditAssetPage />} />
                     <Route path="people/new" element={<PersonFormPage />} />
                     <Route path="people/:id/edit" element={<PersonFormPage />} />
-                    {/* Not in the menu: kept only to load the real workbook into PROD at go-live
-                      (docs/GO_LIVE.md step 5). Delete it, and its code, once that is done. */}
+                    {/* Reached from Export to Excel and from the setup wizard. */}
                     <Route path="import" element={<ImportPage />} />
                     <Route path="issue" element={<IssuePage />} />
                     <Route path="return" element={<ReturnPage />} />

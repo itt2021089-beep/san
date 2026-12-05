@@ -34,6 +34,7 @@ const row: Organization = {
   reminder_window_days: 30,
   report_rate_limit: 3,
   report_rate_limit_total: 20,
+  setup_completed_at: '2026-11-28T00:00:00Z',
   created_at: '2026-11-28T00:00:00Z',
   updated_at: null,
 }

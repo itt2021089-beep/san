@@ -48,7 +48,13 @@ contains no Phoenix data.
 - **Stock** of consumables, with reorder levels.
 - **Home:** one list of what needs attention (faults, warranties ending, services due, spares
   and stock running low), then each category's total, in use and spare, and each department.
-- **Excel import and export** on every list.
+- **Setup wizard** for a new copy: company, region (guessed from the browser), a starting
+  template (Office, School, Clinic, Retail, Hospitality or Blank), your lists, then your data.
+- **Excel import from any layout:** SAN guesses which column is what ("S/N", "Given to",
+  "Working?") and which words mean which status, you check it on one screen, and it remembers the
+  choices for next time. Columns it has no place for go into Notes, never lost. No spreadsheet?
+  Download a blank one with your lists as dropdowns.
+- **Excel export** on every list.
 - **Roles:** one admin who edits; viewers who read everything and print, but change nothing.
 - **Installable** as an app on a laptop or phone (PWA). Phone-first where IT works on their feet.
 
@@ -154,9 +160,8 @@ To run a real company's copy, see [docs/SELF_HOST.md](docs/SELF_HOST.md).
 
 1. **Clean repo, company settings.** Done except the last step: a leak scan, then this repo goes
    public.
-2. **Many companies** in one database, with tests proving none can see another. Built, in
-   review.
-3. **Setup wizard**, industry templates and Excel column matching.
+2. **Many companies** in one database, with tests proving none can see another. Done.
+3. **Setup wizard**, industry templates and Excel column matching. Built, in review.
 4. **Features on or off**, and your own wording for documents and labels.
 5. **Public demo** with a sandbox company for each visitor, and a case-study page.
 

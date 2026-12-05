@@ -1,9 +1,11 @@
-import { Download } from 'lucide-react'
+import { Download, Upload } from 'lucide-react'
+import { Link } from 'react-router'
 
 import { PageHeader } from '@/components/PageHeader'
 import { Alert, AlertDescription } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
+import { useAuth } from '@/features/auth/useAuth'
 import { errorMessage } from '@/lib/errors'
 
 import {
@@ -27,12 +29,22 @@ const tabs = (): [string, readonly string[], string?][] => [
 
 export function ExportPage() {
   const exporter = useExportWorkbook()
+  const { profile } = useAuth()
 
   return (
     <div className="mx-auto max-w-3xl">
       <PageHeader
         title="Export to Excel"
         description="The whole thing as one workbook, with the same tabs as the file this replaced."
+        actions={
+          profile?.role === 'admin' && (
+            <Button variant="outline" asChild>
+              <Link to="/import">
+                <Upload /> Import from Excel
+              </Link>
+            </Button>
+          )
+        }
       />
       <Card className="mb-4">
         <CardContent className="space-y-4">

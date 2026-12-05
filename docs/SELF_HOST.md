@@ -111,19 +111,29 @@ by the admin in the same Users list.
 
 ## 6. Make it your company's
 
-- [ ] Open the live address and sign in as the admin.
-- [ ] **Settings → Company:** name, short name, logo, main colour, currency, timezone, date
-      format, staff ID type and the handover form's wording.
-- [ ] **Set the company code first and carefully.** It is in every asset tag (`ACM-LAP-001`)
-      and is locked once the first asset exists, because tags are printed on labels.
-- [ ] The other Settings tabs: your departments, the categories (tag prefixes, minimum spares,
-      service intervals), accessory types and vendors.
-- [ ] Add your assets and people. **Duplicate** on an asset's page saves typing for batches of the same
-      model.
+- [ ] Open the live address and sign in as the admin. A new, empty copy opens the **setup
+      wizard**, one short screen at a time; each screen is saved when you press Next, so you can
+      close the browser and carry on later.
+  1. **Your company:** name, short name and company code (suggested from the name). **Set the
+     code carefully.** It is in every asset tag (`ACM-LAP-001`) and is locked once the first
+     asset exists, because tags are printed on labels.
+  2. **Where you are:** timezone, currency, date format and staff ID type, guessed from your
+     browser.
+  3. **What kind of place:** Office, School, Clinic, Retail, Hospitality or Blank. This fills
+     in the categories, departments and accessory types. Picking another later only adds.
+  4. **Your lists:** untick what you don't have, add what's missing.
+  5. **Bring your data in:** import your own spreadsheet (any column names: you match them on one
+     screen), download a blank workbook to fill in, or start empty.
+  6. **Done.**
+- [ ] **Finish later** leaves the wizard; Home then shows a "Continue setup" banner. Viewers see
+      a line saying IT is still setting SAN up.
+- [ ] **Settings → Company** for the rest: logo, main colour and the handover form's wording.
+      The other Settings tabs hold minimum spares, service intervals and vendors.
+- [ ] Add anything the import didn't bring. **Duplicate** on an asset's page saves typing for
+      batches of the same model.
 
-There is an Excel import page (`/import`, not in the menu), but it reads the column layout of the
-workbook it was built for. Matching your own columns is planned for phase 3, so check its preview
-carefully before you confirm.
+Import is also on **Export to Excel → Import from Excel** after setup. A second file with the
+same columns is matched by itself, and running the same file twice changes nothing.
 
 ## 7. Check it from the outside
 
