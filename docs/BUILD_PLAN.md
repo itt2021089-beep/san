@@ -1,7 +1,7 @@
 # SAN: build plan
 
-Phase 1 plan approved by Sahan on 28/11/2026. Phase 2 plan approved on 05/12/2026 and built
-the same day (below phase 1), waiting for review and merge.
+Phase 1 plan approved by Sahan on 28/11/2026. Phase 2 plan approved on 05/12/2026, built and merged the
+same day. Phase 3 plan approved on 05/12/2026 ("start phase 3"), being built.
 
 **SAN** is the general product built from Phoenix Inventory, for any company's IT and asset
 tracking. Agreed on 28/11/2026:
@@ -12,8 +12,8 @@ tracking. Agreed on 28/11/2026:
 
 The five phases:
 1. **Clean repo, Phoenix's details become settings** (done).
-2. **Many companies**, with tests proving none can see another (built, in review).
-3. **Setup wizard**, industry templates and Excel column matching.
+2. **Many companies**, with tests proving none can see another (done).
+3. **Setup wizard**, industry templates and Excel column matching (being built).
 4. **Features on or off**, and document and vocabulary wording.
 5. **Public demo** with sandbox companies, and a case-study page.
 
@@ -395,7 +395,7 @@ about 1,500 sandboxes. Phase 5 should widen them to `integer` (or clear old sand
 
 ---
 
-## Phase 3 goal (plan written 05/12/2026, waiting for your OK)
+## Phase 3 goal (plan approved 05/12/2026)
 
 **A new company gets from "empty SAN" to "our equipment is in" in one sitting, without help and
 without retyping its spreadsheet.** Today a new admin lands on an empty dashboard, has to find
