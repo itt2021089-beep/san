@@ -80,7 +80,7 @@ begin
   perform pg_temp.expect_error($q$insert into employees (full_name, staff_id) values ('Bad', 'NIC 2000 1234')$q$,
     '%staff ID must be an NIC number%', 'a staff ID that is not an NIC is refused');
   perform pg_temp.expect_error($q$insert into employees (full_name, staff_id) values ('Dup', 'nic 2000 1234 5678')$q$,
-    '%employees_staff_id_key%', 'an NIC is tidied (prefix, spaces) before the unique check');
+    '%employees_organization_id_staff_id_key%', 'an NIC is tidied (prefix, spaces) before the unique check');
 
   -- add_assets: tags in order, Received rows, counter moves on.
   tags := add_assets(lap, 2, jsonb_build_object('make', 'Dell', 'model', 'Latitude 5400', 'condition', 'good'),

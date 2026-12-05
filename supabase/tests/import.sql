@@ -158,7 +158,7 @@ begin
   -- as the owner.
   reset role;
   -- Sequences never roll back, so assert "past the workbook", not an exact number.
-  perform pg_temp.check(nextval('change_no_seq') > 9, 'the next change number is past CHG-0009');
+  perform pg_temp.check((select next_no from org_counters where kind = 'change' and organization_id = (select min(id) from organizations)) > 9, 'the next change number is past CHG-0009');
   set local role authenticated;
   perform set_config('request.jwt.claim.sub', admin_id::text, true);
 

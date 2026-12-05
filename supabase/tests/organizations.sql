@@ -48,13 +48,16 @@ declare
   admin_id  uuid := 'a0000000-0000-0000-0000-000000000001';
   viewer_id uuid := 'a0000000-0000-0000-0000-000000000002';
   nobody_id uuid := 'a0000000-0000-0000-0000-000000000003';
-  logo text := 'logo/0b6c1f2e-3a4d-4e5f-8a9b-0c1d2e3f4a5b.png';
+  org  integer := (select min(id) from organizations);
+  logo text := (select min(id) from organizations) || '/logo/0b6c1f2e-3a4d-4e5f-8a9b-0c1d2e3f4a5b.png';
   o record; b record; n int; cols text[];
 begin
-  -- The one row exists, and a second one cannot be added even by the database owner.
-  perform pg_temp.check((select count(*) from organizations) = 1, 'there is exactly one organizations row');
-  perform pg_temp.expect_error($q$insert into organizations (name, short_name, company_code) values ('Two', 'Two', 'TWO')$q$,
-    '%organizations_one_row%', 'a second company row is refused (phase 1 has one)');
+  -- The example company's row exists. Phase 2: more companies may be added by the database
+  -- owner, but never with a company code another company has (tags are unique across them).
+  perform pg_temp.check((select count(*) from organizations) = 1, 'the seed has one company');
+  perform pg_temp.expect_error(format($q$insert into organizations (name, short_name, company_code) values ('Two', 'Two', %L)$q$,
+      (select company_code from organizations where id = org)),
+    '%organizations_company_code_key%', 'a second company with the same code is refused');
 
   -- The default acknowledgement is the five sentences the handover form has always printed.
   select * into o from organizations;
@@ -153,7 +156,7 @@ begin
   perform pg_temp.expect_error($q$update organizations set handover_acknowledgement = array['Fine.', ' ']$q$, '%handover sentence%', 'a blank sentence is refused');
 
   -- Logo: only a path in logo/ with a random name, and only once the file is uploaded.
-  perform pg_temp.expect_error($q$update organizations set logo_path = 'logo/x.svg'$q$, '%logo_path_check%', 'an SVG or badly named logo path is refused');
+  perform pg_temp.expect_error($q$update organizations set logo_path = '1/logo/x.svg'$q$, '%logo_path_check%', 'an SVG or badly named logo path is refused');
   perform pg_temp.expect_error(format('update organizations set logo_path = %L', logo), '%upload the logo first%',
     'a logo that was never uploaded is refused');
   insert into storage.objects (bucket_id, name) values ('branding', logo);
@@ -179,10 +182,12 @@ begin
 
   perform pg_temp.act_as(admin_id);
   perform pg_temp.expect_error($q$insert into storage.objects (bucket_id, name) values ('branding', 'other/x.png')$q$,
-    '%row-level security%', 'the admin uploads only into logo/');
+    '%row-level security%', 'the admin uploads only into <company>/logo/');
+  perform pg_temp.expect_error($q$insert into storage.objects (bucket_id, name) values ('branding', 'logo/3b6c1f2e-3a4d-4e5f-8a9b-0c1d2e3f4a5b.png')$q$,
+    '%row-level security%', 'the old logo/ folder takes no new uploads');
   perform pg_temp.expect_error($q$insert into storage.objects (bucket_id, name) values ('branding', 'logo/x.svg')$q$,
     '%row-level security%', 'an SVG name is refused');
-  update storage.objects set name = 'logo/0b6c1f2e-3a4d-4e5f-8a9b-0c1d2e3f4a5c.png' where bucket_id = 'branding';
+  update storage.objects set name = org || '/logo/0b6c1f2e-3a4d-4e5f-8a9b-0c1d2e3f4a5c.png' where bucket_id = 'branding';
   get diagnostics n = row_count;
   perform pg_temp.check(n = 0, 'the admin cannot rename or overwrite a logo');
   delete from storage.objects where bucket_id = 'branding';
@@ -191,12 +196,12 @@ begin
   reset role;
 
   perform pg_temp.act_as(viewer_id);
-  perform pg_temp.expect_error($q$insert into storage.objects (bucket_id, name) values ('branding', 'logo/1b6c1f2e-3a4d-4e5f-8a9b-0c1d2e3f4a5b.png')$q$,
+  perform pg_temp.expect_error($q$insert into storage.objects (bucket_id, name) values ('branding', '1/logo/1b6c1f2e-3a4d-4e5f-8a9b-0c1d2e3f4a5b.png')$q$,
     '%row-level security%', 'a viewer cannot upload a logo');
   reset role;
 
   perform pg_temp.act_as(null);
-  perform pg_temp.expect_error($q$insert into storage.objects (bucket_id, name) values ('branding', 'logo/2b6c1f2e-3a4d-4e5f-8a9b-0c1d2e3f4a5b.png')$q$,
+  perform pg_temp.expect_error($q$insert into storage.objects (bucket_id, name) values ('branding', '1/logo/2b6c1f2e-3a4d-4e5f-8a9b-0c1d2e3f4a5b.png')$q$,
     '%row-level security%', 'a logged-out visitor cannot upload a logo');
   perform pg_temp.check((select count(*) from storage.objects where bucket_id = 'branding') = 0,
     'a logged-out visitor cannot list the branding bucket');

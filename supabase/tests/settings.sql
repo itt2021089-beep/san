@@ -130,7 +130,7 @@ begin
   perform pg_temp.expect_error($q$insert into employees (full_name, staff_id) values ('Bad', 'N1234-567')$q$,
     'The staff ID must be a passport number%', 'passport: a dash is refused');
   perform pg_temp.expect_error($q$insert into employees (full_name, staff_id) values ('Bad', 'N1234567')$q$,
-    '%employees_staff_id_key%', 'passport: still unique');
+    '%employees_organization_id_staff_id_key%', 'passport: still unique');
   -- The message never contains the ID itself.
   perform pg_temp.expect_error($q$insert into employees (full_name, staff_id) values ('Bad', 'SECRET-ID-99')$q$,
     'The staff ID must be a passport number: 6 to 9 letters and digits.', 'the message has no ID in it');

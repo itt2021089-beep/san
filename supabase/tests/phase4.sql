@@ -73,16 +73,13 @@ begin
   select id into ac2 from assets where asset_tag = 'BGE-ACU-002';
   select id into ac3 from assets where asset_tag = 'BGE-ACU-003';
 
-  -- ---- Settings are checked ------------------------------------------------------------
-  perform pg_temp.expect_error($q$update settings set value = '"half"' where key = 'report_rate_limit'$q$,
-    '%must be a whole number from 1 to 1000%', 'a limit must be a number');
-  perform pg_temp.expect_error($q$update settings set value = '0' where key = 'reminder_window_days'$q$,
-    '%from 1 to 365%', 'a window of 0 days is refused');
-  perform pg_temp.expect_error($q$update settings set value = '2.5' where key = 'report_rate_limit_total'$q$,
-    '%whole number%', 'a fraction is refused');
-  update settings set value = '"Test Company Ltd"' where key = 'company_name';
-  perform pg_temp.check((select value #>> '{}' from settings where key = 'company_name') = 'Test Company Ltd',
-    'a text setting is not checked as a number');
+  -- ---- Settings are checked (company columns since phase 2) -----------------------------
+  perform pg_temp.expect_error($q$update organizations set report_rate_limit = 0$q$,
+    '%report_rate_limit_check%', 'a limit of 0 is refused');
+  perform pg_temp.expect_error($q$update organizations set reminder_window_days = 366$q$,
+    '%reminder_window_days_check%', 'a window over 365 days is refused');
+  perform pg_temp.expect_error($q$update organizations set report_rate_limit_total = 10001$q$,
+    '%report_rate_limit_total_check%', 'a total limit over 10000 is refused');
 
   -- ---- v_due_soon -------------------------------------------------------------------------
   -- Warranties of the three ACs end in 10 days: within the 30-day window.
@@ -93,9 +90,9 @@ begin
   update assets set warranty_until = today - 5 where id = ac3;
   perform pg_temp.check((select count(*) from v_due_soon where kind = 'warranty') = 1,
     'beyond the window, or already ended, is not a reminder');
-  update settings set value = '45' where key = 'reminder_window_days';
+  update organizations set reminder_window_days = 45;
   perform pg_temp.check((select count(*) from v_due_soon where kind = 'warranty') = 2, 'the window is a setting');
-  update settings set value = '30' where key = 'reminder_window_days';
+  update organizations set reminder_window_days = 30;
 
   -- Services: next due = service date + the category interval; overdue in the past.
   job := record_service_job(jsonb_build_object('job_type', 'cleaning', 'service_date', (today - 100)::text),
@@ -149,7 +146,7 @@ begin
   perform pg_temp.check((select count(*) from v_due_soon) > 0
     and (select count(*) from v_open_faults) > 0 and (select count(*) from v_stock_levels) > 0, 'a viewer reads the views');
   perform pg_temp.check((select open_faults from v_dashboard) > 0, 'and the dashboard counts');
-  update settings set value = '99' where key = 'reminder_window_days';
+  update organizations set reminder_window_days = 99;
   get diagnostics n = row_count;
   perform pg_temp.check(n = 0, 'a viewer cannot change a setting');
   reset role;

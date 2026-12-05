@@ -82,7 +82,8 @@ begin
   perform pg_temp.check(
     (select string_agg(column_name, ',') from (select unnest(proargnames) as column_name from pg_proc
      where proname = 'get_public_asset') x where column_name <> 'p_tag')
-    = 'asset_tag,category,make,model', 'the public asset has exactly four columns, no names');
+    = 'asset_tag,category,make,model,company_name,company_short_name,logo_path,main_colour',
+    'the public asset has the four asset columns and its company''s branding, no names');
 
   perform pg_temp.check(ping() = 1, 'ping answers 1');
 
@@ -165,23 +166,18 @@ begin
   perform submit_fault_report('BGE-LAP-001', 'Kamal', 'Screen flickers again');
   reset role;
 
-  -- The total cap across all assets: 20 an hour (setting), here lowered to 3 to test it.
-  update settings set value = '3' where key = 'report_rate_limit_total';
+  -- The total cap across all of the company's assets: 20 an hour (a company setting since
+  -- phase 2), here lowered to 3 to test it.
+  update organizations set report_rate_limit_total = 3;
   perform pg_temp.act_as(null);
   -- QR reports in the last hour now: LAP-002 x1, LAP-001 x1 = 2.
   perform submit_fault_report('BGE-LAP-002', 'Kamal', 'Keyboard sticky');
   perform pg_temp.expect_error($q$select submit_fault_report('BGE-LAP-002', 'Nimal', 'Battery dies fast')$q$,
     'Too many reports right now%', 'the total cap across assets holds');
   reset role;
-  perform pg_temp.check((select (value #>> '{}')::int from settings where key = 'report_rate_limit') = 3
-    and exists (select 1 from settings where key = 'report_rate_limit_total'), 'both limits are settings');
-  -- A setting that is not a number cannot be saved any more (settings_validate); a missing one
-  -- still falls back to 20.
-  delete from settings where key = 'report_rate_limit_total';
+  perform pg_temp.check((select report_rate_limit from organizations) = 3, 'the per-asset limit is a company setting');
+  update organizations set report_rate_limit_total = 20;
   update fault_log set created_at = created_at - interval '2 hours';
-  perform pg_temp.act_as(null);
-  perform submit_fault_report('BGE-LAP-002', 'Kamal', 'A missing setting falls back to 20');
-  reset role;
 
   -- Logged out: no table, view, sequence or other function (rls.sql covers the sweep).
   perform pg_temp.act_as(null);
@@ -189,7 +185,8 @@ begin
   perform pg_temp.expect_error($q$select count(*) from assets$q$, '%permission denied%', 'anon reads no assets');
   perform pg_temp.expect_error($q$select count(*) from photos$q$, '%permission denied%', 'anon reads no photo rows');
   perform pg_temp.expect_error($q$select is_admin()$q$, '%permission denied%', 'anon cannot call is_admin');
-  perform pg_temp.expect_error($q$select _int_setting('report_rate_limit', 3)$q$, '%permission denied%', 'anon cannot call the helpers');
+  perform pg_temp.expect_error($q$select _org_today(1)$q$, '%permission denied%', 'anon cannot call the helpers');
+  perform pg_temp.expect_error($q$select current_org_id()$q$, '%permission denied%', 'nor current_org_id');
   perform pg_temp.expect_error($q$select _clean_tag('x')$q$, '%permission denied%', 'nor _clean_tag');
   reset role;
 
@@ -205,16 +202,17 @@ begin
     '%permission denied%', 'admin opens faults from the asset page, not this');
   reset role;
 
-  -- Uploads to reports/ are capped per hour, like the reports themselves (audit M2). The
-  -- setting was deleted above (testing the fallback), so it is put back at 2.
-  insert into settings (key, value) values ('report_rate_limit_total', '2')
-    on conflict (key) do update set value = excluded.value;
+  -- Uploads to reports/ are capped per hour (audit M2). A logged-out phone cannot say which
+  -- company it uploads for, so since phase 2 the cap is the database-wide ceiling,
+  -- _qr_hourly_ceiling(). Fill it up to one below the ceiling, then upload twice.
   delete from storage.objects;
+  insert into storage.objects (bucket_id, name)
+  select 'photos', 'reports/' || gen_random_uuid() || '.jpg'
+  from generate_series(1, _qr_hourly_ceiling() - 1);
   perform pg_temp.act_as(null);
   insert into storage.objects (bucket_id, name) values ('photos', 'reports/11111111-2222-4333-8444-555555555551.jpg');
-  insert into storage.objects (bucket_id, name) values ('photos', 'reports/11111111-2222-4333-8444-555555555552.jpg');
   perform pg_temp.expect_error($q$insert into storage.objects (bucket_id, name) values ('photos', 'reports/11111111-2222-4333-8444-555555555553.jpg')$q$,
-    '%row-level security%', 'the upload after the hourly cap is refused');
+    '%row-level security%', 'the upload after the hourly ceiling is refused');
   reset role;
   perform pg_temp.check(not exists (select 1 from information_schema.routines where routine_schema = 'public' and routine_name = 'report_upload_allowed'),
     'the cap check is not in public, so the API does not publish it');
