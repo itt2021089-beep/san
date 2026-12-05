@@ -21,6 +21,7 @@ import { lookupKeys } from '@/features/lookups/useLookups'
 import { peopleKeys } from '@/features/people/api'
 import { errorMessage } from '@/lib/errors'
 
+import { BlankWorkbookButton } from './BlankWorkbookButton'
 import { MatchingImport } from './MatchingImport'
 import { isSanWorkbook, type ParseResult, parseWorkbook, type Sheets } from './parseWorkbook'
 import { readWorkbook } from './readWorkbook'
@@ -100,6 +101,12 @@ export function ImportPage() {
               onChange={(e) => void choose(e.target.files?.[0])}
             />
           </label>
+          {!fileName && (
+            <div className="mt-4 flex flex-wrap items-center gap-3 text-sm text-muted-foreground">
+              <span>No spreadsheet yet? Fill in a blank one, then choose it here.</span>
+              <BlankWorkbookButton />
+            </div>
+          )}
         </CardContent>
       </Card>
 

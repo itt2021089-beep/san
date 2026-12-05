@@ -11,6 +11,8 @@ export async function readWorkbook(data: ArrayBuffer): Promise<Sheets> {
 
   const sheets: Sheets = {}
   for (const ws of wb.worksheets) {
+    // A very hidden sheet holds dropdown lists (blankWorkbook.ts), not data.
+    if (ws.state === 'veryHidden') continue
     const first = Array.from({ length: Math.min(ws.rowCount, 10) }, (_, i) =>
       (ws.getRow(i + 1).values as unknown[]).slice(1).map(cellText),
     )

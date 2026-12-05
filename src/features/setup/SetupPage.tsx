@@ -7,6 +7,7 @@ import { BrandMark } from '@/components/BrandMark'
 import { QueryState } from '@/components/QueryState'
 import { Alert, AlertDescription } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
+import { BlankWorkbookButton } from '@/features/import-export/BlankWorkbookButton'
 import { lookupKeys } from '@/features/lookups/useLookups'
 import { orgKeys } from '@/features/org/useOrg'
 import { CompanyForm } from '@/features/settings/CompanyEditor'
@@ -246,7 +247,7 @@ function DataStep({ back, next }: { back: () => void; next: () => void }) {
     <>
       <p className="mb-4 text-sm text-muted-foreground">
         If your equipment and staff are already in a spreadsheet, bring them in now instead of
-        typing them again. You can also do this later from Settings.
+        typing them again. You can also do this later, from Export to Excel.
       </p>
       <div className="grid gap-3">
         <Link
@@ -258,6 +259,13 @@ function DataStep({ back, next }: { back: () => void; next: () => void }) {
             An Excel file (.xlsx) of your assets and people.
           </span>
         </Link>
+        <div className="rounded-lg border p-4">
+          <span className="block font-medium">No spreadsheet yet?</span>
+          <span className="mb-3 block text-sm text-muted-foreground">
+            Download a blank one with your own lists as dropdowns, fill it in, then import it.
+          </span>
+          <BlankWorkbookButton />
+        </div>
         <button
           type="button"
           onClick={next}

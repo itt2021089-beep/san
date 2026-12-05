@@ -33,7 +33,11 @@ export async function buildWorkbook(sheets: Sheet[]): Promise<ArrayBuffer> {
 }
 
 export async function downloadWorkbook(fileName: string, sheets: Sheet[]): Promise<void> {
-  const buffer = await buildWorkbook(sheets)
+  downloadXlsx(fileName, await buildWorkbook(sheets))
+}
+
+/** Saves an .xlsx made in the browser to the computer's downloads. */
+export function downloadXlsx(fileName: string, buffer: ArrayBuffer): void {
   const blob = new Blob([buffer], {
     type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
   })
