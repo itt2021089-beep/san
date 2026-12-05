@@ -133,6 +133,7 @@ export type Database = {
           make: string | null
           model: string | null
           notes: string | null
+          old_tag: string | null
           organization_id: number
           purchase_date: string | null
           purchase_price: number | null
@@ -162,6 +163,7 @@ export type Database = {
           make?: string | null
           model?: string | null
           notes?: string | null
+          old_tag?: string | null
           organization_id?: number
           purchase_date?: string | null
           purchase_price?: number | null
@@ -190,6 +192,7 @@ export type Database = {
           make?: string | null
           model?: string | null
           notes?: string | null
+          old_tag?: string | null
           organization_id?: number
           purchase_date?: string | null
           purchase_price?: number | null
@@ -713,6 +716,48 @@ export type Database = {
           },
         ]
       }
+      import_mappings: {
+        Row: {
+          created_at: string
+          created_by: string | null
+          header_signature: string
+          id: number
+          mapping: NonNullable<Json>
+          name: string
+          organization_id: number
+          updated_at: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          created_by?: string | null
+          header_signature: string
+          id?: never
+          mapping: NonNullable<Json>
+          name: string
+          organization_id?: number
+          updated_at?: string | null
+        }
+        Update: {
+          created_at?: string
+          created_by?: string | null
+          header_signature?: string
+          id?: never
+          mapping?: NonNullable<Json>
+          name?: string
+          organization_id?: number
+          updated_at?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "import_mappings_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       org_counters: {
         Row: {
           kind: string
@@ -756,6 +801,7 @@ export type Database = {
           reminder_window_days: number
           report_rate_limit: number
           report_rate_limit_total: number
+          setup_completed_at: string | null
           short_name: string
           staff_id_type: string
           timezone: string
@@ -777,6 +823,7 @@ export type Database = {
           reminder_window_days?: number
           report_rate_limit?: number
           report_rate_limit_total?: number
+          setup_completed_at?: string | null
           short_name: string
           staff_id_type?: string
           timezone?: string
@@ -797,6 +844,7 @@ export type Database = {
           reminder_window_days?: number
           report_rate_limit?: number
           report_rate_limit_total?: number
+          setup_completed_at?: string | null
           short_name?: string
           staff_id_type?: string
           timezone?: string

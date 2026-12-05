@@ -17,6 +17,8 @@ migration files after it:
   companies in one database. See [Companies](#companies-phase-2): `organization_id` on every
   table, RLS per company, numbering per company (`org_counters`), `settings` folded into
   `organizations`, and files under the company's folder.
+- `20261205060000_setup_and_import.sql` (phase 3): `organizations.setup_completed_at` (the setup
+  wizard), `assets.old_tag` and `import_mappings` (the column-matching import).
 
 Notation used below:
 
@@ -231,6 +233,9 @@ supplier_id           bigint FK vendors
 invoice_no            text
 warranty_until        date
 label_printed_at      timestamptz                 -- null = QR label not printed yet
+old_tag               text                        -- the tag on the old spreadsheet or sticker, when the
+                                                  -- import gave a new SAN tag; trimmed, 1–40 chars, not
+                                                  -- unique; index on (organization_id, upper(old_tag))
 notes                 text
 audit cols + updated_by uuid, org
 checks:
@@ -411,6 +416,10 @@ reminder_window_days      integer not null default 30   -- 1–365; warranties a
 report_rate_limit         integer not null default 3    -- 1–1000; QR reports per asset per hour
 report_rate_limit_total   integer not null default 20   -- 1–10000; QR reports per hour across
                                                         -- the company's assets
+setup_completed_at        timestamptz            -- null = the admin is taken through the setup
+                                                 -- wizard; the phase 3 migration filled it for
+                                                 -- every company that already had an asset or
+                                                 -- a person
 created_at                timestamptz not null default now()
 updated_at                timestamptz            -- set by the trigger on every update
 (phase 1's organizations_one_row index is gone: one row per company.)
@@ -430,6 +439,21 @@ takes the branding from the asset's company and the sign-in page from `get_brand
 
 The phase 1 `settings` table is gone: its three numbers moved onto `organizations` (phase 2),
 and `company_name` was already unused.
+
+### import_mappings (admin only)
+```
+id                bigint identity PK
+name              text not null          -- trimmed, 1–60 chars; unique per company
+header_signature  text not null          -- the sheet's tidied headers joined, to recognise the
+                                         -- same layout next time
+mapping           jsonb not null         -- an object, at most 20,000 characters:
+                                         -- { sheet, columns: {field: header},
+                                         --   values: {field: {sheet value: code}}, ignore: [...] }
+                                         -- choices only, never row data
+created_at, created_by, updated_at, org
+grants: the company's admin reads, inserts and updates (name, header_signature, mapping);
+        viewers nothing; no delete (save under the same name to replace)
+```
 
 ### audit_log (append-only, admin read only)
 ```
@@ -535,6 +559,7 @@ and cannot be written, through tables, views, functions or storage.
 | insert / update on lookups, employees, assets (non-movement columns), faults, service, stock | ✅ (assets: update only; new assets come from `add_assets`) | ❌ | ❌ |
 | asset movement columns | only through the RPCs | ❌ | ❌ |
 | update on `organizations` (the settings columns only, own row) | ✅ | ❌ | ❌ |
+| `import_mappings` (read, insert, update) | ✅ | ❌ | ❌ |
 | insert / delete on `organizations` | ❌ (`create_organization` in the SQL editor makes a row; none is ever removed) | ❌ | ❌ |
 | execute `create_organization` | ❌ | ❌ | ❌ |
 | delete | only unused lookup rows (vendor, accessory type) | ❌ | ❌ |

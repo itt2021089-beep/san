@@ -125,6 +125,7 @@ begin
   insert into departments (name) values ('Test Sales') returning id into sales;
   insert into stock_items (name) values ('Test mouse') returning id into s;
   insert into stock_movements (stock_item_id, movement_type, qty_change) values (s, 'received', 5);
+  insert into import_mappings (name, header_signature, mapping) values ('Old sheet', 'tag|item', '{}');
   select id into charger from accessory_types where name = 'Charger';
   select id into mouse from accessory_types where name = 'Mouse';
   update accessory_types set stock_item_id = s where id = mouse;
