@@ -31,6 +31,9 @@ const row: Organization = {
   handover_title: 'IT Equipment Handover Form',
   handover_company_line: null,
   handover_acknowledgement: ['I have the items.', 'I will look after them.'],
+  reminder_window_days: 30,
+  report_rate_limit: 3,
+  report_rate_limit_total: 20,
   created_at: '2026-11-28T00:00:00Z',
   updated_at: null,
 }
@@ -170,13 +173,13 @@ describe('logo files', () => {
     expect(checkLogoFile({ type: 'image/gif' })).not.toBeNull()
   })
 
-  it('names the file logo/<random>.<ext>, the shape the bucket policy accepts', () => {
+  it('names the file <company>/logo/<random>.<ext>, the shape the bucket policy accepts', () => {
     const id = '0b6c1f2e-3a4d-4e5f-8a9b-0c1d2e3f4a5b'
     const shape =
-      /^logo\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\.(png|jpg|webp)$/
-    expect(logoPath('image/png', id)).toBe(`logo/${id}.png`)
-    expect(logoPath('image/jpeg', id)).toBe(`logo/${id}.jpg`)
-    expect(logoPath('image/webp')).toMatch(shape)
-    expect(() => logoPath('image/svg+xml')).toThrow()
+      /^3\/logo\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\.(png|jpg|webp)$/
+    expect(logoPath(3, 'image/png', id)).toBe(`3/logo/${id}.png`)
+    expect(logoPath(3, 'image/jpeg', id)).toBe(`3/logo/${id}.jpg`)
+    expect(logoPath(3, 'image/webp')).toMatch(shape)
+    expect(() => logoPath(3, 'image/svg+xml')).toThrow()
   })
 })

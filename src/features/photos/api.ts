@@ -1,5 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 
+import { useAuth } from '@/features/auth/useAuth'
 import { compressPhoto, type PhotoEntity, type PhotoKind, photoPath } from '@/lib/photos'
 import { supabase } from '@/lib/supabase'
 
@@ -73,11 +74,15 @@ export type UploadTarget = {
  * of. If the row cannot be saved, the file is left unlinked rather than overwritten or removed
  * (nothing in the bucket is ever deleted).
  */
-export async function uploadPhotos(files: File[], target: UploadTarget): Promise<number> {
+export async function uploadPhotos(
+  orgId: number,
+  files: File[],
+  target: UploadTarget,
+): Promise<number> {
   let done = 0
   for (const file of files) {
     const blob = await compressPhoto(file)
-    const path = photoPath(target.entity, target.folderKey, target.kind)
+    const path = photoPath(orgId, target.entity, target.folderKey, target.kind)
     const { error: uploadError } = await supabase.storage
       .from('photos')
       .upload(path, blob, { contentType: 'image/jpeg', upsert: false })
@@ -96,9 +101,12 @@ export async function uploadPhotos(files: File[], target: UploadTarget): Promise
 
 export function useUploadPhotos() {
   const qc = useQueryClient()
+  const orgId = useAuth().profile?.organization_id
   return useMutation({
-    mutationFn: ({ files, target }: { files: File[]; target: UploadTarget }) =>
-      uploadPhotos(files, target),
+    mutationFn: ({ files, target }: { files: File[]; target: UploadTarget }) => {
+      if (orgId == null) throw new Error('Sign in again to add photos.')
+      return uploadPhotos(orgId, files, target)
+    },
     onSettled: () => void qc.invalidateQueries({ queryKey: photoKeys.all }),
   })
 }

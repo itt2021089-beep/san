@@ -168,7 +168,7 @@ export function toCompanyUpdate(v: CompanyOutput) {
 
 // ---------------------------------------------------------------------------
 // The logo: PNG, JPEG or WebP (never SVG, which can carry script), at most 512 KB, in the public
-// bucket `branding` under logo/<random>.<ext>.
+// bucket `branding` under <company id>/logo/<random>.<ext>.
 // ---------------------------------------------------------------------------
 export const LOGO_MAX_BYTES = 512 * 1024
 export const LOGO_MAX_SIDE_PX = 512
@@ -186,8 +186,8 @@ export function checkLogoFile(file: { type: string; name?: string }): string | n
   return null
 }
 
-export function logoPath(type: string, random: string = crypto.randomUUID()): string {
+export function logoPath(orgId: number, type: string, random: string = crypto.randomUUID()): string {
   const ext = LOGO_TYPES[type]
   if (!ext) throw new Error('Not a PNG, JPEG or WebP picture.')
-  return `logo/${random}.${ext}`
+  return `${orgId}/logo/${random}.${ext}`
 }

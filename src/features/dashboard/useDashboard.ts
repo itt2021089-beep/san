@@ -9,26 +9,22 @@ export function useDashboard() {
   return useQuery({
     queryKey: dashboardKeys.all,
     queryFn: async () => {
-      const [totals, categories, departments, due, faults, stock, settings] = await Promise.all([
+      const [totals, categories, departments, due, faults, stock, org] = await Promise.all([
         supabase.from('v_dashboard').select('*').maybeSingle(),
         supabase.from('v_category_summary').select('*').order('category'),
         supabase.from('v_department_summary').select('*'),
         supabase.from('v_due_soon').select('*').order('due_date'),
         supabase.from('v_open_faults').select('*').order('age_days', { ascending: false }),
         supabase.from('v_stock_levels').select('*').eq('needs_reorder', true).order('item_code'),
-        supabase.from('settings').select('key, value').in('key', ['reminder_window_days']),
+        supabase.from('organizations').select('reminder_window_days').maybeSingle(),
       ])
-      for (const r of [totals, categories, departments, due, faults, stock, settings])
+      for (const r of [totals, categories, departments, due, faults, stock, org])
         if (r.error) throw r.error
-      const setting = (key: string, fallback: number) => {
-        const v = settings.data?.find((s) => s.key === key)?.value
-        return typeof v === 'number' ? v : fallback
-      }
       return {
         due: (due.data ?? []) as Tables<'v_due_soon'>[],
         openFaults: (faults.data ?? []) as Tables<'v_open_faults'>[],
         stockToReorder: (stock.data ?? []) as Tables<'v_stock_levels'>[],
-        windowDays: setting('reminder_window_days', 30),
+        windowDays: org.data?.reminder_window_days ?? 30,
         totals: totals.data as Tables<'v_dashboard'> | null,
         categories: (categories.data ?? []) as Tables<'v_category_summary'>[],
         departments: (departments.data ?? []) as Tables<'v_department_summary'>[],

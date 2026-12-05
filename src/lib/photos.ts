@@ -31,15 +31,20 @@ export const PHOTO_KIND_LABELS: Record<PhotoKind, string> = {
   report: 'Reported by staff',
 }
 
-/** 'changes/CHG-0007/3f9a1c2e-issue.jpg'. Never overwrites: every file gets a new random name. */
+/**
+ * '<company id>/changes/CHG-0007/3f9a1c2e-issue.jpg': each company's files sit in its own folder
+ * (the bucket policy accepts uploads only there). Never overwrites: every file gets a new random
+ * name.
+ */
 export function photoPath(
+  orgId: number,
   entity: PhotoEntity,
   folderKey: string,
   kind: PhotoKind,
   random: string = crypto.randomUUID(),
 ): string {
   const safeKey = folderKey.replace(/[^A-Za-z0-9_-]/g, '-')
-  return `${ENTITY_FOLDERS[entity]}/${safeKey}/${random}-${kind}.jpg`
+  return `${orgId}/${ENTITY_FOLDERS[entity]}/${safeKey}/${random}-${kind}.jpg`
 }
 
 /** Why a chosen file cannot be used, in plain words, or null when it can. */

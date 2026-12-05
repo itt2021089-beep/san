@@ -10,6 +10,7 @@ const ac = {
   next_tag_number: 1,
   min_spares: 0,
   typical_replacement_cost: null,
+  organization_id: 1,
   service_interval_days: 90,
   is_active: true,
   custom_fields: [
