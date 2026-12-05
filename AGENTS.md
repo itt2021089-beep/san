@@ -12,6 +12,11 @@ Everything company-specific (name, logo, colour, company code, currency, timezon
 staff ID type, handover wording) is a setting in the `organizations` table, edited in
 Settings → Company. Never hard-code a company's details in code or SQL.
 
+One database can hold many companies (phase 2), each walled off from the others: every table has
+an `organization_id`, and RLS lets a user see and change only their own company's rows
+(`current_org_id()`, from `profiles.organization_id`). A real company still runs its own copy,
+with one company in it.
+
 Read `docs/SCHEMA.md` before any database work. Read `docs/BUILD_PLAN.md` before starting or
 finishing a phase, and tick off finished tasks there. `docs/SELF_HOST.md` is how a company runs
 its own copy.
@@ -79,7 +84,8 @@ npm run backup                             # encrypted dump, needs SUPABASE_DB_U
 | (no login) | Staff | Open `/a/<asset_tag>` from a QR label and submit a fault report. Read nothing. |
 
 - **Accounts:** created by hand in the Supabase dashboard (Authentication → Users → Add user,
-  auto-confirm). A `profiles` row then sets the role. Public sign-ups are disabled.
+  auto-confirm). A `profiles` row then sets the role and, when the database holds more than
+  one company, the company (`organization_id`). Public sign-ups are disabled.
 - **No email flows** (password reset, magic links, invites). Supabase's default email sender only
   reaches project team members and is capped at a few emails an hour. The admin resets passwords
   in the dashboard.
@@ -164,12 +170,15 @@ npm run backup                             # encrypted dump, needs SUPABASE_DB_U
 ## Security and privacy (non-negotiable)
 
 - **RLS** is enabled on every table and denies by default. Policies use the SQL helpers
-  `is_admin()` and `is_viewer_or_admin()`.
+  `is_admin()` and `is_viewer_or_admin()`, and every policy on a company table also checks
+  `organization_id = current_org_id()`.
 - **Views** are created `with (security_invoker = true)` so RLS still applies through them.
 - **Write RPCs** are `security definer` with `set search_path = public`, and they check `is_admin()`
-  first.
+  first. Security definer bypasses RLS, so each one also finds rows only in
+  `current_org_id()`'s company, and treats another company's id as unknown.
   - The only exceptions are `get_public_asset`, `submit_fault_report`, `ping` and
-    `get_branding` (company name, short name, logo and colour only; it takes no input).
+    `get_branding` (company name, short name, logo and colour only; it takes no input, and
+    returns a row only when the database holds exactly one company).
   - Those four validate every input, and `submit_fault_report` is rate-limited.
 - **Keys:**
   - The frontend only ever gets `VITE_SUPABASE_URL` and the publishable key (called the anon key in
@@ -194,6 +203,9 @@ npm run backup                             # encrypted dump, needs SUPABASE_DB_U
 
 - **Database:**
   - snake_case names and plural table names
+  - every new table gets `organization_id` (default `_default_org_id()`), two-column foreign
+    keys `(organization_id, x_id)`, and policies that check `current_org_id()`;
+    `supabase/tests/tenancy.sql` fails otherwise (docs/SCHEMA.md, Companies)
   - `created_at` / `created_by` / `updated_at` on main tables
   - `numeric(12,2)` for money (in the company currency) and `date` for business dates
   - "Today" is `org_today()`, in the company timezone. Never `current_date`, `set timezone` or a

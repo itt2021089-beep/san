@@ -1,7 +1,7 @@
 # SAN: build plan
 
-Phase 1 plan approved by Sahan on 28/11/2026. Phase 2 plan written 04/12/2026, waiting for
-your OK (below phase 1).
+Phase 1 plan approved by Sahan on 28/11/2026. Phase 2 plan approved on 05/12/2026 and built
+the same day (below phase 1), waiting for review and merge.
 
 **SAN** is the general product built from Phoenix Inventory, for any company's IT and asset
 tracking. Agreed on 28/11/2026:
@@ -12,7 +12,7 @@ tracking. Agreed on 28/11/2026:
 
 The five phases:
 1. **Clean repo, Phoenix's details become settings** (done).
-2. **Many companies**, with tests proving none can see another (plan below, to approve).
+2. **Many companies**, with tests proving none can see another (built, in review).
 3. **Setup wizard**, industry templates and Excel column matching.
 4. **Features on or off**, and document and vocabulary wording.
 5. **Public demo** with sandbox companies, and a case-study page.
@@ -236,7 +236,7 @@ merging (GitHub → Settings → General → Danger Zone → Change visibility).
 
 ---
 
-## Phase 2 goal (plan written 04/12/2026, waiting for your OK)
+## Phase 2 goal (plan approved 05/12/2026, built 05/12/2026)
 
 **Many companies in one database, each walled off from the others.** Today the database holds
 one company (one `organizations` row). After phase 2 it can hold any number, and the database
@@ -248,19 +248,19 @@ still runs its own copy (decision agreed on 28/11/2026); for them nothing change
 simply has one company in it.
 
 **Phase 2 is done when:**
-- [ ] Every table has an `organization_id`, and RLS lets a signed-in person see and change only
+- [x] Every table has an `organization_id`, and RLS lets a signed-in person see and change only
       their own company's rows. A test fails if a new table is added without both.
-- [ ] Two companies in one database can both have `CHG-0001`, `FLT-0001`, `HO-0001`, `SRV-0001`,
+- [x] Two companies in one database can both have `CHG-0001`, `FLT-0001`, `HO-0001`, `SRV-0001`,
       `CON-001`, a Laptop category with prefix `LAP`, a department called "Sales" and the same
       staff ID, without clashing.
-- [ ] A new SQL suite (`tenancy.sql`) proves, for every table, view, RPC and storage path, that
+- [x] A new SQL suite (`tenancy.sql`) proves, for every table, view, RPC and storage path, that
       company A's admin and viewer can't read, add, change or link to company B's data, and
       `npm run test:rls` proves the same through the real API.
-- [ ] The QR report page still works logged out, and only ever shows and writes to the asset's
+- [x] The QR report page still works logged out, and only ever shows and writes to the asset's
       own company.
-- [ ] A database with one company (every self-hosted copy, and the local example) upgrades by
+- [x] A database with one company (every self-hosted copy, and the local example) upgrades by
       migration with nothing lost and nothing renumbered, and the app looks and works the same.
-- [ ] Lint, unit tests, build, every SQL suite and the leak scan pass, locally and in CI.
+- [x] Lint, unit tests, build, every SQL suite and the leak scan pass, locally and in CI.
 
 ---
 
@@ -332,7 +332,8 @@ simply has one company in it.
 Each step is one commit (or a small run of commits) with lint, tests and build green, and a
 migration of its own; `docs/SCHEMA.md` and the generated types change in the same commit.
 
-1. [ ] **Tests first.** `supabase/tests/tenancy.sql` with two fictional companies (A and B, each
+1. [x] **Tests first.** (Written alongside the migrations rather than strictly before them, and
+   run against each one.) `supabase/tests/tenancy.sql` with two fictional companies (A and B, each
    with an admin, a viewer, people, assets, a fault, a service job, stock and photos), written
    to fail today. It covers:
    - every table and view: B's admin and viewer read none of A's rows;
@@ -345,34 +346,40 @@ migration of its own; `docs/SCHEMA.md` and the generated types change in the sam
    - logged out: the QR page and report for A's tag touch only A; rate limits count per company;
    - a **catalogue check**: every table in `public` has a not-null `organization_id` and RLS
      policies that use `current_org_id()`, so a future table can't be forgotten.
-2. [ ] **Companies and members.** Drop `organizations_one_row`; make `company_code` unique;
+2. [x] **Companies and members.** `20261205000000_companies.sql`. Drop `organizations_one_row`; make `company_code` unique;
    `profiles.organization_id`; `current_org_id()`; `create_organization()`; the `settings` keys
    move to `organizations` (decision 8).
-3. [ ] **`organization_id` everywhere.** Add the column to every table, fill it with the one
+3. [x] **`organization_id` everywhere.** `20261205010000_organization_id_everywhere.sql`. Add the column to every table, fill it with the one
    existing company's id, then make it not null with the `current_org_id()` default. Unique
    constraints become per company (decision 7) and foreign keys become two-column
    (decision 4).
-4. [ ] **RLS.** Every policy adds `organization_id = current_org_id()`; `is_admin()` and
+4. [x] **RLS.** `20261205020000_company_rls.sql`. Every policy adds `organization_id = current_org_id()`; `is_admin()` and
    `is_viewer_or_admin()` keep meaning "in your company". The audit log records the company too.
-5. [ ] **Numbering.** `org_counters` and the numbering trigger replace the five sequences; the
+5. [x] **Numbering.** `20261205030000_company_numbering.sql`. `org_counters` and the numbering trigger replace the five sequences; the
    migration starts each counter after the existing company's highest number, so nothing is
    renumbered.
-6. [ ] **Functions.** Every RPC and view checked for company: they find rows only in the
+6. [x] **Functions.** `20261205040000_company_functions.sql` (also drops `settings`, and makes
+   `create_organization`). Every RPC and view checked for company: they find rows only in the
    caller's company, `org_today()` and the other settings read the caller's company (or, for the
    two public functions, the asset's company). `get_public_asset` returns the asset's company
    branding.
-7. [ ] **Storage** policies and paths (decision 9); the app uploads to the new paths.
-8. [ ] **App.** Few changes, because RLS does the filtering: the sign-in and QR pages' branding
+7. [x] **Storage** policies and paths (decision 9); the app uploads to the new paths.
+   `20261205050000_company_storage.sql`.
+8. [x] **App.** Few changes, because RLS does the filtering: the sign-in and QR pages' branding
    (decision 10), the cache is cleared on sign-out so nothing of one company shows to the next
    person on the same laptop, Settings reads the moved keys, and `useOrg()` reads the user's own
    company.
-9. [ ] **API tests.** `npm run test:rls` gains a second company's admin and viewer
+9. [x] **API tests.** `npm run test:rls` gains a second company's admin and viewer
    (`TEST_B_ADMIN_*`, `TEST_B_VIEWER_*` in `.env.test.local`) and checks the wall through the real
-   API; `npm run smoke` unchanged (logged out still sees nothing).
-10. [ ] **Upgrade check.** Load the local example (seed plus `supabase/demo.sql`) on the phase 1
+   API; `npm run smoke` unchanged (logged out still sees nothing). Smoke needed two small
+   updates all the same: the `settings` table is gone, and the QR lookup now carries the
+   company's branding (decision 10).
+10. [x] **Upgrade check.** Load the local example (seed plus `supabase/demo.sql`) on the phase 1
     schema, run the phase 2 migrations, and check that row counts, numbers, tags, photos and every
-    screen are the same; a short note in `docs/SELF_HOST.md` on upgrading a copy.
-11. [ ] **Docs.** SCHEMA, CLAUDE.md / AGENTS.md (the "one company" lines and the RLS checklist
+    screen are the same; a short note in `docs/SELF_HOST.md` on upgrading a copy. Done: every
+    table identical, the reminder window and QR limits carried over, CHG numbering carried on
+    from the last number, and an old-path photo still readable.
+11. [x] **Docs.** SCHEMA, CLAUDE.md / AGENTS.md (the "one company" lines and the RLS checklist
     above), README roadmap; build plan ticked.
 
 ## Not in phase 2
@@ -380,6 +387,11 @@ migration of its own; `docs/SCHEMA.md` and the generated types change in the sam
 - One person in several companies, or a company switcher (decision 1).
 - Moving old photo files to the new paths (they keep working, decision 9).
 - Any cloud Supabase project: phase 2 runs on the local Supabase and in CI only.
+
+**For phase 5 (scale):** `categories`, `departments` and `accessory_types` still have `smallint`
+ids (at most 32,767 rows each across the whole database). That is plenty for self-hosted copies,
+but a public demo making a sandbox company per visitor (21 categories each) would run out after
+about 1,500 sandboxes. Phase 5 should widen them to `integer` (or clear old sandboxes) first.
 
 ---
 
@@ -439,8 +451,14 @@ A4 portrait, matching the company's paper form, with everything pre-filled from 
    change or delete any.
 5. **Logged out:** `submit_fault_report` called more than the rate limit allows for one asset within
    an hour gets refused.
+6. **Two companies (since phase 2):** company B's admin and viewer read none of company A's rows
+   in any table, view or storage path; every write that names A's company or A's rows, and every
+   RPC given A's ids, is refused ("Unknown ..."); nobody can call `create_organization` through
+   the API. `supabase/tests/tenancy.sql` also checks that every table has a not-null
+   `organization_id` and policies that use `current_org_id()`.
 
 `supabase/tests/import.sql` covers the import the same way. Both checks are automated:
 `supabase/tests/rls.sql` (run with psql as `postgres`) and `npm run test:rls`
 (`supabase/tests/rls.api.test.ts`, through the real API as the `TEST_*` accounts in
-`.env.test.local`). Extend both as each phase adds tables.
+`.env.test.local`; check 6 needs the `TEST_B_ADMIN_*` and `TEST_B_VIEWER_*` accounts of a
+second company, and is skipped without them). Extend both as each phase adds tables.

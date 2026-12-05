@@ -134,14 +134,17 @@ values ('<the user id>', 'Your Name', 'admin');
 ```
 
 To fill the example company with made-up people, assets in mixed statuses, faults and a
-service job (what the screenshots show), run this once after making the admin user:
+service job (what the screenshots show), and add a second made-up company, Harbourline Example
+Co, run this once after making the admin user:
 
 ```bash
 docker exec -i supabase_db_san psql -U postgres -d postgres -v ON_ERROR_STOP=1 -q < supabase/demo.sql
 ```
 
 It refuses to run twice; `npx supabase db reset` starts again from the empty example company
-(and removes the users, so make the admin again first).
+(and removes the users, so make the admin again first). Once the database holds two companies,
+a new user's `profiles` row must say which: add `organization_id` (1 is Bluegate, 2 is
+Harbourline) to the insert above. Sign in as each in turn and neither sees the other's data.
 
 Before committing: `npm run lint && npm test && npm run build`.
 
@@ -151,7 +154,8 @@ To run a real company's copy, see [docs/SELF_HOST.md](docs/SELF_HOST.md).
 
 1. **Clean repo, company settings.** Done except the last step: a leak scan, then this repo goes
    public.
-2. **Many companies** in one database, with tests proving none can see another.
+2. **Many companies** in one database, with tests proving none can see another. Built, in
+   review.
 3. **Setup wizard**, industry templates and Excel column matching.
 4. **Features on or off**, and your own wording for documents and labels.
 5. **Public demo** with a sandbox company for each visitor, and a case-study page.

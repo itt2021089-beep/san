@@ -13,18 +13,64 @@ migration files after it:
   step 4): tags from the company code (locked after the first asset), `employees.nid` renamed
   `staff_id` and checked by the company's ID type, and `org_today()` in place of every Colombo
   date.
+- `20261205000000_companies.sql` … `20261205050000_company_storage.sql` (phase 2): many
+  companies in one database. See [Companies](#companies-phase-2): `organization_id` on every
+  table, RLS per company, numbering per company (`org_counters`), `settings` folded into
+  `organizations`, and files under the company's folder.
 
 Notation used below:
 
 - `PK` / `FK`: primary / foreign key.
 - `audit cols`: `created_at timestamptz default now()`, `created_by uuid default auth.uid()`,
   `updated_at timestamptz` (kept current by a trigger).
-- Display numbers (`CHG-0001` etc.) come from a column default that reads a sequence. This lets the
-  importer insert the existing numbers from Excel and then move the sequence past them with
-  `setval`.
-- `org_today()`: today's date in the company's timezone (`organizations.timezone`). The database
+- `org`: `organization_id integer not null default _default_org_id()`, a two-column FK to
+  `organizations` (see [Companies](#companies-phase-2)). Every table below has it except
+  `organizations` itself.
+- Display numbers (`CHG-0001` etc.) are filled in by trigger `_take_number` from the company's
+  row in `org_counters`, so each company counts from 0001. A row inserted with a number (the
+  Excel import keeps the workbook's numbers) moves the counter past it.
+- `org_today()`: today's date in the caller's company's timezone (`organizations.timezone`). The database
   itself runs in UTC, whose date differs from the company's for part of each day, so
   `current_date` is never a column default and no function uses it.
+
+## Companies (phase 2)
+
+One database holds any number of companies, each walled off from the others.
+
+- **Which company.** `profiles.organization_id` says which company a user belongs to, and
+  `current_org_id()` (security definer, stable) returns it for the signed-in user (null for
+  anyone else). A user belongs to one company; there is no super-admin.
+- **Every row has a company.** Every company table has `organization_id` (shown as `org`
+  below). It defaults to `_default_org_id()`: the caller's company, or, with no session (the
+  migrations, `seed.sql`, a QR report), the only company if there is exactly one. Nobody types
+  it, and trigger `<table>_organization_fixed` refuses to change it.
+- **Links can't cross companies.** Every foreign key between company tables is a two-column key
+  `(organization_id, x_id) -> (organization_id, id)`, so the database itself refuses A's laptop
+  in B's category or issued to B's person, even from a security definer function.
+- **RLS.** Every policy on a company table starts with `organization_id = current_org_id()`
+  (on `organizations`: `id = current_org_id()`), then the phase 1 rule (`is_admin()` /
+  `is_viewer_or_admin()`). Security definer functions bypass RLS, so each one filters by
+  `current_org_id()` itself and refuses another company's ids as "Unknown …".
+- **Unique per company:** department, category, tag prefix, vendor, stock item name and code,
+  accessory type, staff ID, serial number (ignoring case) and the CHG / FLT / HO / SRV numbers.
+  Two companies can both have "Sales", `LAP` and `FLT-0001`. **Unique across the database:**
+  the company code (so asset tags stay unique, and a QR label finds one asset) and photo paths.
+- **Numbering:** `org_counters`, below.
+- **A new company** is made by `create_organization(name, short_name, company_code)`, run in
+  the SQL editor by whoever runs the database (no API grant). Its first admin is then added by
+  hand, like any user, with `profiles.organization_id` set to the new id.
+- `supabase/tests/tenancy.sql` proves the wall: two companies, every table and view, every
+  action, storage and the QR page.
+
+### org_counters
+```
+organization_id  integer FK organizations
+kind             text  -- 'change' | 'fault' | 'handover' | 'service' | 'stock'
+next_no          integer not null default 1
+PK (organization_id, kind)
+grants: logged-in users read their own company's rows; written only by the trigger _take_number,
+        which locks the one counter row (two companies never wait on each other)
+```
 
 ## Code lists
 
@@ -57,15 +103,16 @@ to extend. The labels shown to users live in `src/lib/constants.ts`.
 ### departments
 ```
 id          smallint identity PK
-name        text not null unique          -- each company's own; supabase/seed.sql has examples
+name        text not null                 -- unique per company; supabase/seed.sql has examples
 is_active   boolean not null default true
+org
 ```
 
 ### employees
 ```
 id             uuid PK default gen_random_uuid()
 full_name      text not null
-staff_id       text not null unique -- the company's ID type (organizations.staff_id_type);
+staff_id       text not null        -- unique per company; the company's ID type (organizations.staff_id_type);
                                     -- checked and tidied by trigger employees_staff_id_check:
                                     --   sri_lanka_nic: no "NIC" prefix, no spaces, uppercase;
                                     --     ^[0-9]{12}$ or ^[0-9]{9}[VX]$
@@ -80,16 +127,18 @@ status         text not null default 'active'  -- employee_status
 joined_on      date
 left_on        date                 -- check: status = 'left' requires left_on
 notes          text
-audit cols
+audit cols, org
 ```
 
 ### profiles (app users)
 ```
-id           uuid PK FK auth.users(id) on delete cascade
-full_name    text not null
-role         text not null               -- user_role
-employee_id  uuid FK employees
-created_at   timestamptz default now()
+id               uuid PK FK auth.users(id) on delete cascade
+full_name        text not null
+role             text not null               -- user_role
+employee_id      uuid FK employees
+organization_id  integer not null FK organizations   -- the user's company. Defaults to the only
+                                                     -- company; with several it must be given.
+created_at       timestamptz default now()
 ```
 SQL helpers (`security definer`, `stable`, `set search_path = public`):
 - `is_admin()`: true if the current user's profile role is `admin`.
@@ -109,9 +158,9 @@ Supabase dashboard, so nothing can grant itself a role through the API.
 ### categories
 ```
 id                     smallint identity PK
-name                   text not null unique
+name                   text not null                    -- unique per company
 category_group         text not null default 'it'      -- category_group
-tag_prefix             text not null unique             -- check ^[A-Z]{3}$
+tag_prefix             text not null                    -- check ^[A-Z]{3}$; unique per company
 next_tag_number        int  not null default 1
 min_spares             int  not null default 0
 service_interval_days  int                              -- e.g. AC; null = no routine service
@@ -119,13 +168,14 @@ custom_fields          jsonb not null default '[]'
                        -- [{ "key": "btu", "label": "BTU", "type": "number"|"text"|"date"|"boolean"|"select",
                        --    "options": [...], "required": false }]
 is_active              boolean not null default true
+org
 trigger: next_tag_number may only go up; tag_prefix is fixed once any asset uses the category.
 ```
 
 ### vendors
 ```
 id              bigint identity PK
-name            text not null unique
+name            text not null                  -- unique per company
 kind            text not null default 'both'   -- vendor_kind
 contact_person  text
 phone           text
@@ -133,36 +183,40 @@ email           text
 notes           text
 is_active       boolean not null default true
 created_at      timestamptz default now()
+org
 ```
 
 ### stock_items (consumables)
 ```
 id             bigint identity PK
-item_code      text not null unique default 'CON-' || lpad(nextval('stock_code_seq')::text, 3, '0')
-name           text not null unique               -- "Optical mouse"
+item_code      text not null      -- CON-001, per company (org_counters kind 'stock'); unique per company
+name           text not null                      -- "Optical mouse"; unique per company
 unit           text not null default 'pcs'
 qty_on_hand    int  not null default 0             -- maintained ONLY by the stock_movements trigger
 reorder_level  int  not null default 0
 notes          text
 is_active      boolean not null default true
+org
 ```
 
 ### accessory_types
 ```
 id             smallint identity PK
-name           text not null unique   -- Charger, Mouse, Mouse pad, Bag, Keyboard
+name           text not null          -- unique per company; Charger, Mouse, Mouse pad, Bag, Keyboard
 stock_item_id  bigint FK stock_items  -- if set: issuing deducts 1, returning adds 1
 is_active      boolean not null default true
+org
 ```
 
 ### assets
 ```
 id                    uuid PK default gen_random_uuid()
-asset_tag             text not null unique        -- check ^[A-Z]{2,5}-[A-Z]{3}-[0-9]{3,}$ (company code-prefix-number)
+asset_tag             text not null unique        -- check ^[A-Z]{2,5}-[A-Z]{3}-[0-9]{3,}$ (company code-prefix-number);
+                                                  -- unique across the database (company codes are)
 category_id           smallint FK categories not null
 make                  text
 model                 text
-serial_number         text                        -- unique index on upper(serial_number) where not null
+serial_number         text                        -- unique per company: index on (organization_id, upper(serial_number))
 status                text not null default 'spare'   -- asset_status
 condition             text not null default 'good'    -- condition
 assigned_employee_id  uuid FK employees
@@ -178,7 +232,7 @@ invoice_no            text
 warranty_until        date
 label_printed_at      timestamptz                 -- null = QR label not printed yet
 notes                 text
-audit cols + updated_by uuid
+audit cols + updated_by uuid, org
 checks:
   status = 'spare'                     -> assigned_employee_id is null
   status in ('retired','disposed')     -> assigned_employee_id is null
@@ -206,13 +260,14 @@ goes in its Notes: there is no location.
 ```
 asset_id           uuid FK assets
 accessory_type_id  smallint FK accessory_types
+org
 PK (asset_id, accessory_type_id)
 ```
 
 ### handover_forms
 ```
 id                bigint identity PK
-form_no           text not null unique default 'HO-' || lpad(nextval('handover_no_seq')::text, 4, '0')
+form_no           text not null      -- HO-0001, per company (org_counters kind 'handover')
 form_date         date not null default org_today()
 purpose           text not null           -- handover_purpose
 employee_id       uuid FK employees not null  -- receiver (issue/transfer) or returner (return)
@@ -221,13 +276,13 @@ return_condition  text                    -- 'good' | 'damaged' | 'items_missing
 data_backed_up    text                    -- 'yes' | 'not_needed' (return only)
 remarks           text
 signed_copy_path  text                    -- photo/scan of the signed paper copy
-created_at, created_by
+created_at, created_by, org
 ```
 
 ### change_log (append-only)
 ```
 id                   bigint identity PK
-change_no            text not null unique default 'CHG-' || lpad(nextval('change_no_seq')::text, 4, '0')
+change_no            text not null      -- CHG-0001, per company (org_counters kind 'change')
 change_date          date not null default org_today()
 asset_id             uuid FK assets not null
 change_type          text not null                -- change_type
@@ -240,13 +295,13 @@ accessories          text[] not null default '{}' -- accessory names handed over
 accessories_missing  text[] not null default '{}'
 reason               text                         -- "Reason / Details"
 handover_form_id     bigint FK handover_forms
-created_at, created_by
+created_at, created_by, org
 ```
 
 ### fault_log
 ```
 id                       bigint identity PK
-fault_no                 text not null unique default 'FLT-' || lpad(nextval('fault_no_seq')::text, 4, '0')
+fault_no                 text not null    -- FLT-0001, per company (org_counters kind 'fault')
 asset_id                 uuid FK assets not null
 date_reported            date not null default org_today()
 source                   text not null default 'admin'  -- fault_source
@@ -262,7 +317,7 @@ under_warranty           boolean not null default false
 service_line_id          bigint FK service_lines -- set when fixed inside a service job (cost must be 0)
 date_closed              date                 -- check: status = 'closed' requires date_closed
 remarks                  text
-audit cols
+audit cols, org
 trigger: fills holder_employee_id on insert; a service_line_id forces cost to 0 and must be a
          line for the same asset; closing without a date_closed means today; sets updated_at
 ```
@@ -270,14 +325,14 @@ trigger: fills holder_employee_id on insert; a service_line_id forces cost to 0 
 ### service_jobs
 ```
 id             bigint identity PK
-job_no         text not null unique default 'SRV-' || lpad(nextval('service_no_seq')::text, 4, '0')
+job_no         text not null      -- SRV-0001, per company (org_counters kind 'service')
 vendor_id      bigint FK vendors
 job_type       text not null              -- service_job_type
 service_date   date not null default org_today()
 invoice_no     text
 invoice_total  numeric(12,2)              -- as printed on the invoice; UI warns if lines don't add up
 notes          text
-created_at, created_by
+created_at, created_by, org
 ```
 
 ### service_lines
@@ -289,6 +344,7 @@ work_done      text not null              -- "Cleaned", "Cleaned + gas refill", 
 cost           numeric(12,2) not null default 0
 next_due_date  date                       -- trigger: if null, service_date + category.service_interval_days
 notes          text
+org
 ```
 
 ### stock_movements
@@ -305,7 +361,7 @@ vendor_id      bigint FK vendors
 unit_cost      numeric(12,2)
 reference      text                       -- invoice no, "Opening balance from Excel", ...
 notes          text
-created_at, created_by
+created_at, created_by, org
 trigger: update stock_items.qty_on_hand; raise if it would go below 0 (refuse and say why; the
          whole action, an issue say, saves nothing)
 append-only: no update or delete; a mistake gets a correcting 'adjusted' row
@@ -318,22 +374,26 @@ id            bigint identity PK
 entity_type   text not null    -- 'asset' | 'change_log' | 'fault' | 'handover_form' | 'service_job'
 entity_id     text not null    -- id of that row, as text
 kind          text not null    -- photo_kind
-storage_path  text not null unique  -- check: in the entity's folder (assets/<id>/..., faults/<no>/...
-                                   -- or reports/<file> for a fault); no empty, "." or ".." parts
-created_at, created_by
+storage_path  text not null unique  -- check: in the entity's folder, under the company's own
+                                   -- folder (<org>/assets/<id>/..., <org>/faults/<no>/...) or, for
+                                   -- files from before phase 2, without it; reports/<file> for a
+                                   -- QR report's fault; no empty, "." or ".." parts
+created_at, created_by, org
 index on (entity_type, entity_id)
 grants: viewer reads, admin inserts; no update, no delete (like the logs)
 ```
 
-### organizations (company settings, one row)
+### organizations (one row per company)
 ```
-id                        smallint identity PK
+id                        integer identity PK
 name                      text not null          -- 1–100 chars, trimmed
 short_name                text not null          -- 1–30 chars; QR labels, narrow screens
-company_code              text not null          -- check ^[A-Z]{2,5}$; first part of asset tags
-                                                 -- (step 4 uses it and locks it after the first asset)
-logo_path                 text                   -- logo/<uuid>.png|jpg|webp in bucket `branding`;
-                                                 -- null = SAN's own logo
+company_code              text not null unique   -- check ^[A-Z]{2,5}$; first part of asset tags;
+                                                 -- locked after the first asset; unique across the
+                                                 -- database so every tag is
+logo_path                 text                   -- <id>/logo/<uuid>.png|jpg|webp in bucket `branding`
+                                                 -- (logo/<uuid>... from before phase 2 still
+                                                 -- allowed); null = SAN's own logo
 main_colour               text not null default '#2563eb'   -- check ^#[0-9a-f]{6}$
 currency_code             text not null default 'USD'       -- ISO 4217, check ^[A-Z]{3}$
 timezone                  text not null default 'UTC'       -- IANA name, must be in pg_timezone_names
@@ -345,36 +405,36 @@ handover_title            text not null default 'IT Equipment Handover Form'   -
 handover_company_line     text                   -- 1–150 chars; null = the name in capitals
 handover_acknowledgement  text[] not null        -- 1–12 sentences, each 1–300 chars; default =
                                                  -- the five sentences of the handover form spec
+reminder_window_days      integer not null default 30   -- 1–365; warranties and services due
+                                                        -- within this many days (Settings →
+                                                        -- Reminders & limits)
+report_rate_limit         integer not null default 3    -- 1–1000; QR reports per asset per hour
+report_rate_limit_total   integer not null default 20   -- 1–10000; QR reports per hour across
+                                                        -- the company's assets
 created_at                timestamptz not null default now()
 updated_at                timestamptz            -- set by the trigger on every update
-unique index organizations_one_row on ((true)): exactly one row in phase 1 (phase 2 drops it).
+(phase 1's organizations_one_row index is gone: one row per company.)
 trigger organizations_validate (security definer): a real timezone, no blank sentence, and a
-  new logo_path must already be uploaded to `branding`; keeps created_at, sets updated_at.
+  new logo_path must be in this company's own folder and already uploaded to `branding`;
+  keeps created_at, sets updated_at.
 trigger organizations_locks (security definer): refuses a new company_code once any asset
   exists (tags are printed on labels), and a new staff_id_type that an existing staff ID does
   not fit as stored ("Correct those IDs first").
 audited (audit_log), like the other settings tables.
 ```
-The migration inserts one neutral row ("My company", code `ORG`, USD, UTC); `seed.sql` sets the
-example company's values. Settings → Company edits it. The database follows it (step 4) and so
-do the screens (step 5: `useOrg()` signed in, `get_branding()` before sign-in).
+Phase 1's migration inserts one neutral row ("My company", code `ORG`, USD, UTC); `seed.sql` sets
+the example company's values, and `create_organization()` adds more. Settings → Company edits the
+signed-in user's own row, and Settings → Reminders & limits its last three numbers. The
+database follows it and so do the screens (`useOrg()` signed in; before sign-in, the QR page
+takes the branding from the asset's company and the sign-in page from `get_branding()`).
 
-### settings
-```
-key    text PK
-value  jsonb not null
-in the baseline:
-  company_name             "My company"   -- unused since step 5 (organizations.name); drop later
-  reminder_window_days     30
-  report_rate_limit        3      -- max QR reports per asset per hour
-  report_rate_limit_total  20     -- max QR reports per hour across all assets
--- The three numeric keys are edited in Settings > Reminders & limits and checked by a trigger:
--- whole numbers from 1 up to 365 / 1000 / 10000 respectively.
-```
+The phase 1 `settings` table is gone: its three numbers moved onto `organizations` (phase 2),
+and `company_name` was already unused.
 
 ### audit_log (append-only, admin read only)
 ```
 id          bigint identity PK
+organization_id integer   -- the changed row's company; admins read their own company's rows
 table_name  text not null
 record_id   text not null
 action      text not null      -- insert | update | delete
@@ -384,7 +444,7 @@ user_id     uuid default auth.uid()
 at          timestamptz not null default now()
 indexes: (table_name, record_id, at desc), (user_id, id desc), (table_name, id desc)
 trigger on: employees, assets, asset_accessories, categories, accessory_types, vendors,
-            fault_log, service_jobs, service_lines, stock_items, profiles, settings
+            fault_log, service_jobs, service_lines, stock_items, profiles, organizations
 ```
 
 ## RPC functions
@@ -392,6 +452,9 @@ trigger on: employees, assets, asset_accessories, categories, accessory_types, v
 Every write function except the public ones:
 - is `security definer` with `set search_path = public`
 - calls `_require_admin()` (that is, `is_admin()`) first and raises `not allowed` otherwise
+- works only on the caller's company: every id it is given is looked up with
+  `organization_id = current_org_id()`, and another company's id gets the same "Unknown …" as
+  one that doesn't exist; every row it inserts names the company
 - runs as a single transaction
 - sets `app.via_rpc` before touching asset movement columns, and restores it before returning
 
@@ -421,7 +484,9 @@ Optional trailing parameters added beyond the signatures below (all default to n
 | Function | What it does |
 |---|---|
 | `next_asset_tag(category_id)` | Locks the category row and returns `<company code>-<prefix>-<NNN>` (at least 3 digits, code from `organizations`), then increments `next_tag_number`. |
-| `org_today(at timestamptz default now())` | **Logged in** (and inside the definer functions). The date at `at` in the company's timezone. `org_timezone()` returns that timezone name. Both security definer; they read only `organizations.timezone`. |
+| `org_today(at timestamptz default now())` | **Logged in** (and inside the definer functions). The date at `at` in the caller's company's timezone (with no session: the only company's). `org_timezone()` returns that timezone name. Both security definer; they read only `organizations.timezone`. `_org_today(org, at)` is the same for a given company (a QR report's); a signed-in caller gets only their own company's timezone from it, else UTC. |
+| `current_org_id()` | **Logged in.** The signed-in user's company (`profiles.organization_id`), or null. Every policy uses it. |
+| `create_organization(name, short_name, company_code)` | **Nobody through the API** (no grant: run it in the SQL editor). Adds a company with the starting categories, accessory types and counters, and returns its id. The code must be 2 to 5 letters and not used by another company. |
 | `company_code_locked()` | **Admin and viewers.** True once any asset exists, so Settings → Company shows the code as locked. |
 | `normalise_staff_id(type, value)`, `staff_id_rule(type)` | Logged in. The tidied staff ID for an ID type (null if it doesn't fit), and the plain-words rule used in the error message. The message never contains the ID. |
 | `add_assets(category_id, qty, fields jsonb, serials text[])` | Bulk-creates Spare assets with tags and writes a `received_new` change row for each. Returns the tags. |
@@ -434,16 +499,17 @@ Optional trailing parameters added beyond the signatures below (all default to n
 | `send_for_repair(asset_id, fault_id, vendor_id, date, reason)` / `back_from_repair(asset_id, condition, next_status, date, reason)` | Send: Faulty or Spare → Under Repair (In Use, or anything someone still holds, is refused: return it first, as Faulty), writes `sent_for_repair` with the vendor name in `to_text`, and the fault (if given) goes With Vendor. Back: Under Repair → Spare (fixed: With Vendor faults close on that date) or Faulty (not fixed: they reopen), writes `back_from_repair` with the vendor in `from_text`. Coming back Spare clears any holder (and their department). |
 | `retire_asset(asset_id, reason)` / `dispose_asset(asset_id, reason)` | A reason is required. Clears the person and writes the change row. Retire works from any active status; Dispose from anything but Disposed. |
 | `record_service_job(header jsonb, lines jsonb)` | `header` is `{vendor_id, job_type, service_date, invoice_no, invoice_total, notes}`; `lines` is `[{asset_id, work_done, cost, next_due_date?, notes?, fault_id?}]`. Creates the job and its lines and fills `next_due_date`. A line's `fault_id` links that fault (which must be on the same asset) to the line, closes it on the job date and sets its cost to 0 (rule 7). Retired and Disposed assets are refused. Returns `job_no`. |
-| `get_public_asset(tag)` | **Public (anon and logged in).** Returns only `asset_tag, category, make, model` for an active asset, or no row (retired, disposed and unknown tags look the same). The tag is trimmed and upper-cased. |
-| `submit_fault_report(tag, reporter_name, description, photo_path)` | **Public (anon only):** a viewer writes nothing, so logged-in users are refused. Tidies the text (control characters out; a description keeps its line breaks) and checks it: name 1–80, description 5–1000. Refuses an unknown or retired tag. Rate limits, checked under one lock so two phones cannot slip past together: `report_rate_limit` QR reports per asset per hour, and `report_rate_limit_total` across all assets. An optional `photo_path` must be `reports/<uuid>.jpg`, must exist in the bucket, and must not belong to another fault; it is then recorded in `photos` (kind `report`). Inserts a fault with `source = 'qr'`; `holder_employee_id` is filled from the asset. Returns `fault_no`. Every refusal is a short plain sentence with no data in it; a bad input is SQLSTATE `22023` (HTTP 400) and a rate-limit refusal is `PT429` (HTTP 429). |
-| `import_workbook(payload jsonb)` | **Admin.** Brings the Excel workbook in, in one transaction. Takes names, not ids: `categories`, `employees` (`full_name, staff_id, department`), `assets` (holder by `staff_id`) (with an `accessories` list of names), `change_log` (`to_staff_id`), `faults` (`reported_by_staff_id`, FLT number, tag, reporter by staff ID or typed name, vendor name, status, cost) and `stock` (name, reorder level, quantity received and issued). Safe to re-run: everything is matched on its natural key (tag, staff ID, change number, fault number, name), so a second run updates rather than duplicates; a vendor set in the app survives a row that leaves it blank, and each consumable's opening balance (a `received` and an `issued` movement, reference "Opening balance from Excel") is written once only. Keeps the workbook's CHG and FLT numbers and dates, writes no change rows of its own, and afterwards moves each category's `next_tag_number` and the CHG and FLT sequences past the numbers used. Returns the counts: `categories`, `employees`, `assets`, `accessories`, `changes`, `faults` and `stock_items` (opening balances written by this run). The browser parses the file (`src/features/import-export/`); nothing is uploaded. |
+| `get_public_asset(tag)` | **Public (anon and logged in).** Returns only `asset_tag, category, make, model` for an active asset, plus its company's `company_name, company_short_name, logo_path, main_colour` for the page header, or no row (retired, disposed and unknown tags look the same). The tag is trimmed and upper-cased. |
+| `submit_fault_report(tag, reporter_name, description, photo_path)` | **Public (anon only):** a viewer writes nothing, so logged-in users are refused. Tidies the text (control characters out; a description keeps its line breaks) and checks it: name 1–80, description 5–1000. Refuses an unknown or retired tag. Rate limits, checked under one lock per company so two phones cannot slip past together: the asset's company's `report_rate_limit` QR reports per asset per hour, and its `report_rate_limit_total` across its assets; plus a fixed ceiling of 200 QR reports an hour across the whole database (`_qr_hourly_ceiling()`). An optional `photo_path` must be `reports/<uuid>.jpg`, must exist in the bucket, and must not belong to another fault; it is then recorded in `photos` (kind `report`). Inserts a fault with `source = 'qr'`; `holder_employee_id` is filled from the asset. Returns `fault_no`. Every refusal is a short plain sentence with no data in it; a bad input is SQLSTATE `22023` (HTTP 400) and a rate-limit refusal is `PT429` (HTTP 429). |
+| `import_workbook(payload jsonb)` | **Admin.** Brings the Excel workbook in, in one transaction. Takes names, not ids: `categories`, `employees` (`full_name, staff_id, department`), `assets` (holder by `staff_id`) (with an `accessories` list of names), `change_log` (`to_staff_id`), `faults` (`reported_by_staff_id`, FLT number, tag, reporter by staff ID or typed name, vendor name, status, cost) and `stock` (name, reorder level, quantity received and issued). Safe to re-run: everything is matched on its natural key (tag, staff ID, change number, fault number, name), so a second run updates rather than duplicates; a vendor set in the app survives a row that leaves it blank, and each consumable's opening balance (a `received` and an `issued` movement, reference "Opening balance from Excel") is written once only. Every tag must start with the company's own code. Keeps the workbook's CHG and FLT numbers and dates, writes no change rows of its own, and afterwards moves each category's `next_tag_number` past the numbers used (the CHG and FLT counters move by themselves). Returns the counts: `categories`, `employees`, `assets`, `accessories`, `changes`, `faults` and `stock_items` (opening balances written by this run). The browser parses the file (`src/features/import-export/`); nothing is uploaded. |
 | `ping()` | **Public (anon and logged in).** Returns 1. For a keep-alive job. |
-| `get_branding()` | **Public (anon and logged in).** Takes nothing; returns only `name, short_name, logo_path, main_colour` of the company, for the sign-in and QR report pages before anyone signs in. The app turns `logo_path` into a URL with `storage.from('branding').getPublicUrl()`. |
+| `get_branding()` | **Public (anon and logged in).** Takes nothing; returns only `name, short_name, logo_path, main_colour` of the company when the database holds exactly one company, and no row when it holds several (the sign-in page then shows SAN's own name). The app turns `logo_path` into a URL with `storage.from('branding').getPublicUrl()`. |
 
 Internal helpers, callable only from the functions above (no grants): `_require_admin`,
 `_allow_asset_moves` / `_restore_asset_moves`, `_accessory_names`, `_smallint_array`,
-`_status_label`, `_department_name`, `_clean_tag`, `_int_setting`, `_accessory_stock_out` /
-`_accessory_stock_back`, `_end_of_life`.
+`_status_label`, `_department_name`, `_clean_tag`, `_accessory_stock_out` /
+`_accessory_stock_back`, `_end_of_life`, `_take_number` (trigger), `_only_org_id`,
+`_default_org_id`, `_qr_hourly_ceiling`.
 
 ## Views (all `with (security_invoker = true)`)
 
@@ -453,11 +519,14 @@ Internal helpers, callable only from the functions above (no grants): `_require_
 | `v_department_summary` | Active assets per department (null → "Common") × category |
 | `v_employee_holdings` | Per employee: each asset held plus its accessories. Used by the People page and the leaver clearance sheet. |
 | `v_stock_levels` | Stock items with `qty_on_hand`, `reorder_level`, `needs_reorder` (active, reorder level above 0, at or below it) |
-| `v_due_soon` | Per active asset: `kind` (`warranty` or `service`), `due_date`, `days_left`, `overdue`. A **warranty** is listed while it still runs and ends within `reminder_window_days` (one that has ended is not a reminder). A **service** is listed when its next due date is within the window or past; the newest service line per asset decides it. |
+| `v_due_soon` | Per active asset: `kind` (`warranty` or `service`), `due_date`, `days_left`, `overdue`. A **warranty** is listed while it still runs and ends within the company's `reminder_window_days` (one that has ended is not a reminder). A **service** is listed when its next due date is within the window or past; the newest service line per asset decides it. |
 | `v_open_faults` | Faults not closed, with asset, holder, vendor and age in days |
 | `v_dashboard` | One row: `active_total`, `in_use`, `spare_total`, `faulty_or_repair`, `lost_stolen`, `in_use_without_holder`, `categories_below_min`, `open_faults`, `open_qr_faults`, `stock_to_reorder`, `due_soon`, `overdue`. Returns no row at all to a user with no profile. |
 
 ## Access matrix (RLS)
+
+Every ✅ below is for the user's **own company only**: rows of another company are invisible
+and cannot be written, through tables, views, functions or storage.
 
 | Object | admin | viewer | anon (logged out) |
 |---|---|---|---|
@@ -465,13 +534,14 @@ Internal helpers, callable only from the functions above (no grants): `_require_
 | select on `audit_log` | ✅ | ❌ (it holds before/after copies of rows, staff IDs included; policy `audit_log_admin_read`) | ❌ |
 | insert / update on lookups, employees, assets (non-movement columns), faults, service, stock | ✅ (assets: update only; new assets come from `add_assets`) | ❌ | ❌ |
 | asset movement columns | only through the RPCs | ❌ | ❌ |
-| update on `organizations` (the settings columns only) | ✅ | ❌ | ❌ |
-| insert / delete on `organizations` | ❌ (the migration makes the row; it is never removed) | ❌ | ❌ |
+| update on `organizations` (the settings columns only, own row) | ✅ | ❌ | ❌ |
+| insert / delete on `organizations` | ❌ (`create_organization` in the SQL editor makes a row; none is ever removed) | ❌ | ❌ |
+| execute `create_organization` | ❌ | ❌ | ❌ |
 | delete | only unused lookup rows (vendor, accessory type) | ❌ | ❌ |
 | change_log, audit_log, handover_forms, asset_accessories | insert through the RPCs (audit_log: through its trigger); change_log, audit_log and handover_forms are never updated or deleted | ❌ | ❌ |
 | execute write RPCs | ✅ | ❌ (raises `not allowed`) | ❌ |
 | execute `get_public_asset`, `ping`, `get_branding` | ✅ | ✅ | ✅ |
-| execute `org_today`, `org_timezone`, `company_code_locked`, `normalise_staff_id`, `staff_id_rule` | ✅ | ✅ | ❌ |
+| execute `org_today`, `org_timezone`, `current_org_id`, `company_code_locked`, `normalise_staff_id`, `staff_id_rule` | ✅ | ✅ | ❌ |
 | execute `submit_fault_report` | ❌ | ❌ | ✅ (rate-limited) |
 
 ## Storage
@@ -480,29 +550,36 @@ Bucket `photos`: private, 5 MB per file, `image/*` only. Created by the baseline
 Nobody updates (overwrites) or deletes a file: there is no policy for either. Upload with a new
 name each time. A logged-out phone may only add `reports/<uuid>.jpg` (policy
 `photos_bucket_anon_report`); it cannot read or list anything, not even its own upload. Those
-uploads are capped per hour at `report_rate_limit_total` (the QR report limit, 20) by
-`private.report_upload_allowed()`. It sits in schema `private`, which the API does not publish,
+uploads are capped at the database-wide ceiling of 200 an hour (`_qr_hourly_ceiling()`; the
+phone doesn't know the company yet) by `private.report_upload_allowed()`. It sits in schema `private`, which the API does not publish,
 so it is not an endpoint: anon may execute it only for the policy.
+
+New files go under the company's folder, `<organization_id>/`. **Reading** a file is allowed when
+a `photos` row of the reader's company points at it (policy `photos_bucket_read`), not by its
+path, so files uploaded before phase 2 (no company folder) keep working and nothing is moved. A
+QR report's photo can be read by nobody until `submit_fault_report` attaches it to the asset's
+company.
 
 | Path | admin | viewer | anon |
 |---|---|---|---|
-| `assets/<asset_id>/...` | read/write | read | ❌ |
-| `changes/<change_no>/...` | read/write | read | ❌ |
-| `faults/<fault_no>/...` | read/write | read | ❌ |
-| `handover/<form_no>/...` | read/write | read | ❌ |
-| `service/<job_no>/...` | read/write | read | ❌ |
-| `reports/<random-uuid>.jpg` | read | read | insert only (no read, no list) |
+| `<org>/assets/<asset_id>/...` | read/write (own company's folder only) | read | ❌ |
+| `<org>/changes/<change_no>/...` | read/write | read | ❌ |
+| `<org>/faults/<fault_no>/...` | read/write | read | ❌ |
+| `<org>/handover/<form_no>/...` | read/write | read | ❌ |
+| `<org>/service/<job_no>/...` | read/write | read | ❌ |
+| `reports/<random-uuid>.jpg` | read (own company's, once filed) | read | insert only (no read, no list) |
 
 Bucket `branding`: **public**, 512 KB per file, `image/png`, `image/jpeg` and `image/webp` only
 (no SVG: it can carry script). Public because the logo shows before sign-in; a logo is not
 private. Created by `20261128100000_organizations.sql`. Only the admin uploads, and only
-`logo/<uuid>.png|jpg|webp` (policy `branding_bucket_admin_insert`); the browser shrinks the
+into their own company's folder: `<organization_id>/logo/<uuid>.png|jpg|webp` (policy
+`branding_bucket_admin_insert`); the browser shrinks the
 picture to 512 px first. No select, update or delete policy: anyone can fetch a file by its
 public URL, nobody can list the bucket through the API, and an old logo simply stops being used.
 
 ## Starting data
 
-### In the baseline (every company)
+### In the baseline, and in every company `create_organization` makes
 
 - **categories, IT group:**
 
@@ -523,7 +600,8 @@ public URL, nobody can list the bucket through the API, and an old logo simply s
   point to change), custom fields `btu` (number), `inverter` (boolean), `gas_type` (text).
 - **Not categories:** Mouse and Keyboard. They are accessories (CLAUDE.md, domain rule 1).
 - **accessory_types:** Charger, Mouse, Mouse pad, Bag, Keyboard (none linked to stock yet).
-- **settings:** the keys listed under the settings table above.
+- **organizations:** reminder window 30 days, QR limits 3 per asset and 20 per hour.
+- **org_counters:** every kind at 1.
 
 ### In `supabase/seed.sql` (local development only)
 
@@ -532,6 +610,9 @@ Example Ltd" (and its `organizations` row: short name Bluegate, code `BGE`, LKR,
 DD/MM/YYYY, Sri Lankan NIC, company line "BLUEGATE EXAMPLE LTD", no logo), departments Admin, Finance, Operations, Sales and IT, and a stock item "Optical
 mouse" (reorder level 10) linked to the Mouse accessory. Nothing in it is real, and the SQL test
 suites do not depend on it: each makes its own departments and stock items.
+`supabase/demo.sql` (optional, loaded by hand) fills Bluegate in and adds a second fictional
+company, Harbourline Example Co (`HBR`, USD, Europe/London, employee numbers), so the wall
+between companies can be seen in the app.
 
 ## Left out of the baseline
 
