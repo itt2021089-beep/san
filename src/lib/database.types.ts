@@ -1403,6 +1403,7 @@ export type Database = {
         Returns: undefined
       }
       _allow_asset_moves: { Args: Record<PropertyKey, never>; Returns: string }
+      _apply_template: { Args: { p_key: string; p_org: number }; Returns: Json }
       _clean_tag: { Args: { p_tag: string }; Returns: string }
       _default_org_id: { Args: Record<PropertyKey, never>; Returns: number }
       _department_name: { Args: { p_id: number }; Returns: string }
@@ -1422,6 +1423,7 @@ export type Database = {
       _restore_asset_moves: { Args: { p_previous: string }; Returns: undefined }
       _smallint_array: { Args: { p: Json }; Returns: number[] }
       _status_label: { Args: { p_status: string }; Returns: string }
+      _template: { Args: { p_key: string }; Returns: Json }
       add_assets: {
         Args: {
           p_category_id: number
@@ -1431,6 +1433,7 @@ export type Database = {
         }
         Returns: string[]
       }
+      apply_template: { Args: { p_key: string }; Returns: Json }
       back_from_repair: {
         Args: {
           p_asset_id: string
@@ -1464,7 +1467,12 @@ export type Database = {
         Returns: boolean
       }
       create_organization: {
-        Args: { p_company_code: string; p_name: string; p_short_name: string }
+        Args: {
+          p_company_code: string
+          p_name: string
+          p_short_name: string
+          p_template?: string
+        }
         Returns: number
       }
       current_org_id: { Args: Record<PropertyKey, never>; Returns: number }

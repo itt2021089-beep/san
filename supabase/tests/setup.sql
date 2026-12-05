@@ -140,4 +140,93 @@ select pg_temp.expect_error($q$select count(*) from import_mappings$q$, '%permis
 reset role;
 select pg_temp.check((select name from import_mappings) = 'Our old sheet', 'B changed nothing in A');
 
+-- ---------------------------------------------------------------------------
+-- 4. Industry templates.
+-- ---------------------------------------------------------------------------
+do $$
+declare
+  k   text;
+  org integer;
+  n   int := 0;
+begin
+  -- Each template makes a company with its own lists, and only those.
+  foreach k in array array['office', 'school', 'clinic', 'retail', 'hospitality', 'blank'] loop
+    n := n + 1;
+    org := create_organization('Template ' || k, 'Tpl', 'TPL' || chr(64 + n), k);
+    perform pg_temp.check(
+      (select count(*) from categories where organization_id = org)
+        = jsonb_array_length(_template(k) -> 'categories')
+      and (select count(*) from departments where organization_id = org)
+        = jsonb_array_length(_template(k) -> 'departments')
+      and (select count(*) from accessory_types where organization_id = org)
+        = jsonb_array_length(_template(k) -> 'accessories')
+      and (select count(*) from org_counters where organization_id = org) = 5,
+      format('the %s template makes its lists', k));
+    perform pg_temp.check((select count(distinct tag_prefix) from categories where organization_id = org)
+        = (select count(*) from categories where organization_id = org),
+      format('the %s template has no repeated prefix', k));
+  end loop;
+
+  perform pg_temp.check((select count(*) from categories c join organizations o on o.id = c.organization_id
+                         where o.name = 'Template office') = 21,
+    'office is the list SAN always had: 20 IT categories and the Air Conditioner');
+  perform pg_temp.check(exists (select 1 from categories c join organizations o on o.id = c.organization_id
+                                where o.name = 'Template clinic' and c.tag_prefix = 'MED'
+                                  and c.service_interval_days = 365
+                                  and jsonb_array_length(c.custom_fields) = 2),
+    'the clinic template has medical devices with calibration dates');
+  perform pg_temp.check((select string_agg(c.name, ',') from categories c join organizations o on o.id = c.organization_id
+                         where o.name = 'Template blank') = 'Other',
+    'blank starts with Other only');
+  perform pg_temp.expect_error($q$select create_organization('X', 'X', 'XQZ', 'castle')$q$,
+    'Pick one of the templates.', 'an unknown template is refused');
+  perform pg_temp.check(not exists (select 1 from organizations where company_code = 'XQZ'),
+    'a refused template makes no company');
+end $$;
+
+-- apply_template: the admin, into their own company, adding only what is missing.
+select pg_temp.act_as('b0000000-0000-0000-0000-00000000000a');
+do $$
+declare
+  r jsonb;
+begin
+  -- B was made from office; a used category keeps its row, an unticked one stays unticked.
+  update categories set is_active = false where tag_prefix = 'FWL';
+  r := apply_template('school');
+  perform pg_temp.check(r = '{"categories": 4, "departments": 4, "accessory_types": 3}'::jsonb,
+    format('school adds only what office lacks (got %s)', r));
+  perform pg_temp.check((select count(*) from categories where name = 'Smart Board') = 1,
+    'the new categories are there');
+  perform pg_temp.check((select is_active from categories where tag_prefix = 'FWL') = false,
+    'applying a template does not bring back an unticked category');
+  r := apply_template('school');
+  perform pg_temp.check(r = '{"categories": 0, "departments": 0, "accessory_types": 0}'::jsonb,
+    'applying it again adds nothing');
+  perform pg_temp.expect_error($q$select apply_template('castle')$q$, 'Pick one of the templates.',
+    'an unknown template is refused');
+end $$;
+reset role;
+select pg_temp.check((select count(*) from categories
+                      where organization_id = (select v::int from ids where k = 'a_org') and name = 'Smart Board') = 0,
+  'B''s template touched nothing in A');
+
+-- A has its own LAB category under another name: Lab Equipment is skipped, the other three added.
+select pg_temp.act_as('a0000000-0000-0000-0000-00000000000a');
+insert into categories (name, tag_prefix) values ('Lab kit', 'LAB');
+select pg_temp.check((apply_template('school') ->> 'categories')::int = 3,
+  'a category whose prefix is taken is skipped, not doubled');
+select pg_temp.check((select count(*) from categories where tag_prefix = 'LAB') = 1,
+  'the existing LAB category is kept as it was');
+
+select pg_temp.act_as('a0000000-0000-0000-0000-00000000000b');
+select pg_temp.expect_error($q$select apply_template('school')$q$, '%not allowed%',
+  'a viewer cannot apply a template');
+select pg_temp.act_as(null);
+select pg_temp.expect_error($q$select apply_template('school')$q$, '%permission denied%',
+  'logged out cannot apply a template');
+reset role;
+select pg_temp.check(not has_function_privilege('authenticated', 'public._apply_template(integer, text)', 'execute')
+  and not has_function_privilege('authenticated', 'public._template(text)', 'execute'),
+  'the template helpers are not callable through the API');
+
 rollback;

@@ -19,6 +19,8 @@ migration files after it:
   `organizations`, and files under the company's folder.
 - `20261205060000_setup_and_import.sql` (phase 3): `organizations.setup_completed_at` (the setup
   wizard), `assets.old_tag` and `import_mappings` (the column-matching import).
+- `20261205070000_industry_templates.sql` (phase 3): industry templates (`apply_template`), and
+  `create_organization` takes one.
 
 Notation used below:
 
@@ -58,7 +60,7 @@ One database holds any number of companies, each walled off from the others.
   Two companies can both have "Sales", `LAP` and `FLT-0001`. **Unique across the database:**
   the company code (so asset tags stay unique, and a QR label finds one asset) and photo paths.
 - **Numbering:** `org_counters`, below.
-- **A new company** is made by `create_organization(name, short_name, company_code)`, run in
+- **A new company** is made by `create_organization(name, short_name, company_code, template)`, run in
   the SQL editor by whoever runs the database (no API grant). Its first admin is then added by
   hand, like any user, with `profiles.organization_id` set to the new id.
 - `supabase/tests/tenancy.sql` proves the wall: two companies, every table and view, every
@@ -510,7 +512,8 @@ Optional trailing parameters added beyond the signatures below (all default to n
 | `next_asset_tag(category_id)` | Locks the category row and returns `<company code>-<prefix>-<NNN>` (at least 3 digits, code from `organizations`), then increments `next_tag_number`. |
 | `org_today(at timestamptz default now())` | **Logged in** (and inside the definer functions). The date at `at` in the caller's company's timezone (with no session: the only company's). `org_timezone()` returns that timezone name. Both security definer; they read only `organizations.timezone`. `_org_today(org, at)` is the same for a given company (a QR report's); a signed-in caller gets only their own company's timezone from it, else UTC. |
 | `current_org_id()` | **Logged in.** The signed-in user's company (`profiles.organization_id`), or null. Every policy uses it. |
-| `create_organization(name, short_name, company_code)` | **Nobody through the API** (no grant: run it in the SQL editor). Adds a company with the starting categories, accessory types and counters, and returns its id. The code must be 2 to 5 letters and not used by another company. |
+| `create_organization(name, short_name, company_code, template default 'office')` | **Nobody through the API** (no grant: run it in the SQL editor). Adds a company with the template's categories, departments and accessory types, and its counters, and returns its id. The code must be 2 to 5 letters and not used by another company. |
+| `apply_template(key)` | **Admin.** Adds an industry template's lists (see [Industry templates](#industry-templates)) to the caller's company. Only adds: a category whose name or prefix is already there, or a department or accessory type whose name is (ignoring case), is left alone, and nothing is removed or brought back. Returns `{categories, departments, accessory_types}`, the numbers added. |
 | `company_code_locked()` | **Admin and viewers.** True once any asset exists, so Settings → Company shows the code as locked. |
 | `normalise_staff_id(type, value)`, `staff_id_rule(type)` | Logged in. The tidied staff ID for an ID type (null if it doesn't fit), and the plain-words rule used in the error message. The message never contains the ID. |
 | `add_assets(category_id, qty, fields jsonb, serials text[])` | Bulk-creates Spare assets with tags and writes a `received_new` change row for each. Returns the tags. |
@@ -533,7 +536,8 @@ Internal helpers, callable only from the functions above (no grants): `_require_
 `_allow_asset_moves` / `_restore_asset_moves`, `_accessory_names`, `_smallint_array`,
 `_status_label`, `_department_name`, `_clean_tag`, `_accessory_stock_out` /
 `_accessory_stock_back`, `_end_of_life`, `_take_number` (trigger), `_only_org_id`,
-`_default_org_id`, `_qr_hourly_ceiling`.
+`_default_org_id`, `_qr_hourly_ceiling`, `_template` (a template's lists as jsonb),
+`_apply_template`.
 
 ## Views (all `with (security_invoker = true)`)
 
@@ -627,6 +631,21 @@ public URL, nobody can list the bucket through the API, and an old logo simply s
 - **accessory_types:** Charger, Mouse, Mouse pad, Bag, Keyboard (none linked to stock yet).
 - **organizations:** reminder window 30 days, QR limits 3 per asset and 20 per hour.
 - **org_counters:** every kind at 1.
+
+### Industry templates
+
+`_template(key)` holds them; `apply_template` and `create_organization` use them. Beyond Office,
+each starts from the common categories Laptop, Desktop, Monitor, Printer, Router, Switch, UPS and
+Mobile Phone, plus Air Conditioner and Other:
+
+| Key | Adds categories | Departments | Accessory types |
+|---|---|---|---|
+| `office` | the 20 IT categories and Air Conditioner above (SAN's list so far) | Admin, Finance, HR, IT, Operations, Sales | Charger, Mouse, Mouse pad, Bag, Keyboard |
+| `school` | Projector, Smart Board (SMB), Tablet (TAB), Chromebook (CHB), Access Point, Lab Equipment (LAB, facilities) | Admin, Primary, Secondary, Science Lab, Library, IT | Charger, Case, Stylus, Headphones |
+| `clinic` | Medical Device (MED, facilities, service every 365 days, fields Last calibrated and Calibration due), Tablet, Label Printer (LBL), Scanner | Reception, Consultation, Pharmacy, Lab, Admin | Charger, Case |
+| `retail` | POS Terminal (POS), Barcode Scanner (BCS), Receipt Printer (RCP), Cash Drawer (CSH), Tablet, CCTV / NVR | Shop Floor, Stores, Office | Charger, Cable |
+| `hospitality` | POS Terminal, Kitchen Display (KDS), Receipt Printer, Tablet, Refrigeration (FRG, facilities, service every 90 days) | Front of House, Kitchen, Rooms, Office | Charger, Case |
+| `blank` | Other only (none of the common ones) | none | none |
 
 ### In `supabase/seed.sql` (local development only)
 

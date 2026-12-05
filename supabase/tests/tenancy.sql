@@ -499,8 +499,8 @@ begin
     perform pg_temp.check(r.cols = 2, format('foreign key %s on %s -> %s has two columns', r.conname, r.tbl, r.ref));
   end loop;
 
-  perform pg_temp.check(not has_function_privilege('authenticated', 'public.create_organization(text, text, text)', 'execute')
-    and not has_function_privilege('anon', 'public.create_organization(text, text, text)', 'execute'),
+  perform pg_temp.check(not has_function_privilege('authenticated', 'public.create_organization(text, text, text, text)', 'execute')
+    and not has_function_privilege('anon', 'public.create_organization(text, text, text, text)', 'execute'),
     'only the database owner makes companies');
 end $$;
 
