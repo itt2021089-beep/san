@@ -87,8 +87,7 @@ export default function App() {
                     <Route path="assets/:tag/edit" element={<EditAssetPage />} />
                     <Route path="people/new" element={<PersonFormPage />} />
                     <Route path="people/:id/edit" element={<PersonFormPage />} />
-                    {/* Not in the menu: kept only to load the real workbook into PROD at go-live
-                      (docs/GO_LIVE.md step 5). Delete it, and its code, once that is done. */}
+                    {/* Reached from Export to Excel and from the setup wizard. */}
                     <Route path="import" element={<ImportPage />} />
                     <Route path="issue" element={<IssuePage />} />
                     <Route path="return" element={<ReturnPage />} />

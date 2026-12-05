@@ -19,7 +19,7 @@ import {
   readDate,
   refreshValues,
 } from './matching'
-import type { Sheets } from './parseWorkbook'
+import { isSanWorkbook, type Sheets } from './parseWorkbook'
 
 // A fictional company's own spreadsheet, in its own words. No real names or IDs.
 const row = (o: Record<string, string>, headers: string[]) =>
@@ -322,5 +322,14 @@ describe('buildPayload', () => {
       ['Other', 'X1'],
       ['Other', 'X2'],
     ])
+  })
+})
+
+describe('isSanWorkbook', () => {
+  it('sends the SAN workbook to its own parser and anything else to matching', () => {
+    expect(isSanWorkbook({ 'Asset Register': [], 'Change Log': [], Lists: [] })).toBe(true)
+    expect(isSanWorkbook({ 'Asset Register': [], Lists: [] })).toBe(true)
+    expect(isSanWorkbook(sheets())).toBe(false)
+    expect(isSanWorkbook({ 'Asset Register': [] })).toBe(false)
   })
 })

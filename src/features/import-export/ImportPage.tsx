@@ -1,7 +1,7 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { AlertTriangle, CheckCircle2, FileSpreadsheet, Info, Upload } from 'lucide-react'
 import { useState } from 'react'
-import { Link } from 'react-router'
+import { Link, useSearchParams } from 'react-router'
 
 import { PageHeader } from '@/components/PageHeader'
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert'
@@ -21,11 +21,15 @@ import { lookupKeys } from '@/features/lookups/useLookups'
 import { peopleKeys } from '@/features/people/api'
 import { errorMessage } from '@/lib/errors'
 
-import { type ParseResult, parseWorkbook } from './parseWorkbook'
+import { MatchingImport } from './MatchingImport'
+import { isSanWorkbook, type ParseResult, parseWorkbook, type Sheets } from './parseWorkbook'
 import { readWorkbook } from './readWorkbook'
 import { type ImportCounts, runImport as callImport } from './runImport'
 
 export function ImportPage() {
+  const [params] = useSearchParams()
+  const fromSetup = params.get('from') === 'setup'
+  const [other, setOther] = useState<Sheets | null>(null)
   const qc = useQueryClient()
   const [fileName, setFileName] = useState('')
   const [preview, setPreview] = useState<ParseResult | null>(null)
@@ -34,27 +38,40 @@ export function ImportPage() {
 
   const runImport = useMutation({
     mutationFn: (result: ParseResult) => callImport(result.payload),
-    onSuccess: (counts) => {
-      setDone(counts)
-      for (const key of [assetKeys.all, peopleKeys.all, lookupKeys.all, dashboardKeys.all]) {
-        void qc.invalidateQueries({ queryKey: key })
-      }
-    },
+    onSuccess: (counts) => finished(counts),
   })
 
   async function choose(file: File | undefined) {
     if (!file) return
     setReadError(null)
     setPreview(null)
+    setOther(null)
     setDone(null)
     runImport.reset()
     setFileName(file.name)
+    let sheets: Sheets
     try {
-      setPreview(parseWorkbook(await readWorkbook(await file.arrayBuffer())))
+      sheets = await readWorkbook(await file.arrayBuffer())
     } catch (e) {
-      setReadError(
-        `${errorMessage(e)} — is this the workbook? It needs the "Asset Register", "Change Log" and "Lists" tabs.`,
-      )
+      setReadError(`${errorMessage(e)}: is this an Excel file (.xlsx)?`)
+      return
+    }
+    if (!isSanWorkbook(sheets)) {
+      setOther(sheets)
+      return
+    }
+    try {
+      setPreview(parseWorkbook(sheets))
+    } catch (e) {
+      setReadError(errorMessage(e))
+    }
+  }
+
+  function finished(counts: ImportCounts) {
+    setDone(counts)
+    setOther(null)
+    for (const key of [assetKeys.all, peopleKeys.all, lookupKeys.all, dashboardKeys.all]) {
+      void qc.invalidateQueries({ queryKey: key })
     }
   }
 
@@ -64,15 +81,15 @@ export function ImportPage() {
   return (
     <div className="mx-auto max-w-3xl">
       <PageHeader
-        title="Import from the workbook"
-        description="Reads an inventory workbook (.xlsx) on this computer. Nothing is sent anywhere until you press Import."
+        title="Import from Excel"
+        description="Reads your spreadsheet (.xlsx) on this computer, whatever its columns are called. Nothing is sent anywhere until you press Import."
       />
 
       <Card className="mb-4">
         <CardContent>
           <label className="flex cursor-pointer flex-col items-center gap-2 rounded-lg border border-dashed p-6 text-center hover:bg-accent">
             <FileSpreadsheet className="size-8 text-muted-foreground" />
-            <span className="font-medium">{fileName || 'Choose the Excel workbook'}</span>
+            <span className="font-medium">{fileName || 'Choose the Excel file'}</span>
             <span className="text-sm text-muted-foreground">
               .xlsx, straight from your computer
             </span>
@@ -104,6 +121,8 @@ export function ImportPage() {
               {done.assets} asset{done.assets === 1 ? '' : 's'}, {done.employees} people,{' '}
               {done.accessories} accessories, {done.changes} Change Log rows and {done.faults} fault
               {done.faults === 1 ? '' : 's'} are in.
+              {(done.new_tags ?? 0) > 0 &&
+                ` ${done.new_tags} got a new tag; print their labels from the assets list.`}
               {done.stock_items > 0 &&
                 ` Opening stock was recorded for ${done.stock_items} consumable${done.stock_items === 1 ? '' : 's'}.`}
             </p>
@@ -112,7 +131,12 @@ export function ImportPage() {
               you fix something in Excel.
             </p>
             <div className="flex flex-wrap gap-2">
-              <Button asChild>
+              {fromSetup && (
+                <Button asChild>
+                  <Link to="/setup?step=6">Back to setup</Link>
+                </Button>
+              )}
+              <Button variant={fromSetup ? 'outline' : 'default'} asChild>
                 <Link to="/assets">See the assets</Link>
               </Button>
               <Button variant="outline" asChild>
@@ -121,6 +145,10 @@ export function ImportPage() {
             </div>
           </CardContent>
         </Card>
+      )}
+
+      {other && !done && (
+        <MatchingImport key={fileName} sheets={other} fileName={fileName} onDone={finished} />
       )}
 
       {preview && !done && (

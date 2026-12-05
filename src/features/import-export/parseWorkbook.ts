@@ -527,3 +527,8 @@ export function parseWorkbook(sheets: Sheets): ParseResult {
     accessoryRows,
   }
 }
+
+/** The SAN workbook (and the old register it came from) is read by its own parser. */
+export function isSanWorkbook(sheets: Sheets): boolean {
+  return 'Asset Register' in sheets && ('Change Log' in sheets || 'Lists' in sheets)
+}
