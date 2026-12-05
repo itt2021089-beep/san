@@ -229,4 +229,65 @@ select pg_temp.check(not has_function_privilege('authenticated', 'public._apply_
   and not has_function_privilege('authenticated', 'public._template(text)', 'execute'),
   'the template helpers are not callable through the API');
 
+-- ---------------------------------------------------------------------------
+-- 5. The import takes any layout: new tags with the old one kept, departments made, purchase
+--    details, and Received / Issued rows for a sheet with no Change Log.
+-- ---------------------------------------------------------------------------
+select pg_temp.act_as('a0000000-0000-0000-0000-00000000000a');
+create temp table payload as select $j$
+{
+  "record_received": true,
+  "departments": ["Front Desk"],
+  "categories": [{"name": "Kiosk", "tag_prefix": "KSK"}],
+  "employees": [{"full_name": "Ann Example", "staff_id": "200012345678", "department": "front desk",
+                 "designation": "Clerk", "contact_no": null}],
+  "assets": [
+    {"asset_tag": null, "old_tag": "K-1", "category": "kiosk", "make": "Acme", "model": "K1",
+     "serial_number": null, "status": "in_use", "condition": "good", "staff_id": "200012345678",
+     "department": "Front Desk", "date_assigned": "2026-02-01", "specification": null,
+     "accessories_note": null, "notes": "Room: Lobby", "accessories": [],
+     "purchase_date": "2026-01-10", "purchase_price": 300, "supplier": "Example Supplies",
+     "warranty_until": "2027-01-10"},
+    {"asset_tag": "", "old_tag": "K-2", "category": "Kiosk", "make": null, "model": null,
+     "serial_number": null, "status": "spare", "condition": "new", "staff_id": null,
+     "department": null, "date_assigned": null, "specification": null, "accessories_note": null,
+     "notes": null, "accessories": []}
+  ],
+  "change_log": [], "faults": [], "stock": []
+}$j$::jsonb as p;
+grant select on payload to authenticated;
+
+do $$
+declare
+  r jsonb := import_workbook((select p from payload));
+  code text := (select company_code from organizations where id = current_org_id());
+begin
+  perform pg_temp.check((r ->> 'new_tags')::int = 2 and (r ->> 'departments')::int = 1
+                        and (r ->> 'assets')::int = 2 and (r ->> 'changes')::int = 3,
+    format('the import made two tags, one department and three Change Log rows (got %s)', r));
+  perform pg_temp.check((select asset_tag from assets where old_tag = 'K-1') = code || '-KSK-001'
+                        and (select asset_tag from assets where old_tag = 'K-2') = code || '-KSK-002',
+    'sheet tags that are not SAN tags get new ones, the old tag kept');
+  perform pg_temp.check(exists (select 1 from assets a join vendors v on v.id = a.supplier_id
+                                where a.old_tag = 'K-1' and v.name = 'Example Supplies' and v.kind = 'supplier'
+                                  and a.purchase_price = 300 and a.purchase_date = '2026-01-10'
+                                  and a.warranty_until = '2027-01-10'),
+    'purchase details come in, and the supplier becomes a vendor');
+  perform pg_temp.check((select d.name from employees e join departments d on d.id = e.department_id
+                         where e.staff_id = '200012345678') = 'Front Desk'
+                        and (select designation from employees where staff_id = '200012345678') = 'Clerk',
+    'the person joins the department made by the same import, whatever its case');
+  perform pg_temp.check((select string_agg(change_type, ',' order by change_type) from change_log c
+                         join assets a on a.id = c.asset_id where a.old_tag = 'K-1') = 'issued,received_new'
+                        and (select string_agg(change_type, ',') from change_log c
+                             join assets a on a.id = c.asset_id where a.old_tag = 'K-2') = 'received_new',
+    'a held asset gets Received and Issued rows; a spare one Received only');
+
+  r := import_workbook((select p from payload));
+  perform pg_temp.check((r ->> 'new_tags')::int = 0 and (r ->> 'changes')::int = 0
+                        and (select count(*) from assets where old_tag in ('K-1', 'K-2')) = 2,
+    format('importing the same sheet again finds the assets by their old tags (got %s)', r));
+end $$;
+reset role;
+
 rollback;
