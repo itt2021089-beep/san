@@ -3,7 +3,7 @@ import { readFile } from 'node:fs/promises'
 import { describe, expect, it } from 'vitest'
 
 import { parseWorkbook } from './parseWorkbook'
-import { readWorkbook } from './readWorkbook'
+import { findHeaderRow, readWorkbook } from './readWorkbook'
 
 /**
  * Reads tests/fixtures/sample-workbook.xlsx: a real .xlsx with the same tabs and headers as
@@ -90,5 +90,28 @@ describe('reading a real .xlsx', () => {
 
     // Notes only, no warnings.
     expect(warnings.filter((w) => w.level === 'warning')).toEqual([])
+  })
+})
+
+describe('findHeaderRow', () => {
+  it('skips a title and a blank row above the table', () => {
+    expect(
+      findHeaderRow([
+        ['Acme equipment list', '', '', ''],
+        ['', '', '', ''],
+        ['Tag', 'Item', 'Brand', 'Given to'],
+        ['T1', 'Laptop', 'Dell', ''],
+      ]),
+    ).toBe(2)
+  })
+
+  it('is the first row when the headers are on top', () => {
+    expect(
+      findHeaderRow([
+        ['Tag', 'Item'],
+        ['T1', 'Laptop'],
+      ]),
+    ).toBe(0)
+    expect(findHeaderRow([])).toBe(0)
   })
 })

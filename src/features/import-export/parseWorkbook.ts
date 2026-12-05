@@ -24,14 +24,21 @@ export type Sheets = Record<string, Row[]>
 export type Warning = { level: 'warning' | 'info'; message: string }
 
 export type ImportPayload = {
+  /** Phase 3, a sheet with no Change Log: new assets get Received (and Issued) rows. */
+  record_received?: boolean
+  /** Phase 3: departments to make when missing. */
+  departments?: string[]
   categories: { name: string; tag_prefix: string }[]
   employees: {
     full_name: string
     staff_id: string
     department: string | null
+    designation?: string | null
+    contact_no?: string | null
   }[]
   assets: {
-    asset_tag: string
+    /** Null (phase 3): SAN gives the next tag, or finds the asset by its old_tag. */
+    asset_tag: string | null
     category: string
     make: string | null
     model: string | null
@@ -45,6 +52,11 @@ export type ImportPayload = {
     accessories_note: string | null
     notes: string | null
     accessories: string[]
+    old_tag?: string | null
+    purchase_date?: string | null
+    purchase_price?: number | null
+    supplier?: string | null
+    warranty_until?: string | null
   }[]
   change_log: {
     change_no: string
