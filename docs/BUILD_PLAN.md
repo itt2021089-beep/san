@@ -1,7 +1,8 @@
 # SAN: build plan
 
 Phase 1 plan approved by Sahan on 28/11/2026. Phase 2 plan approved on 05/12/2026, built and merged the
-same day. Phase 3 plan approved on 05/12/2026 ("start phase 3"), built the same day, in review.
+same day. Phase 3 plan approved on 05/12/2026 ("start phase 3"), built and merged the same day.
+Phase 4 plan proposed on 07/12/2026, waiting for approval.
 
 **SAN** is the general product built from Phoenix Inventory, for any company's IT and asset
 tracking. Agreed on 28/11/2026:
@@ -13,7 +14,7 @@ tracking. Agreed on 28/11/2026:
 The five phases:
 1. **Clean repo, Phoenix's details become settings** (done).
 2. **Many companies**, with tests proving none can see another (done).
-3. **Setup wizard**, industry templates and Excel column matching (being built).
+3. **Setup wizard**, industry templates and Excel column matching (done).
 4. **Features on or off**, and document and vocabulary wording.
 5. **Public demo** with sandbox companies, and a case-study page.
 
@@ -570,6 +571,135 @@ Each step is one commit (or a small run) with lint, tests and build green; any m
 - CSV, Google Sheets or `.xls` files: save as `.xlsx` first.
 - Matching Change Log or fault history from other layouts (decision 14).
 - Importing photos.
+
+---
+
+## Phase 4 goal (plan proposed 07/12/2026, waiting for Sahan's OK)
+
+**A company sees only the parts of SAN it uses, in its own words.** Today every copy shows
+faults, service jobs, stock, handover forms and photos whether it wants them or not, and every
+screen says "In Use", "Spare" and "Department" even where a school would say "Issued", "In store"
+and "Class". Phase 4 adds two things, both in Settings and both with no code change:
+
+1. **Features on or off**: each optional part of SAN can be turned off, and comes back with its
+   data intact when it's turned on again;
+2. **Your own wording**: the labels for status, condition and fault status, the word for a
+   department, and the fixed sentences on the printed documents and the QR label.
+
+**Phase 4 is done when:**
+- [ ] Turning a feature off removes it from the menu, Home, the asset and person pages, Excel
+      export and the setup wizard, and nothing about it shows anywhere. Its data is kept, never
+      deleted: turning it back on shows everything as it was.
+- [ ] With QR reports off, the public page says "Report problems to IT directly" and
+      `submit_fault_report` refuses, enforced in SQL, not just hidden.
+- [ ] Renaming a status (for example In Use → Issued) changes it on every screen, badge, filter,
+      printout and Excel export. Excel import accepts both the company's word and SAN's default.
+- [ ] Renaming "Department" (for example to "Class") changes the word everywhere it's shown.
+- [ ] The leaver clearance sheet, the QR label line and the public report page's sentences come
+      from the company settings, like the handover form already does.
+- [ ] Lint, unit tests, build, every SQL suite (`tenancy.sql` included), `npm run test:rls`
+      and the leak scan pass, locally and in CI.
+
+---
+
+## Decisions in phase 4 (please confirm or change)
+
+1. **Six switches, all on by default**, in a new tab Settings → Features:
+
+   | Switch | When off |
+   |---|---|
+   | Faults | No Faults page, no Log a fault, no open-faults count or reminders on Home. QR reports go off too. |
+   | QR fault reports (needs Faults) | The public page shows tag and model and "Report problems to IT directly"; labels say "Asset of <company>" instead of "Scan to report a problem". |
+   | Service jobs | No Service jobs page, no "service due" reminders, no service interval on categories. |
+   | Stock (consumables) | No Stock page; accessory types lose their stock link on screen, and ticking one at issue or return moves no stock. |
+   | Handover forms | Issue, Return and Transfer don't offer the HO form; Change Log rows simply have no form. |
+   | Photos | No photo buttons on assets or the public report page. |
+
+   Assets, people, issue/return/transfer, the Change Log, departments, accessories, labels,
+   reports and Excel are the core and can't be turned off.
+2. **Stored as plain boolean columns on `organizations`** (`feature_faults`, `feature_qr_reports`,
+   `feature_service`, `feature_stock`, `feature_handover`, `feature_photos`), not one jsonb blob:
+   each is checked by Postgres, typed in `database.types.ts`, and readable in SQL with no
+   parsing. A check keeps `feature_qr_reports` off while `feature_faults` is off.
+3. **Off means hidden, never deleted.** No data is removed or changed when a switch flips. The
+   rules that must hold whatever the screen shows are enforced in SQL:
+   - `get_public_asset` and `submit_fault_report` respect QR reports (and the photo switch for
+     the report photo), because that's the public, logged-out surface;
+   - `issue_assets` / `return_assets` move no stock when Stock is off;
+   - writes to a feature that's off are refused with "Turn on <feature> in Settings first", so
+     an old open tab can't write to a hidden part: `record_service_job` checks its switch, and a
+     trigger does the same for the direct inserts (new rows in `fault_log`, `stock_movements`,
+     `photos`); issuing with "make a handover form" ticked is refused when forms are off.
+   Viewers still can't change anything; only the admin flips switches.
+4. **Routes of a feature that's off show one line** ("Service jobs are turned off. The admin
+   can turn them on in Settings → Features.") instead of a 404, so an old bookmark explains
+   itself.
+5. **The wizard asks once.** A new step after "What kind of place" ("What do you need?") with the
+   six switches. Templates pick sensible defaults (Retail: no service jobs; Hospitality: all
+   on; Blank: faults and photos only), changeable on the spot.
+6. **Your own labels for three lists**: asset status, condition and fault status. Codes in the
+   database never change; the company's word is only what's shown. Stored as
+   `organizations.labels jsonb`, `{ "status": { "in_use": "Issued" }, "condition": {...},
+   "fault_status": {...} }`, with only the renamed ones present. A check limits keys to the real
+   codes and each label to 1–30 characters; two codes in a list can't share a label.
+7. **Change Log types keep SAN's words.** They're history: a "Received (New)" row from last year
+   shouldn't change its name. Leave them out of renaming. (Say if you want them in.) The same
+   goes for the text SQL already wrote into old rows (`_status_label` in "Status Changed"
+   reasons): new rows use the company's word, old ones keep theirs.
+8. **The word for "Department"**, singular and plural (`department_word`, default
+   "Department" / "Departments"): a school says Class, a clinic Ward, a shop Branch. "Common"
+   (no department) stays.
+9. **Document and label wording**, next to the handover wording in Settings → Company:
+   - leaver clearance sheet: its title and its sign-off sentences (`clearance_title`,
+     `clearance_acknowledgement text[]`, same limits as the handover's);
+   - the line under the QR code (`label_line`, 1–40 characters, default "Scan to report a
+     problem");
+   - the public page's thank-you line (`report_thanks`, default "Thank you. IT has been told.").
+10. **One place reads the words.** `src/lib/constants.ts` keeps SAN's defaults; a small
+    `src/lib/labels.ts` (`statusLabel(code)`, `conditionLabel`, `faultStatusLabel`,
+    `departmentWord()`) merges the company's overrides from `orgSettings()`, the way dates and
+    money already work. Screens call it instead of the `*_LABELS` maps directly; a unit test
+    fails if a screen imports the raw maps.
+11. **Excel follows the company's words.** Export writes the company's labels. Import (the SAN
+    workbook and the matching screen) accepts the company's words, SAN's defaults and the
+    everyday synonyms, so a file exported before a rename still imports.
+12. **The public report page stays minimal.** Only `label_line`, `report_thanks` and the QR
+    switch reach it, through `get_public_asset`'s reply; `get_branding` doesn't grow.
+
+No new dependencies.
+
+---
+
+## Phase 4 steps
+
+Each step is one commit (or a small run) with lint, tests and build green; any migration gets
+`docs/SCHEMA.md` and the generated types in the same commit, and the RLS checklist is run.
+
+1. [ ] **Schema.** The six `feature_*` columns, `labels jsonb`, `department_word`,
+   `department_word_plural`, `clearance_title`, `clearance_acknowledgement`, `label_line`,
+   `report_thanks`, with checks and grants; SQL suite `features.sql`: checks, only the admin
+   changes them, another company's switches don't matter.
+2. [ ] **Rules in SQL.** The public functions, stock moves and write RPCs respect the switches
+   (decision 3); `features.sql` covers each one, `tenancy.sql` stays green.
+3. [ ] **Features in the app.** `useFeature(name)`, menu, Home, asset and person pages, issue /
+   return / transfer, Excel export, the "turned off" route line; Settings → Features tab; unit
+   tests for the menu and Home with switches off.
+4. [ ] **Wizard step** "What do you need?" with template defaults.
+5. [ ] **Labels.** `src/lib/labels.ts`, every screen moved to it, the guard test; Settings →
+   Wording tab for status, condition, fault status and the department word, with a preview.
+6. [ ] **Documents and the public page.** Clearance sheet, QR label line, thank-you line;
+   print pages read them.
+7. [ ] **Excel.** Export in the company's words; both imports accept company words and
+   defaults; round-trip test with a renamed status.
+8. [ ] **Docs.** SCHEMA, USER_GUIDE (what viewers see when something is off), SELF_HOST step 6,
+   README (features and roadmap), and this plan ticked.
+
+## Not in phase 4
+- Renaming Change Log types (decision 7) or the role names Admin / Viewer.
+- Translating SAN into another language: wording is per word, not a language pack.
+- Features per user or per department: switches are per company.
+- New features (contracts, licences, check-in reminders by email): SAN still sends no email.
+- The public demo and sandboxes (phase 5).
 
 ---
 

@@ -161,8 +161,9 @@ To run a real company's copy, see [docs/SELF_HOST.md](docs/SELF_HOST.md).
 1. **Clean repo, company settings.** Done except the last step: a leak scan, then this repo goes
    public.
 2. **Many companies** in one database, with tests proving none can see another. Done.
-3. **Setup wizard**, industry templates and Excel column matching. Built, in review.
-4. **Features on or off**, and your own wording for documents and labels.
+3. **Setup wizard**, industry templates and Excel column matching. Done.
+4. **Features on or off**, and your own wording for documents and labels. Planned,
+   waiting for approval.
 5. **Public demo** with a sandbox company for each visitor, and a case-study page.
 
 Details in [docs/BUILD_PLAN.md](docs/BUILD_PLAN.md).
