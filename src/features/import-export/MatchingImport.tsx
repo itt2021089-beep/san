@@ -10,7 +10,7 @@ import { Input } from '@/components/ui/input'
 import { NativeSelect } from '@/components/ui/native-select'
 import { useAccessoryTypes, useCategories, useDepartments } from '@/features/lookups/useLookups'
 import { useCompany } from '@/features/org/useOrg'
-import { ASSET_STATUS_LABELS, CONDITION_LABELS } from '@/lib/constants'
+import { conditionLabels, statusLabels } from '@/lib/labels'
 import type { Json } from '@/lib/database.types'
 import type { AssetStatus, Condition, DateFormat, StaffIdType } from '@/lib/db'
 import { errorMessage } from '@/lib/errors'
@@ -570,7 +570,7 @@ function ValuesCard({
                     })
                   }
                 >
-                  {Object.entries(ASSET_STATUS_LABELS).map(([code, l]) => (
+                  {Object.entries(statusLabels()).map(([code, l]) => (
                     <option key={code} value={code}>
                       {l}
                     </option>
@@ -593,7 +593,7 @@ function ValuesCard({
                     })
                   }
                 >
-                  {Object.entries(CONDITION_LABELS).map(([code, l]) => (
+                  {Object.entries(conditionLabels()).map(([code, l]) => (
                     <option key={code} value={code}>
                       {l}
                     </option>

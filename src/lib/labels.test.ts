@@ -58,16 +58,7 @@ describe('the company words', () => {
 // Screens must take the words from labels.ts, or a renamed status would still show SAN's word.
 describe('no screen reads the raw label maps', () => {
   const RAW = /\b(ASSET_STATUS_LABELS|CONDITION_LABELS|FAULT_STATUS_LABELS)\b/
-  const ALLOWED = new Set([
-    'src/lib/constants.ts',
-    'src/lib/labels.ts',
-    'src/lib/labels.test.ts',
-    // Excel import and the blank workbook move over in phase 4 step 7.
-    'src/features/import-export/blankWorkbook.ts',
-    'src/features/import-export/matching.ts',
-    'src/features/import-export/MatchingImport.tsx',
-    'src/features/import-export/parseWorkbook.ts',
-  ])
+  const ALLOWED = new Set(['src/lib/constants.ts', 'src/lib/labels.ts', 'src/lib/labels.test.ts'])
   const root = join(__dirname, '..')
   const files: string[] = []
   const walk = (dir: string) => {
