@@ -48,7 +48,7 @@ do $$
 declare
   admin_id  uuid := 'e0000000-0000-0000-0000-000000000001';
   viewer_id uuid := 'e0000000-0000-0000-0000-000000000002';
-  lap smallint := (select id from categories where tag_prefix = 'LAP');
+  lap integer := (select id from categories where tag_prefix = 'LAP');
   tags text[];
   e1 uuid;
   -- 23:30 UTC on 28/11/2026: still the 28th in London, already the 29th in Colombo (+05:30).

@@ -53,7 +53,7 @@ do $$
 declare
   admin_id  uuid := 'a0000000-0000-0000-0000-000000000001';
   viewer_id uuid := 'a0000000-0000-0000-0000-000000000002';
-  lap smallint := (select id from categories where tag_prefix = 'LAP');
+  lap integer := (select id from categories where tag_prefix = 'LAP');
   e1 uuid; l1 uuid; l2 uuid; l3 uuid;
   r record; n int; no text; pic text := 'reports/0b6c1f2e-3a4d-4e5f-8a9b-0c1d2e3f4a5b.jpg';
   long_text text := repeat('x', 1001);

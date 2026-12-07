@@ -108,7 +108,7 @@ to extend. The labels shown to users live in `src/lib/constants.ts`.
 
 ### departments
 ```
-id          smallint identity PK
+id          integer identity PK
 name        text not null                 -- unique per company; supabase/seed.sql has examples
 is_active   boolean not null default true
 org
@@ -126,7 +126,7 @@ staff_id       text not null        -- unique per company; the company's ID type
                                     --   passport: trimmed, uppercase; ^[A-Z0-9]{6,9}$
                                     --   free_text: trimmed; 1–40 characters
                                     -- (was nid until phase 1 step 4)
-department_id  smallint FK departments
+department_id  integer  FK departments
 designation    text
 contact_no     text
 status         text not null default 'active'  -- employee_status
@@ -163,7 +163,7 @@ Supabase dashboard, so nothing can grant itself a role through the API.
 
 ### categories
 ```
-id                     smallint identity PK
+id                     integer identity PK
 name                   text not null                    -- unique per company
 category_group         text not null default 'it'      -- category_group
 tag_prefix             text not null                    -- check ^[A-Z]{3}$; unique per company
@@ -207,7 +207,7 @@ org
 
 ### accessory_types
 ```
-id             smallint identity PK
+id             integer identity PK
 name           text not null          -- unique per company; Charger, Mouse, Mouse pad, Bag, Keyboard
 stock_item_id  bigint FK stock_items  -- if set: issuing deducts 1, returning adds 1
 is_active      boolean not null default true
@@ -219,14 +219,14 @@ org
 id                    uuid PK default gen_random_uuid()
 asset_tag             text not null unique        -- check ^[A-Z]{2,5}-[A-Z]{3}-[0-9]{3,}$ (company code-prefix-number);
                                                   -- unique across the database (company codes are)
-category_id           smallint FK categories not null
+category_id           integer  FK categories not null
 make                  text
 model                 text
 serial_number         text                        -- unique per company: index on (organization_id, upper(serial_number))
 status                text not null default 'spare'   -- asset_status
 condition             text not null default 'good'    -- condition
 assigned_employee_id  uuid FK employees
-department_id         smallint FK departments     -- null = Common
+department_id         integer  FK departments     -- null = Common
 date_assigned         date
 specification         text                        -- free text, e.g. "i5-7300U / 8GB / 256GB SSD"
 custom_values         jsonb not null default '{}' -- values for the category's custom_fields
@@ -268,7 +268,7 @@ goes in its Notes: there is no location.
 ### asset_accessories (accessories currently with an asset)
 ```
 asset_id           uuid FK assets
-accessory_type_id  smallint FK accessory_types
+accessory_type_id  integer  FK accessory_types
 org
 PK (asset_id, accessory_type_id)
 ```
@@ -364,7 +364,7 @@ movement_date  date not null default org_today()
 movement_type  text not null              -- stock_movement_type
 qty_change     int  not null              -- check <> 0; received/returned > 0; issued/written_off < 0; adjusted either way
 employee_id    uuid FK employees
-department_id  smallint FK departments
+department_id  integer  FK departments
 change_log_id  bigint FK change_log       -- when caused by an accessory tick on issue/return
 vendor_id      bigint FK vendors
 unit_cost      numeric(12,2)
@@ -551,7 +551,7 @@ Optional trailing parameters added beyond the signatures below (all default to n
 | `transfer_assets(from_employee_id, to_employee_id, asset_ids uuid[], make_form bool)` | Writes `reassigned` rows. The department follows the new employee. Accessories go with the asset. |
 | `change_asset_department(asset_id, department_id, reason, date)` | For an asset **nobody holds** (one someone holds follows them, and is refused). Writes a `department_changed` row. |
 | `change_asset_status(asset_id, status, reason, date)` | Corrects the status to In Use, Spare, Faulty, Under Repair or Lost / Stolen (Lost / Stolen has no other action). A reason is required. Retired and Disposed keep their own actions. While someone holds it, Spare, Faulty and Under Repair are refused (that is Return, which handles accessories and stock). **Lost / Stolen clears the holder** (nobody holds a lost item, so the person can still leave); the row's `from_employee_id` keeps who had it. Writes a `status_changed` row with the labels in `from_text` / `to_text`. |
-| `set_asset_accessories(asset_id, accessory_type_ids smallint[])` | Corrects which accessories are with an active asset. **No stock moves** (a correction, not a hand-over; Stock → Adjust fixes a count). Writes an `accessories_changed` row only when something changed. |
+| `set_asset_accessories(asset_id, accessory_type_ids integer[])` | Corrects which accessories are with an active asset. **No stock moves** (a correction, not a hand-over; Stock → Adjust fixes a count). Writes an `accessories_changed` row only when something changed. |
 | `send_for_repair(asset_id, fault_id, vendor_id, date, reason)` / `back_from_repair(asset_id, condition, next_status, date, reason)` | Send: Faulty or Spare → Under Repair (In Use, or anything someone still holds, is refused: return it first, as Faulty), writes `sent_for_repair` with the vendor name in `to_text`, and the fault (if given) goes With Vendor. Back: Under Repair → Spare (fixed: With Vendor faults close on that date) or Faulty (not fixed: they reopen), writes `back_from_repair` with the vendor in `from_text`. Coming back Spare clears any holder (and their department). |
 | `retire_asset(asset_id, reason)` / `dispose_asset(asset_id, reason)` | A reason is required. Clears the person and writes the change row. Retire works from any active status; Dispose from anything but Disposed. |
 | `record_service_job(header jsonb, lines jsonb)` | `header` is `{vendor_id, job_type, service_date, invoice_no, invoice_total, notes}`; `lines` is `[{asset_id, work_done, cost, next_due_date?, notes?, fault_id?}]`. Creates the job and its lines and fills `next_due_date`. A line's `fault_id` links that fault (which must be on the same asset) to the line, closes it on the job date and sets its cost to 0 (rule 7). Retired and Disposed assets are refused. Returns `job_no`. |
@@ -562,7 +562,7 @@ Optional trailing parameters added beyond the signatures below (all default to n
 | `get_branding()` | **Public (anon and logged in).** Takes nothing; returns only `name, short_name, logo_path, main_colour` of the company when the database holds exactly one company, and no row when it holds several (the sign-in page then shows SAN's own name). The app turns `logo_path` into a URL with `storage.from('branding').getPublicUrl()`. |
 
 Internal helpers, callable only from the functions above (no grants): `_require_admin`,
-`_allow_asset_moves` / `_restore_asset_moves`, `_accessory_names`, `_smallint_array`,
+`_allow_asset_moves` / `_restore_asset_moves`, `_accessory_names`, `_int_array`,
 `_status_label` (the company's word for a status, from `organizations.labels`, for new Change Log text; phase 4), `_department_name`, `_clean_tag`, `_accessory_stock_out` /
 `_accessory_stock_back`, `_end_of_life`, `_take_number` (trigger), `_only_org_id`,
 `_default_org_id`, `_qr_hourly_ceiling`, `_template` (a template's lists as jsonb),

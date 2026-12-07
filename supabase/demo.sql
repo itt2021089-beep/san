@@ -29,9 +29,9 @@ do $$
 declare
   admin_id uuid := (select id from public.profiles where role = 'admin' order by created_at limit 1);
   today    date;
-  d_admin smallint; d_fin smallint; d_ops smallint; d_sales smallint; d_it smallint;
-  lap smallint; hst smallint; mon smallint; dsk smallint; acu smallint; prn smallint;
-  charger smallint; mouse smallint; bag smallint;
+  d_admin integer; d_fin integer; d_ops integer; d_sales integer; d_it integer;
+  lap integer; hst integer; mon integer; dsk integer; acu integer; prn integer;
+  charger integer; mouse integer; bag integer;
   v_it bigint; v_air bigint;
   people uuid[] := '{}';
   e uuid;
@@ -232,8 +232,8 @@ declare
   home     integer := (select organization_id from public.profiles where id = admin_id);
   org      integer := public.create_organization('Harbourline Example Co', 'Harbourline', 'HBR');
   today    date;
-  d_sales smallint; d_support smallint; d_store smallint;
-  lap smallint; mon smallint; phn smallint; charger smallint; headset_stock bigint;
+  d_sales integer; d_support integer; d_store integer;
+  lap integer; mon integer; phn integer; charger integer; headset_stock bigint;
   v_it bigint;
   people uuid[] := '{}';
   e uuid;

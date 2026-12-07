@@ -41,7 +41,7 @@ do $$
 declare
   admin_id uuid := 'd0000000-0000-0000-0000-000000000001';
   today    date := (now() at time zone 'Asia/Colombo')::date;
-  lap smallint := (select id from categories where tag_prefix = 'LAP');
+  lap integer := (select id from categories where tag_prefix = 'LAP');
   e1 uuid; l1 uuid; l2 uuid; tags text[]; no text; f_id bigint; job text; stock bigint;
 begin
   perform pg_temp.check(current_date <> today, 'the test session''s own date differs from Colombo''s');

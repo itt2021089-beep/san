@@ -1461,12 +1461,12 @@ export type Database = {
         Args: { p_feature: string; p_org: number }
         Returns: boolean
       }
+      _int_array: { Args: { p: Json }; Returns: number[] }
       _only_org_id: { Args: Record<PropertyKey, never>; Returns: number }
       _org_today: { Args: { p_at?: string; p_org: number }; Returns: string }
       _qr_hourly_ceiling: { Args: Record<PropertyKey, never>; Returns: number }
       _require_admin: { Args: Record<PropertyKey, never>; Returns: undefined }
       _restore_asset_moves: { Args: { p_previous: string }; Returns: undefined }
-      _smallint_array: { Args: { p: Json }; Returns: number[] }
       _status_label: { Args: { p_status: string }; Returns: string }
       _template: { Args: { p_key: string }; Returns: Json }
       add_assets: {

@@ -48,11 +48,11 @@ do $$
 declare
   admin_id  uuid := 'e0000000-0000-0000-0000-000000000001';
   viewer_id uuid := 'e0000000-0000-0000-0000-000000000002';
-  lap smallint := (select id from categories where tag_prefix = 'LAP');
-  sales smallint;
-  travel smallint;
-  charger smallint := (select id from accessory_types where name = 'Charger');
-  bag smallint := (select id from accessory_types where name = 'Bag');
+  lap integer := (select id from categories where tag_prefix = 'LAP');
+  sales integer;
+  travel integer;
+  charger integer := (select id from accessory_types where name = 'Charger');
+  bag integer := (select id from accessory_types where name = 'Bag');
   e1 uuid; tags text[]; l1 uuid; l2 uuid; l3 uuid; n int; r record;
 begin
   perform pg_temp.act_as(admin_id);
@@ -83,13 +83,13 @@ begin
   perform pg_temp.check((select department_id from assets where id = l1) is null, 'no department: their items become Common');
 
   -- change_asset_department: shared items only.
-  perform pg_temp.expect_error(format('select change_asset_department(%L, %s::smallint)', l1, sales),
+  perform pg_temp.expect_error(format('select change_asset_department(%L, %s::integer)', l1, sales),
     '%follows its holder%', 'a held item follows its holder, so it cannot be moved on its own');
   perform change_asset_department(l3, sales, 'Printer room');
   perform pg_temp.check((select department_id from assets where id = l3) = sales, 'a shared item changes department');
   perform pg_temp.check((select to_text from change_log where asset_id = l3 order by id desc limit 1) = 'Test Sales',
     'and the Change Log says so');
-  perform pg_temp.expect_error(format('select change_asset_department(%L, %s::smallint)', l3, sales), '%Nothing to change%',
+  perform pg_temp.expect_error(format('select change_asset_department(%L, %s::integer)', l3, sales), '%Nothing to change%',
     'the same department again is refused');
 
   -- change_asset_status.
@@ -132,14 +132,14 @@ begin
 
   -- set_asset_accessories: a correction, no stock movement.
   select count(*) into n from stock_movements;
-  perform set_asset_accessories(l3, array[charger, bag]::smallint[]);
+  perform set_asset_accessories(l3, array[charger, bag]::integer[]);
   perform pg_temp.check((select count(*) from asset_accessories where asset_id = l3) = 2, 'accessories set');
-  perform set_asset_accessories(l3, array[charger]::smallint[]);
+  perform set_asset_accessories(l3, array[charger]::integer[]);
   perform pg_temp.check((select array_agg(accessory_type_id) from asset_accessories where asset_id = l3) = array[charger],
     'an unticked accessory comes off');
   perform pg_temp.check((select count(*) from stock_movements) = n, 'a correction moves no stock');
   select count(*) into n from change_log where asset_id = l3 and change_type = 'accessories_changed';
-  perform set_asset_accessories(l3, array[charger]::smallint[]);
+  perform set_asset_accessories(l3, array[charger]::integer[]);
   perform pg_temp.check((select count(*) from change_log where asset_id = l3 and change_type = 'accessories_changed') = n,
     'saving the same accessories again writes no row');
   reset role;
@@ -150,7 +150,7 @@ begin
   perform pg_temp.expect_error(format('select change_asset_department(%L, null)', l3), '%not allowed%', 'viewer: change_asset_department');
   perform pg_temp.expect_error(format('select set_asset_accessories(%L, null)', l3), '%not allowed%', 'viewer: set_asset_accessories');
   -- RLS filters a viewer's update to nothing (no error, 0 rows), so the check below is what counts.
-  execute format('update employees set department_id = %s::smallint where id = %L', sales, e1);
+  execute format('update employees set department_id = %s::integer where id = %L', sales, e1);
   reset role;
   perform pg_temp.check((select department_id from employees where id = e1) is null, 'and the person is unchanged');
   perform pg_temp.act_as(null);

@@ -114,7 +114,7 @@ create function pg_temp.fill(p_admin uuid, p_staff text, p_name text, p_make tex
 language plpgsql as $$
 declare
   org integer;
-  sales smallint; lap smallint; acu smallint; charger smallint; mouse smallint;
+  sales integer; lap integer; acu integer; charger integer; mouse integer;
   e1 uuid; e2 uuid; tags text[]; l1 uuid; l2 uuid; ac uuid; f bigint; v bigint; s bigint;
   pfx text;
 begin
@@ -363,10 +363,10 @@ begin
   select string_agg(format('%s=%s', v.tbl, v.n), ',' order by v.tbl) into before_a from pg_temp.visible(a_org) v;
   perform pg_temp.act_as('b0000000-0000-0000-0000-00000000000a');
 
-  perform pg_temp.expect_error(format('select next_asset_tag(%s::smallint)', (select v from ids where k = 'lap' || a_org)), 'Unknown category%', 'next_asset_tag on A''s category');
-  perform pg_temp.expect_error(format('select add_assets(%s::smallint, 1)', (select v from ids where k = 'lap' || a_org)), 'Unknown or inactive category%', 'add_assets in A''s category');
-  perform pg_temp.expect_error(format($q$select add_assets(%s::smallint, 1, '{"department_id": %s}')$q$, (select v from ids where k = 'lap' || b_org), (select v from ids where k = 'sales' || a_org)), 'Unknown department%', 'add_assets into A''s department');
-  perform pg_temp.expect_error(format($q$select add_assets(%s::smallint, 1, '{"supplier_id": %s}')$q$, (select v from ids where k = 'lap' || b_org), (select v from ids where k = 'vendor' || a_org)), 'Unknown supplier%', 'add_assets from A''s supplier');
+  perform pg_temp.expect_error(format('select next_asset_tag(%s::integer)', (select v from ids where k = 'lap' || a_org)), 'Unknown category%', 'next_asset_tag on A''s category');
+  perform pg_temp.expect_error(format('select add_assets(%s::integer, 1)', (select v from ids where k = 'lap' || a_org)), 'Unknown or inactive category%', 'add_assets in A''s category');
+  perform pg_temp.expect_error(format($q$select add_assets(%s::integer, 1, '{"department_id": %s}')$q$, (select v from ids where k = 'lap' || b_org), (select v from ids where k = 'sales' || a_org)), 'Unknown department%', 'add_assets into A''s department');
+  perform pg_temp.expect_error(format($q$select add_assets(%s::integer, 1, '{"supplier_id": %s}')$q$, (select v from ids where k = 'lap' || b_org), (select v from ids where k = 'vendor' || a_org)), 'Unknown supplier%', 'add_assets from A''s supplier');
 
   perform pg_temp.expect_error(format($q$select issue_assets(%L, '[{"asset_id": "%s"}]')$q$, a_e2, b_l2), 'Unknown employee%', 'issue to A''s person');
   perform pg_temp.expect_error(format($q$select issue_assets(%L, '[{"asset_id": "%s"}]')$q$, b_e2, a_l2), 'Unknown asset%', 'issue A''s laptop');
@@ -377,9 +377,9 @@ begin
   perform pg_temp.expect_error(format('select transfer_assets(%L, %L, array[%L]::uuid[])', b_e1, b_e2, a_l1), 'One or more assets were not found%', 'transfer A''s laptop');
   perform pg_temp.expect_error(format($q$select change_asset_status(%L, 'lost_stolen', 'x')$q$, a_l2), 'Unknown asset%', 'change A''s status');
   perform pg_temp.expect_error(format('select change_asset_department(%L, null)', a_ac), 'Unknown asset%', 'change A''s department');
-  perform pg_temp.expect_error(format('select change_asset_department(%L, %s::smallint)', b_ac, (select v from ids where k = 'sales' || a_org)), 'Unknown department%', 'move B''s AC into A''s department');
+  perform pg_temp.expect_error(format('select change_asset_department(%L, %s::integer)', b_ac, (select v from ids where k = 'sales' || a_org)), 'Unknown department%', 'move B''s AC into A''s department');
   perform pg_temp.expect_error(format($q$select set_asset_accessories(%L, '{}')$q$, a_l1), 'Unknown asset%', 'correct A''s accessories');
-  perform pg_temp.expect_error(format($q$select set_asset_accessories(%L, array[%s]::smallint[])$q$, b_l2, (select v from ids where k = 'charger' || a_org)), 'Unknown accessory%', 'give B''s laptop A''s accessory');
+  perform pg_temp.expect_error(format($q$select set_asset_accessories(%L, array[%s]::integer[])$q$, b_l2, (select v from ids where k = 'charger' || a_org)), 'Unknown accessory%', 'give B''s laptop A''s accessory');
   perform pg_temp.expect_error(format($q$select retire_asset(%L, 'x')$q$, a_l2), 'Unknown asset%', 'retire A''s laptop');
   perform pg_temp.expect_error(format($q$select dispose_asset(%L, 'x')$q$, a_l2), 'Unknown asset%', 'dispose of A''s laptop');
   perform pg_temp.expect_error(format('select send_for_repair(%L)', a_l2), 'Unknown asset%', 'send A''s laptop for repair');

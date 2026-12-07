@@ -47,11 +47,11 @@ do $$
 declare
   admin_id  uuid := 'a0000000-0000-0000-0000-000000000001';
   viewer_id uuid := 'a0000000-0000-0000-0000-000000000002';
-  lap smallint := (select id from categories where tag_prefix = 'LAP');
-  acu smallint := (select id from categories where tag_prefix = 'ACU');
-  charger smallint := (select id from accessory_types where name = 'Charger');
+  lap integer := (select id from categories where tag_prefix = 'LAP');
+  acu integer := (select id from categories where tag_prefix = 'ACU');
+  charger integer := (select id from accessory_types where name = 'Charger');
   today date := (now() at time zone 'Asia/Colombo')::date;
-  e1 uuid; travel smallint;
+  e1 uuid; travel integer;
   l1 uuid; l2 uuid; ac1 uuid; ac2 uuid; ac3 uuid;
   job text; r record; fno text; n int;
 begin
