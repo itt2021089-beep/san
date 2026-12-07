@@ -424,10 +424,33 @@ setup_completed_at        timestamptz            -- null = the admin is taken th
                                                  -- wizard; the phase 3 migration filled it for
                                                  -- every company that already had an asset or
                                                  -- a person
+-- Phase 4 (20261207010000_features_and_wording.sql). Off means hidden, never deleted.
+feature_faults            boolean not null default true    -- Faults page, Log a fault, reminders
+feature_qr_reports        boolean not null default true    -- QR fault reports; check: needs
+                                                           -- feature_faults
+feature_service           boolean not null default true    -- service jobs
+feature_stock             boolean not null default true    -- consumables, and stock moves at
+                                                           -- issue / return
+feature_handover          boolean not null default true    -- HO- handover forms
+feature_photos            boolean not null default true    -- asset and report photos
+labels                    jsonb not null default '{}'      -- only renamed words:
+                          -- {"status": {"in_use": "Issued"}, "condition": {...},
+                          --  "fault_status": {...}}; keys must be real codes, each word 1–30
+                          -- chars, trimmed, and no two codes in a list share a word (case
+                          -- ignored, defaults included). Change Log types are never renamed.
+department_word           text not null default 'Department'    -- 1–30 chars; Class, Ward, ...
+department_word_plural    text not null default 'Departments'   -- 1–30 chars
+clearance_title           text not null default 'IT Clearance: leaving the company'  -- 1–100
+clearance_acknowledgement text[] not null        -- 1–12 sentences, each 1–300 chars
+label_line                text not null default 'Scan to report a problem'   -- 1–40 chars, under
+                                                                             -- the QR code
+report_thanks             text not null default 'Thank you. IT has been told.'  -- 1–200 chars,
+                                                 -- the public page after a report
 created_at                timestamptz not null default now()
 updated_at                timestamptz            -- set by the trigger on every update
 (phase 1's organizations_one_row index is gone: one row per company.)
-trigger organizations_validate (security definer): a real timezone, no blank sentence, and a
+trigger organizations_validate (security definer): a real timezone, no blank sentence (handover
+  or clearance), labels shaped as above (`_check_labels`, SAN's words from `_default_labels()`), and a
   new logo_path must be in this company's own folder and already uploaded to `branding`;
   keeps created_at, sets updated_at.
 trigger organizations_locks (security definer): refuses a new company_code once any asset

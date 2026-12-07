@@ -787,20 +787,33 @@ export type Database = {
       }
       organizations: {
         Row: {
+          clearance_acknowledgement: string[]
+          clearance_title: string
           company_code: string
           created_at: string
           currency_code: string
           date_format: string
+          department_word: string
+          department_word_plural: string
+          feature_faults: boolean
+          feature_handover: boolean
+          feature_photos: boolean
+          feature_qr_reports: boolean
+          feature_service: boolean
+          feature_stock: boolean
           handover_acknowledgement: string[]
           handover_company_line: string | null
           handover_title: string
           id: number
+          label_line: string
+          labels: NonNullable<Json>
           logo_path: string | null
           main_colour: string
           name: string
           reminder_window_days: number
           report_rate_limit: number
           report_rate_limit_total: number
+          report_thanks: string
           setup_completed_at: string | null
           short_name: string
           staff_id_type: string
@@ -809,20 +822,33 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          clearance_acknowledgement?: string[]
+          clearance_title?: string
           company_code: string
           created_at?: string
           currency_code?: string
           date_format?: string
+          department_word?: string
+          department_word_plural?: string
+          feature_faults?: boolean
+          feature_handover?: boolean
+          feature_photos?: boolean
+          feature_qr_reports?: boolean
+          feature_service?: boolean
+          feature_stock?: boolean
           handover_acknowledgement?: string[]
           handover_company_line?: string | null
           handover_title?: string
           id?: never
+          label_line?: string
+          labels?: NonNullable<Json>
           logo_path?: string | null
           main_colour?: string
           name: string
           reminder_window_days?: number
           report_rate_limit?: number
           report_rate_limit_total?: number
+          report_thanks?: string
           setup_completed_at?: string | null
           short_name: string
           staff_id_type?: string
@@ -830,20 +856,33 @@ export type Database = {
           updated_at?: string | null
         }
         Update: {
+          clearance_acknowledgement?: string[]
+          clearance_title?: string
           company_code?: string
           created_at?: string
           currency_code?: string
           date_format?: string
+          department_word?: string
+          department_word_plural?: string
+          feature_faults?: boolean
+          feature_handover?: boolean
+          feature_photos?: boolean
+          feature_qr_reports?: boolean
+          feature_service?: boolean
+          feature_stock?: boolean
           handover_acknowledgement?: string[]
           handover_company_line?: string | null
           handover_title?: string
           id?: never
+          label_line?: string
+          labels?: NonNullable<Json>
           logo_path?: string | null
           main_colour?: string
           name?: string
           reminder_window_days?: number
           report_rate_limit?: number
           report_rate_limit_total?: number
+          report_thanks?: string
           setup_completed_at?: string | null
           short_name?: string
           staff_id_type?: string
@@ -1404,7 +1443,9 @@ export type Database = {
       }
       _allow_asset_moves: { Args: Record<PropertyKey, never>; Returns: string }
       _apply_template: { Args: { p_key: string; p_org: number }; Returns: Json }
+      _check_labels: { Args: { p: Json }; Returns: undefined }
       _clean_tag: { Args: { p_tag: string }; Returns: string }
+      _default_labels: { Args: Record<PropertyKey, never>; Returns: Json }
       _default_org_id: { Args: Record<PropertyKey, never>; Returns: number }
       _department_name: { Args: { p_id: number }; Returns: string }
       _end_of_life: {
