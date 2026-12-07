@@ -1,7 +1,8 @@
 import { useQueryClient } from '@tanstack/react-query'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 
-import { isUserRole, type Profile } from '@/lib/db'
+import { isUserRole, type Profile, type UserRole } from '@/lib/db'
+import type { DemoKind } from '@/lib/demo'
 import { supabase } from '@/lib/supabase'
 
 import { AuthContext, type AuthState } from './auth-context'
@@ -22,6 +23,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [loading, setLoading] = useState(true)
   const [userId, setUserId] = useState<string | null>(null)
   const [email, setEmail] = useState<string | null>(null)
+  const [isAnonymous, setIsAnonymous] = useState(false)
   const [profile, setProfile] = useState<Profile | null>(null)
   const [profileError, setProfileError] = useState(false)
   // Bumped by retryProfile() to run the effect's session read again.
@@ -40,7 +42,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     let cancelled = false
 
-    async function applySession(id: string | null, mail: string | null) {
+    async function applySession(id: string | null, mail: string | null, anon: boolean) {
       if (cancelled) return
       if (id !== lastUser.current) {
         queryClient.clear()
@@ -48,6 +50,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       }
       setUserId(id)
       setEmail(mail)
+      setIsAnonymous(anon)
       setProfileError(false)
       if (!id) {
         setProfile(null)
@@ -70,12 +73,14 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     }
 
     supabase.auth.getSession().then(({ data }) => {
-      void applySession(data.session?.user.id ?? null, data.session?.user.email ?? null)
+      const u = data.session?.user
+      void applySession(u?.id ?? null, u?.email ?? null, !!u?.is_anonymous)
     })
 
     const { data: sub } = supabase.auth.onAuthStateChange((_event, session) => {
       setLoading(true)
-      void applySession(session?.user.id ?? null, session?.user.email ?? null)
+      const u = session?.user
+      void applySession(u?.id ?? null, u?.email ?? null, !!u?.is_anonymous)
     })
 
     return () => {
@@ -89,6 +94,32 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     if (error) throw error
   }, [])
 
+  // The demo (phase 5): an anonymous sign-in, then a sandbox company of the visitor's own. The
+  // profile is read again once the company exists.
+  const startDemo = useCallback(
+    async (kind: DemoKind) => {
+      const { data } = await supabase.auth.getSession()
+      if (!data.session) {
+        const { error } = await supabase.auth.signInAnonymously()
+        if (error) throw error
+      }
+      const { error } = await supabase.rpc('start_demo', { p_kind: kind })
+      if (error) throw error
+      retryProfile()
+    },
+    [retryProfile],
+  )
+
+  const setDemoRole = useCallback(
+    async (role: UserRole) => {
+      const { error } = await supabase.rpc('set_demo_role', { p_role: role })
+      if (error) throw error
+      queryClient.clear()
+      retryProfile()
+    },
+    [queryClient, retryProfile],
+  )
+
   const signOut = useCallback(async () => {
     const { error } = await supabase.auth.signOut()
     if (error) throw error
@@ -96,8 +127,32 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   }, [queryClient])
 
   const value = useMemo<AuthState>(
-    () => ({ loading, userId, email, profile, profileError, retryProfile, signIn, signOut }),
-    [loading, userId, email, profile, profileError, retryProfile, signIn, signOut],
+    () => ({
+      loading,
+      userId,
+      email,
+      isAnonymous,
+      profile,
+      profileError,
+      retryProfile,
+      signIn,
+      signOut,
+      startDemo,
+      setDemoRole,
+    }),
+    [
+      loading,
+      userId,
+      email,
+      isAnonymous,
+      profile,
+      profileError,
+      retryProfile,
+      signIn,
+      signOut,
+      startDemo,
+      setDemoRole,
+    ],
   )
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>

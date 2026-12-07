@@ -2,7 +2,9 @@
 
 Phase 1 plan approved by Sahan on 28/11/2026. Phase 2 plan approved on 05/12/2026, built and merged the
 same day. Phase 3 plan approved on 05/12/2026 ("start phase 3"), built and merged the same day.
-Phase 4 plan approved on 07/12/2026 ("Approved, start building") and built the same day, in review.
+Phase 4 plan approved on 07/12/2026 ("Approved, start building"), built and merged the same day.
+Phase 5 plan approved on 07/12/2026 ("Approved, start building"), steps 1 to 6 built the same day;
+putting the demo online (step 7) is the owner's.
 
 **SAN** is the general product built from Phoenix Inventory, for any company's IT and asset
 tracking. Agreed on 28/11/2026:
@@ -15,7 +17,7 @@ The five phases:
 1. **Clean repo, Phoenix's details become settings** (done).
 2. **Many companies**, with tests proving none can see another (done).
 3. **Setup wizard**, industry templates and Excel column matching (done).
-4. **Features on or off**, and document and vocabulary wording (built, in review).
+4. **Features on or off**, and document and vocabulary wording (done).
 5. **Public demo** with sandbox companies, and a case-study page.
 
 The Phoenix app, its repo and its two Supabase projects don't change at any point.
@@ -714,6 +716,125 @@ Each step is one commit (or a small run) with lint, tests and build green; any m
 - Features per user or per department: switches are per company.
 - New features (contracts, licences, check-in reminders by email): SAN still sends no email.
 - The public demo and sandboxes (phase 5).
+
+---
+
+## Phase 5 goal (approved 07/12/2026)
+
+**Anyone can try SAN in a minute, without an account, and see why it exists.** Today trying SAN
+means cloning the repo and running Docker. Phase 5 adds:
+
+1. **A public demo:** one button gives each visitor their own sandbox company, filled with
+   made-up equipment and people, where they are the admin. Nobody sees anyone else's sandbox,
+   and sandboxes clean themselves up.
+2. **A case-study page:** a short public page on where SAN came from (an IT team replacing an
+   Excel workbook and a paper form) and what it does.
+
+The demo is the same code as every self-hosted copy, switched on by one database setting and
+one build setting. A self-hosted copy never shows a demo button and can't make sandboxes.
+
+**Phase 5 is done when:**
+- [x] "Try the demo" on the sign-in page of the demo build makes a sandbox company and opens it,
+      signed in, in a few seconds, with no email, password or card.
+- [x] A visitor is the admin of their sandbox and of nothing else; `tenancy.sql` and a new
+      `demo.sql` suite prove a sandbox can't read or change another sandbox or a real company.
+- [x] In a copy where the demo is off (every self-hosted copy), no demo button shows and the
+      sandbox function refuses, enforced in SQL.
+- [x] Sandboxes older than 24 hours are removed with everything in them, and there's a ceiling
+      on how many can be made per hour and how many exist at once.
+- [x] The case-study page is public, plain and has no Phoenix data: no names, numbers or
+      screenshots from it.
+- [ ] Lint, unit tests, build, every SQL suite, `npm run test:rls` and the leak scan pass,
+      locally and in CI.
+
+---
+
+## Decisions in phase 5 (please confirm or change)
+
+1. **Everything is built and tested on the local Supabase and in CI.** Putting the demo online
+   needs a cloud Supabase project and a static host; the plan ends with a checklist for you to
+   do that (`docs/DEMO.md`). I don't create or touch any cloud project or hosting.
+   - Your current Supabase account's two free projects are Phoenix's, so the demo needs a
+     **separate free Supabase account** (no card). Hosting is a second free Cloudflare Pages (or
+     Netlify) site from the same repo.
+2. **Visitors sign in with Supabase's anonymous sign-in** (built in, free, no email, rate-limited
+   per IP by Supabase). It is off in every copy unless turned on; only the demo project turns it
+   on. The visitor's browser keeps the session, so coming back the same day reopens their sandbox.
+3. **The demo is switched on in two places, both off by default:**
+   - in the database, a one-row `instance_settings` table (`demo_enabled`, set only in the SQL
+     editor, never from the app); `start_demo()` refuses when it's off;
+   - in the build, `VITE_DEMO=true`, which shows the demo button and banner.
+   Either one alone does nothing.
+4. **`start_demo(p_kind)`** (security definer) makes the sandbox in one transaction:
+   - refuses unless the caller is an anonymous user with no profile yet, and the demo is on;
+   - refuses past the ceilings: 60 new sandboxes an hour and 300 at once (settings in
+     `instance_settings`);
+   - calls `create_organization` (code `DM` + 3 letters, name "Demo company"), makes the
+     caller its admin, marks the company `is_sandbox` with `expires_at = now() + 24h`;
+   - `p_kind = 'filled'` loads the made-up example data (the same people and assets as
+     `supabase/demo.sql`, moved into a function so both share it), setup marked done;
+     `p_kind = 'empty'` starts at the setup wizard, to try setup and import.
+5. **Two buttons:** "Explore a filled-in company" and "Start empty and set it up".
+6. **A banner on every demo screen:** "Demo company: made-up data, removed after 24 hours. Don't
+   enter real names or ID numbers." with a "Start over" link (a fresh sandbox).
+7. **"View as a manager"** in the demo banner switches the visitor between admin and viewer in
+   their own sandbox (`set_demo_role`, sandbox only), so they can see what managers and HR see.
+8. **Photos are off in sandboxes** (the phase 4 switch), so the free 1 GB of storage can't be
+   filled. The visitor can't turn them on: in a sandbox the photos switch is locked off in SQL.
+   Logo upload is off too.
+9. **Cleanup** is `purge_demo_sandboxes()`, run hourly by `pg_cron` (included in Supabase's free
+   plan). It deletes expired sandbox companies with all their rows and the anonymous users.
+   - This is the **one place SAN deletes data**, so it is fenced: it touches only rows of
+     companies with `is_sandbox = true` and `expires_at` in the past, and refuses unless the
+     demo is on. A real company can't be marked a sandbox from the app. (Please confirm this
+     exception to "never delete".)
+10. **Widen the small ids first.** `categories`, `departments` and `accessory_types` have
+    `smallint` ids (32,767 rows across the database); a sandbox uses about 30, so a busy demo
+    would run out. They become `integer`, with their foreign keys, in a migration of their own.
+11. **The case-study page** is `/about`, public in every build, linked from the sign-in page:
+    the problem (hand-filled Excel and a paper handover form), what SAN changed (less typing,
+    QR labels, one log that can't disagree with the asset), how it's built, and links to the
+    demo and the repo. It says SAN started inside a real company's IT team **without naming
+    it**, and uses no figures or screenshots from there. Screenshots come from the demo's
+    made-up data. (If you want Phoenix named, say so and give me the exact wording.)
+12. **The demo project's QR links** point at the demo site, and the public report page works on
+    sandbox assets like on real ones, under the same rate limits.
+
+No new dependencies.
+
+---
+
+## Phase 5 steps
+
+Each step is one commit (or a small run) with lint, tests and build green; any migration gets
+`docs/SCHEMA.md` and the generated types in the same commit, and the RLS checklist is run.
+
+1. [x] **Wider ids.** `categories`, `departments`, `accessory_types` (and every column pointing
+   at them) from `smallint` to `integer`; all suites green.
+2. [x] **Instance settings and sandboxes.** `instance_settings`, `organizations.is_sandbox` and
+   `expires_at`, the example data as a function, `start_demo`, `set_demo_role`, the locks
+   (photos, logo); SQL suite `demo.sql`; `tenancy.sql` gains two sandboxes.
+3. [x] **Cleanup.** `purge_demo_sandboxes()` and its `pg_cron` schedule (only when the demo is
+   on); `demo.sql` proves it removes only expired sandboxes, with their users and rows.
+4. [x] **Demo in the app.** `VITE_DEMO`, the two buttons on the sign-in page, anonymous sign-in,
+   the banner with "Start over" and "View as a manager"; local Supabase config turns anonymous
+   sign-in on for development only; unit tests.
+5. [x] **Case-study page** `/about`, linked from the sign-in page and the README.
+6. [x] **Docs.** `docs/DEMO.md` (the cloud checklist: new Supabase account and project,
+   migrations, `demo_enabled`, anonymous sign-in, pg_cron, Cloudflare Pages with `VITE_DEMO`),
+   SCHEMA, README (features, roadmap, demo link placeholder), this plan ticked. `npm run smoke`
+   gained `SMOKE_DEMO=1` for the demo project, whose sign-ups must stay on for anonymous visitors
+   (every other provider off instead), and its tag-lookup allow-list now has the phase 4 report
+   switches (`qr_reports`, `photos`, `report_thanks`).
+7. [ ] **You:** follow `docs/DEMO.md` to put it online, then `npm run smoke` against it. I can
+   walk you through it, but I won't sign in to or change any cloud account.
+
+## Not in phase 5
+- Sign-up for real companies, billing or hosting other companies' real data: real companies
+  still run their own copy.
+- Email of any kind.
+- Keeping a sandbox past 24 hours, or turning a sandbox into a real company.
+- A marketing site beyond the one case-study page.
 
 ---
 

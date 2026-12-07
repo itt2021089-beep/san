@@ -52,13 +52,13 @@ do $$
 declare
   admin_id  uuid := 'a0000000-0000-0000-0000-000000000001';
   viewer_id uuid := 'a0000000-0000-0000-0000-000000000002';
-  lap  smallint := (select id from categories where tag_prefix = 'LAP');
-  hst  smallint := (select id from categories where tag_prefix = 'HST');
-  charger smallint := (select id from accessory_types where name = 'Charger');
-  mouse   smallint := (select id from accessory_types where name = 'Mouse');
+  lap  integer := (select id from categories where tag_prefix = 'LAP');
+  hst  integer := (select id from categories where tag_prefix = 'HST');
+  charger integer := (select id from accessory_types where name = 'Charger');
+  mouse   integer := (select id from accessory_types where name = 'Mouse');
   mouse_stock bigint;
-  travel  smallint;
-  sales   smallint;
+  travel  integer;
+  sales   integer;
   e1 uuid; e2 uuid;
   tags text[]; l1 uuid; l2 uuid; h1 uuid;
   form text; r record; n int; moves int;
@@ -304,8 +304,8 @@ begin
     'not allowed', 'viewer cannot move stock');
   perform pg_temp.expect_error(format($q$insert into fault_log (asset_id, description) values (%L, 'x')$q$, h1),
     '%row-level security%', 'viewer cannot open a fault');
-  perform pg_temp.expect_error(format($q$select add_assets(%s::smallint, 1)$q$, lap), 'not allowed', 'viewer add_assets');
-  perform pg_temp.expect_error(format($q$select next_asset_tag(%s::smallint)$q$, lap), 'not allowed', 'viewer next_asset_tag');
+  perform pg_temp.expect_error(format($q$select add_assets(%s::integer, 1)$q$, lap), 'not allowed', 'viewer add_assets');
+  perform pg_temp.expect_error(format($q$select next_asset_tag(%s::integer)$q$, lap), 'not allowed', 'viewer next_asset_tag');
   perform pg_temp.expect_error(format($q$select issue_assets(%L, '[]')$q$, e2), 'not allowed', 'viewer issue_assets');
   perform pg_temp.expect_error($q$select return_assets('[]')$q$, 'not allowed', 'viewer return_assets');
   perform pg_temp.expect_error(format($q$select transfer_assets(%L, %L, '{}')$q$, e1, e2), 'not allowed', 'viewer transfer_assets');

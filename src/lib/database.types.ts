@@ -795,6 +795,7 @@ export type Database = {
           date_format: string
           department_word: string
           department_word_plural: string
+          expires_at: string | null
           feature_faults: boolean
           feature_handover: boolean
           feature_photos: boolean
@@ -805,6 +806,7 @@ export type Database = {
           handover_company_line: string | null
           handover_title: string
           id: number
+          is_sandbox: boolean
           label_line: string
           labels: NonNullable<Json>
           logo_path: string | null
@@ -830,6 +832,7 @@ export type Database = {
           date_format?: string
           department_word?: string
           department_word_plural?: string
+          expires_at?: string | null
           feature_faults?: boolean
           feature_handover?: boolean
           feature_photos?: boolean
@@ -840,6 +843,7 @@ export type Database = {
           handover_company_line?: string | null
           handover_title?: string
           id?: never
+          is_sandbox?: boolean
           label_line?: string
           labels?: NonNullable<Json>
           logo_path?: string | null
@@ -864,6 +868,7 @@ export type Database = {
           date_format?: string
           department_word?: string
           department_word_plural?: string
+          expires_at?: string | null
           feature_faults?: boolean
           feature_handover?: boolean
           feature_photos?: boolean
@@ -874,6 +879,7 @@ export type Database = {
           handover_company_line?: string | null
           handover_title?: string
           id?: never
+          is_sandbox?: boolean
           label_line?: string
           labels?: NonNullable<Json>
           logo_path?: string | null
@@ -1461,12 +1467,17 @@ export type Database = {
         Args: { p_feature: string; p_org: number }
         Returns: boolean
       }
+      _in_sandbox: { Args: Record<PropertyKey, never>; Returns: boolean }
+      _int_array: { Args: { p: Json }; Returns: number[] }
+      _load_example_data: {
+        Args: Record<PropertyKey, never>
+        Returns: undefined
+      }
       _only_org_id: { Args: Record<PropertyKey, never>; Returns: number }
       _org_today: { Args: { p_at?: string; p_org: number }; Returns: string }
       _qr_hourly_ceiling: { Args: Record<PropertyKey, never>; Returns: number }
       _require_admin: { Args: Record<PropertyKey, never>; Returns: undefined }
       _restore_asset_moves: { Args: { p_previous: string }; Returns: undefined }
-      _smallint_array: { Args: { p: Json }; Returns: number[] }
       _status_label: { Args: { p_status: string }; Returns: string }
       _template: { Args: { p_key: string }; Returns: Json }
       add_assets: {
@@ -1571,6 +1582,10 @@ export type Database = {
       org_timezone: { Args: Record<PropertyKey, never>; Returns: string }
       org_today: { Args: { p_at?: string }; Returns: string }
       ping: { Args: Record<PropertyKey, never>; Returns: number }
+      purge_demo_sandboxes: {
+        Args: Record<PropertyKey, never>
+        Returns: number
+      }
       record_service_job: {
         Args: { p_header: Json; p_lines: Json }
         Returns: string
@@ -1604,7 +1619,9 @@ export type Database = {
         Args: { p_accessory_type_ids: number[]; p_asset_id: string }
         Returns: undefined
       }
+      set_demo_role: { Args: { p_role: string }; Returns: undefined }
       staff_id_rule: { Args: { p_type: string }; Returns: string }
+      start_demo: { Args: { p_kind: string }; Returns: number }
       submit_fault_report: {
         Args: {
           p_description: string

@@ -46,8 +46,8 @@ do $$
 declare
   admin_id  uuid := 'a0000000-0000-0000-0000-000000000001';
   viewer_id uuid := 'a0000000-0000-0000-0000-000000000002';
-  lap smallint := (select id from categories where tag_prefix = 'LAP');
-  acu smallint := (select id from categories where tag_prefix = 'ACU');
+  lap integer := (select id from categories where tag_prefix = 'LAP');
+  acu integer := (select id from categories where tag_prefix = 'ACU');
   e1 uuid;
   vendor bigint;
   l1 uuid; l2 uuid; ac1 uuid; ac2 uuid;

@@ -48,8 +48,8 @@ declare
   viewer_id uuid := 'f4000000-0000-0000-0000-000000000002';
   o organizations;
   n integer;
-  lap   smallint := (select id from categories where tag_prefix = 'LAP');
-  mouse smallint := (select id from accessory_types where name = 'Mouse');
+  lap   integer := (select id from categories where tag_prefix = 'LAP');
+  mouse integer := (select id from accessory_types where name = 'Mouse');
   stock bigint;
   e1    uuid;
   tags  text[];

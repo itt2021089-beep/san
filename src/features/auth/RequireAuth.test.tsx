@@ -20,11 +20,14 @@ function renderGuard(state: Partial<AuthState>) {
     loading: false,
     userId: null,
     email: null,
+    isAnonymous: false,
     profile: null,
     profileError: false,
     retryProfile: vi.fn(),
     signIn: vi.fn(),
     signOut: vi.fn(),
+    startDemo: vi.fn(),
+    setDemoRole: vi.fn(),
     ...state,
   }
 

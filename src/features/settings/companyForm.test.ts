@@ -50,6 +50,8 @@ const row: Organization = {
   report_thanks: 'Thank you. IT has been told.',
   created_at: '2026-11-28T00:00:00Z',
   updated_at: null,
+  is_sandbox: false,
+  expires_at: null,
 }
 
 const schema = companySchema(['UTC', 'Europe/London', 'Asia/Colombo'])

@@ -23,6 +23,13 @@ migration files after it:
   `create_organization` takes one.
 - `20261205080000_import_any_layout.sql` (phase 3): `import_workbook` takes any layout's
   payload (new tags with the old one kept, departments, purchase details, Received rows).
+- `20261207030000_wider_ids.sql` (phase 5): categories, departments and accessory types (and
+  every column pointing at them) have `integer` ids, not `smallint`.
+- `20261207040000_demo_sandboxes.sql` (phase 5): `private.instance_settings`, sandbox companies
+  (`organizations.is_sandbox`, `expires_at`), `start_demo`, `set_demo_role` and
+  `_load_example_data`. See [The public demo](#the-public-demo-phase-5).
+- `20261207050000_demo_cleanup.sql` (phase 5): `purge_demo_sandboxes()`, run hourly by pg_cron,
+  and `private.set_demo(on)`, which switches the demo and its schedule together.
 
 Notation used below:
 
@@ -68,6 +75,40 @@ One database holds any number of companies, each walled off from the others.
 - `supabase/tests/tenancy.sql` proves the wall: two companies, every table and view, every
   action, storage and the QR page.
 
+## The public demo (phase 5)
+
+The demo is the same code as every copy, switched on in two places, both off by default: the
+database (`private.instance_settings.demo_enabled`, set in the SQL editor) and the build
+(`VITE_DEMO=true`). Either alone does nothing. Putting it online: [DEMO.md](DEMO.md).
+
+```
+private.instance_settings   -- one row (id = true); schema private, not reachable through the API
+demo_enabled        boolean not null default false
+demo_hourly_limit   integer not null default 60    -- new sandboxes an hour, across the database
+demo_max_sandboxes  integer not null default 300   -- sandboxes at once
+demo_hours          integer not null default 24    -- how long a sandbox lives
+```
+
+- **A sandbox** is a company with `is_sandbox` and `expires_at`, made by `start_demo` for an
+  anonymous visitor (Supabase anonymous sign-in, `auth.users.is_anonymous`), who becomes its
+  admin. It is walled off like any company (`supabase/tests/demo.sql`, `tenancy.sql`).
+- **Locked in a sandbox:** photos (`feature_photos` stays false) and the logo, and the storage
+  policies refuse uploads (`_in_sandbox()`), so the free storage can't fill up.
+- **Example data:** `_load_example_data()` fills the caller's empty company with the made-up
+  example (15 people, 40 assets and their Change Log) through the same functions as the app.
+  `supabase/demo.sql` and `start_demo('filled')` both use it. No API grant.
+- **Switching it on or off:** `select private.set_demo(true);` in the SQL editor sets
+  `demo_enabled`, creates the `pg_cron` extension if needed and schedules job `san-purge-demo`
+  (minute 7 of every hour); `private.set_demo(false)` turns it off and removes the job.
+- **Cleanup, the one place SAN deletes data.** `purge_demo_sandboxes()` removes every company
+  with `is_sandbox` and `expires_at` in the past: its rows in every table, its visitors'
+  anonymous accounts (`auth.users`, which takes their profiles), and anonymous accounts that
+  never made a sandbox and are older than `demo_hours`. Fenced: it refuses while the demo is
+  off, nobody can call it through the API, and the app can't set `is_sandbox` or
+  `expires_at`. While it runs (`san.purging`), `stock_movements_append_only` and
+  `write_audit_log` let deletes through, and only for rows of an expired (or just removed)
+  sandbox (`private.purging(org)`). `demo.sql` checks it names every table in `public`.
+
 ### org_counters
 ```
 organization_id  integer FK organizations
@@ -108,7 +149,7 @@ to extend. The labels shown to users live in `src/lib/constants.ts`.
 
 ### departments
 ```
-id          smallint identity PK
+id          integer identity PK
 name        text not null                 -- unique per company; supabase/seed.sql has examples
 is_active   boolean not null default true
 org
@@ -126,7 +167,7 @@ staff_id       text not null        -- unique per company; the company's ID type
                                     --   passport: trimmed, uppercase; ^[A-Z0-9]{6,9}$
                                     --   free_text: trimmed; 1–40 characters
                                     -- (was nid until phase 1 step 4)
-department_id  smallint FK departments
+department_id  integer  FK departments
 designation    text
 contact_no     text
 status         text not null default 'active'  -- employee_status
@@ -163,7 +204,7 @@ Supabase dashboard, so nothing can grant itself a role through the API.
 
 ### categories
 ```
-id                     smallint identity PK
+id                     integer identity PK
 name                   text not null                    -- unique per company
 category_group         text not null default 'it'      -- category_group
 tag_prefix             text not null                    -- check ^[A-Z]{3}$; unique per company
@@ -207,7 +248,7 @@ org
 
 ### accessory_types
 ```
-id             smallint identity PK
+id             integer identity PK
 name           text not null          -- unique per company; Charger, Mouse, Mouse pad, Bag, Keyboard
 stock_item_id  bigint FK stock_items  -- if set: issuing deducts 1, returning adds 1
 is_active      boolean not null default true
@@ -219,14 +260,14 @@ org
 id                    uuid PK default gen_random_uuid()
 asset_tag             text not null unique        -- check ^[A-Z]{2,5}-[A-Z]{3}-[0-9]{3,}$ (company code-prefix-number);
                                                   -- unique across the database (company codes are)
-category_id           smallint FK categories not null
+category_id           integer  FK categories not null
 make                  text
 model                 text
 serial_number         text                        -- unique per company: index on (organization_id, upper(serial_number))
 status                text not null default 'spare'   -- asset_status
 condition             text not null default 'good'    -- condition
 assigned_employee_id  uuid FK employees
-department_id         smallint FK departments     -- null = Common
+department_id         integer  FK departments     -- null = Common
 date_assigned         date
 specification         text                        -- free text, e.g. "i5-7300U / 8GB / 256GB SSD"
 custom_values         jsonb not null default '{}' -- values for the category's custom_fields
@@ -268,7 +309,7 @@ goes in its Notes: there is no location.
 ### asset_accessories (accessories currently with an asset)
 ```
 asset_id           uuid FK assets
-accessory_type_id  smallint FK accessory_types
+accessory_type_id  integer  FK accessory_types
 org
 PK (asset_id, accessory_type_id)
 ```
@@ -364,7 +405,7 @@ movement_date  date not null default org_today()
 movement_type  text not null              -- stock_movement_type
 qty_change     int  not null              -- check <> 0; received/returned > 0; issued/written_off < 0; adjusted either way
 employee_id    uuid FK employees
-department_id  smallint FK departments
+department_id  integer  FK departments
 change_log_id  bigint FK change_log       -- when caused by an accessory tick on issue/return
 vendor_id      bigint FK vendors
 unit_cost      numeric(12,2)
@@ -446,6 +487,11 @@ label_line                text not null default 'Scan to report a problem'   -- 
                                                                              -- the QR code
 report_thanks             text not null default 'Thank you. IT has been told.'  -- 1–200 chars,
                                                  -- the public page after a report
+-- Phase 5 (20261207040000_demo_sandboxes.sql): demo sandboxes.
+is_sandbox                boolean not null default false  -- made by start_demo only
+expires_at                timestamptz            -- set exactly when is_sandbox (check
+                                                 -- organizations_sandbox_expiry); the app has no
+                                                 -- grant on either column
 created_at                timestamptz not null default now()
 updated_at                timestamptz            -- set by the trigger on every update
 (phase 1's organizations_one_row index is gone: one row per company.)
@@ -456,6 +502,8 @@ trigger organizations_validate (security definer): a real timezone, no blank sen
 trigger organizations_locks (security definer): refuses a new company_code once any asset
   exists (tags are printed on labels), and a new staff_id_type that an existing staff ID does
   not fit as stored ("Correct those IDs first").
+trigger organizations_sandbox_guard: in a sandbox, feature_photos stays false and no logo_path
+  is set; outside the definer functions nobody changes is_sandbox or expires_at.
 audited (audit_log), like the other settings tables.
 ```
 Phase 1's migration inserts one neutral row ("My company", code `ORG`, USD, UTC); `seed.sql` sets
@@ -542,6 +590,9 @@ Optional trailing parameters added beyond the signatures below (all default to n
 | `org_today(at timestamptz default now())` | **Logged in** (and inside the definer functions). The date at `at` in the caller's company's timezone (with no session: the only company's). `org_timezone()` returns that timezone name. Both security definer; they read only `organizations.timezone`. `_org_today(org, at)` is the same for a given company (a QR report's); a signed-in caller gets only their own company's timezone from it, else UTC. |
 | `current_org_id()` | **Logged in.** The signed-in user's company (`profiles.organization_id`), or null. Every policy uses it. |
 | `create_organization(name, short_name, company_code, template default 'office')` | **Nobody through the API** (no grant: run it in the SQL editor). Adds a company with the template's categories, departments and accessory types, and its counters, and returns its id. The code must be 2 to 5 letters and not used by another company. |
+| `start_demo(kind)` | **An anonymous visitor with no profile, only while the demo is on.** Makes a sandbox company (code `DM` + 3 letters, "Demo company", the office template, photos off, `expires_at` = now + `demo_hours`) with the caller as its admin; `'filled'` loads the example and marks setup done, `'empty'` leaves the setup wizard to do. Refuses past `demo_hourly_limit` or `demo_max_sandboxes` ("The demo is busy"). Returns the company id. |
+| `purge_demo_sandboxes()` | **Nobody through the API** (pg_cron, as the owner, while the demo is on). Removes expired sandboxes; returns how many. |
+| `set_demo_role(role)` | **A demo visitor, in their own sandbox.** Sets their own role to `admin` or `viewer` ("View as a manager"). |
 | `apply_template(key)` | **Admin.** Adds an industry template's lists (see [Industry templates](#industry-templates)) to the caller's company. Only adds: a category whose name or prefix is already there, or a department or accessory type whose name is (ignoring case), is left alone, and nothing is removed or brought back. Returns `{categories, departments, accessory_types}`, the numbers added. |
 | `company_code_locked()` | **Admin and viewers.** True once any asset exists, so Settings → Company shows the code as locked. |
 | `normalise_staff_id(type, value)`, `staff_id_rule(type)` | Logged in. The tidied staff ID for an ID type (null if it doesn't fit), and the plain-words rule used in the error message. The message never contains the ID. |
@@ -551,7 +602,7 @@ Optional trailing parameters added beyond the signatures below (all default to n
 | `transfer_assets(from_employee_id, to_employee_id, asset_ids uuid[], make_form bool)` | Writes `reassigned` rows. The department follows the new employee. Accessories go with the asset. |
 | `change_asset_department(asset_id, department_id, reason, date)` | For an asset **nobody holds** (one someone holds follows them, and is refused). Writes a `department_changed` row. |
 | `change_asset_status(asset_id, status, reason, date)` | Corrects the status to In Use, Spare, Faulty, Under Repair or Lost / Stolen (Lost / Stolen has no other action). A reason is required. Retired and Disposed keep their own actions. While someone holds it, Spare, Faulty and Under Repair are refused (that is Return, which handles accessories and stock). **Lost / Stolen clears the holder** (nobody holds a lost item, so the person can still leave); the row's `from_employee_id` keeps who had it. Writes a `status_changed` row with the labels in `from_text` / `to_text`. |
-| `set_asset_accessories(asset_id, accessory_type_ids smallint[])` | Corrects which accessories are with an active asset. **No stock moves** (a correction, not a hand-over; Stock → Adjust fixes a count). Writes an `accessories_changed` row only when something changed. |
+| `set_asset_accessories(asset_id, accessory_type_ids integer[])` | Corrects which accessories are with an active asset. **No stock moves** (a correction, not a hand-over; Stock → Adjust fixes a count). Writes an `accessories_changed` row only when something changed. |
 | `send_for_repair(asset_id, fault_id, vendor_id, date, reason)` / `back_from_repair(asset_id, condition, next_status, date, reason)` | Send: Faulty or Spare → Under Repair (In Use, or anything someone still holds, is refused: return it first, as Faulty), writes `sent_for_repair` with the vendor name in `to_text`, and the fault (if given) goes With Vendor. Back: Under Repair → Spare (fixed: With Vendor faults close on that date) or Faulty (not fixed: they reopen), writes `back_from_repair` with the vendor in `from_text`. Coming back Spare clears any holder (and their department). |
 | `retire_asset(asset_id, reason)` / `dispose_asset(asset_id, reason)` | A reason is required. Clears the person and writes the change row. Retire works from any active status; Dispose from anything but Disposed. |
 | `record_service_job(header jsonb, lines jsonb)` | `header` is `{vendor_id, job_type, service_date, invoice_no, invoice_total, notes}`; `lines` is `[{asset_id, work_done, cost, next_due_date?, notes?, fault_id?}]`. Creates the job and its lines and fills `next_due_date`. A line's `fault_id` links that fault (which must be on the same asset) to the line, closes it on the job date and sets its cost to 0 (rule 7). Retired and Disposed assets are refused. Returns `job_no`. |
@@ -562,7 +613,7 @@ Optional trailing parameters added beyond the signatures below (all default to n
 | `get_branding()` | **Public (anon and logged in).** Takes nothing; returns only `name, short_name, logo_path, main_colour` of the company when the database holds exactly one company, and no row when it holds several (the sign-in page then shows SAN's own name). The app turns `logo_path` into a URL with `storage.from('branding').getPublicUrl()`. |
 
 Internal helpers, callable only from the functions above (no grants): `_require_admin`,
-`_allow_asset_moves` / `_restore_asset_moves`, `_accessory_names`, `_smallint_array`,
+`_allow_asset_moves` / `_restore_asset_moves`, `_accessory_names`, `_int_array`,
 `_status_label` (the company's word for a status, from `organizations.labels`, for new Change Log text; phase 4), `_department_name`, `_clean_tag`, `_accessory_stock_out` /
 `_accessory_stock_back`, `_end_of_life`, `_take_number` (trigger), `_only_org_id`,
 `_default_org_id`, `_qr_hourly_ceiling`, `_template` (a template's lists as jsonb),
@@ -612,6 +663,7 @@ and cannot be written, through tables, views, functions or storage.
 | `import_mappings` (read, insert, update) | ✅ | ❌ | ❌ |
 | insert / delete on `organizations` | ❌ (`create_organization` in the SQL editor makes a row; none is ever removed) | ❌ | ❌ |
 | execute `create_organization` | ❌ | ❌ | ❌ |
+| execute `start_demo`, `set_demo_role` | only an anonymous demo visitor (signed in), and only while the demo is on / in their sandbox | ❌ | ❌ |
 | delete | only unused lookup rows (vendor, accessory type) | ❌ | ❌ |
 | change_log, audit_log, handover_forms, asset_accessories | insert through the RPCs (audit_log: through its trigger); change_log, audit_log and handover_forms are never updated or deleted | ❌ | ❌ |
 | execute write RPCs | ✅ | ❌ (raises `not allowed`) | ❌ |

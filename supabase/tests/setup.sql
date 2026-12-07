@@ -85,7 +85,7 @@ select pg_temp.check(
 -- ---------------------------------------------------------------------------
 do $$
 declare
-  lap smallint := (select id from categories
+  lap integer := (select id from categories
                    where organization_id = (select v::int from ids where k = 'a_org') and tag_prefix = 'LAP');
   tags text[];
 begin
