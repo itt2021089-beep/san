@@ -121,13 +121,18 @@ by the admin in the same Users list.
      browser.
   3. **What kind of place:** Office, School, Clinic, Retail, Hospitality or Blank. This fills
      in the categories, departments and accessory types. Picking another later only adds.
-  4. **Your lists:** untick what you don't have, add what's missing.
-  5. **Bring your data in:** import your own spreadsheet (any column names: you match them on one
+  4. **What you need:** faults, QR fault reports, service jobs, stock, handover forms and
+     photos, ticked to suit the kind of place you picked (a shop starts without service jobs).
+     Untick what you won't use; it disappears from every screen and can come back later.
+  5. **Your lists:** untick what you don't have, add what's missing.
+  6. **Bring your data in:** import your own spreadsheet (any column names: you match them on one
      screen), download a blank workbook to fill in, or start empty.
-  6. **Done.**
+  7. **Done.**
 - [ ] **Finish later** leaves the wizard; Home then shows a "Continue setup" banner. Viewers see
       a line saying IT is still setting SAN up.
-- [ ] **Settings → Company** for the rest: logo, main colour and the handover form's wording.
+- [ ] **Settings → Company** for the rest: logo, main colour and the wording of the handover
+      form, the leaver clearance sheet, the QR label and the report page. **Settings → Wording**
+      if your people use other words ("Issued", "In store", "Class").
       The other Settings tabs hold minimum spares, service intervals and vendors.
 - [ ] Add anything the import didn't bring. **Duplicate** on an asset's page saves typing for
       batches of the same model.

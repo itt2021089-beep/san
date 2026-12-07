@@ -24,6 +24,7 @@ import { heldCount, usePeople } from './api'
 import { EMPTY_PEOPLE_FILTERS, filterPeople, peopleColumns, peopleRow } from './filters'
 import { staffIdLabel } from '@/lib/staffId'
 import { fileNamePart } from '@/features/org/useOrg'
+import { departmentWord, departmentWordPlural } from '@/lib/labels'
 
 export function PeopleListPage() {
   const { profile } = useAuth()
@@ -95,17 +96,17 @@ export function PeopleListPage() {
           <option value="all">Everyone</option>
         </NativeSelect>
         <NativeSelect
-          aria-label="Department"
+          aria-label={departmentWord()}
           value={filters.department}
           onChange={(e) => setFilter('department', e.target.value)}
         >
-          <option value="">All departments</option>
+          <option value="">All {departmentWordPlural().toLowerCase()}</option>
           {departments.data?.map((d) => (
             <option key={d.id} value={d.id}>
               {d.name}
             </option>
           ))}
-          <option value="none">No department</option>
+          <option value="none">No {departmentWord().toLowerCase()}</option>
         </NativeSelect>
       </div>
       <QueryState isLoading={people.isLoading} error={people.error} />
@@ -121,7 +122,7 @@ export function PeopleListPage() {
                 <TableRow>
                   <TableHead>Name</TableHead>
                   <TableHead className="hidden sm:table-cell">{staffIdLabel()}</TableHead>
-                  <TableHead>Department</TableHead>
+                  <TableHead>{departmentWord()}</TableHead>
                   <TableHead className="hidden md:table-cell">Designation</TableHead>
                   <TableHead className="text-right">Holds</TableHead>
                 </TableRow>

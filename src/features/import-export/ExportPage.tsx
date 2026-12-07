@@ -6,6 +6,7 @@ import { Alert, AlertDescription } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
 import { useAuth } from '@/features/auth/useAuth'
+import { useFeatures } from '@/features/org/useOrg'
 import { errorMessage } from '@/lib/errors'
 
 import {
@@ -21,13 +22,19 @@ import { useExportWorkbook } from './useExport'
 const tabs = (): [string, readonly string[], string?][] => [
   ['Asset Register', [], ''],
   ['Change Log', CHANGE_LOG_COLUMNS],
-  ['Fault Log', faultLogColumns(), 'Fills up in Phase 2'],
-  ['Service Log', serviceLogColumns(), 'Fills up in Phase 2'],
+  ['Fault Log', faultLogColumns()],
+  ['Service Log', serviceLogColumns()],
   ['Consumables', CONSUMABLES_COLUMNS],
   ['Dashboard', DASHBOARD_COLUMNS],
 ]
 
 export function ExportPage() {
+  const features = useFeatures()
+  const off = new Set([
+    !features.faults && 'Fault Log',
+    !features.service && 'Service Log',
+    !features.stock && 'Consumables',
+  ])
   const exporter = useExportWorkbook()
   const { profile } = useAuth()
 
@@ -49,12 +56,14 @@ export function ExportPage() {
       <Card className="mb-4">
         <CardContent className="space-y-4">
           <ul className="grid gap-1 text-sm sm:grid-cols-2">
-            {tabs().map(([name, , note]) => (
-              <li key={name} className="flex items-center gap-2">
-                <span className="font-medium">{name}</span>
-                {note && <span className="text-xs text-muted-foreground">({note})</span>}
-              </li>
-            ))}
+            {tabs()
+              .filter(([name]) => !off.has(name))
+              .map(([name, , note]) => (
+                <li key={name} className="flex items-center gap-2">
+                  <span className="font-medium">{name}</span>
+                  {note && <span className="text-xs text-muted-foreground">({note})</span>}
+                </li>
+              ))}
           </ul>
           <p className="text-sm text-muted-foreground">
             Values only, no formulas. The header row is bold and frozen, with filters switched on.

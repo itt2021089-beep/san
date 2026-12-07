@@ -12,7 +12,7 @@
  * Pure functions over plain rows (readWorkbook gives them), so every rule is unit-tested. The
  * file never leaves the browser. Privacy: a warning never contains a staff ID.
  */
-import { ASSET_STATUS_LABELS, CONDITION_LABELS } from '@/lib/constants'
+import { codeFor } from '@/lib/labels'
 import type { AssetStatus, Condition, DateFormat, StaffIdType } from '@/lib/db'
 import { tidyName } from '@/lib/names'
 import { normaliseStaffId, staffIdLabel, staffIdRule } from '@/lib/staffId'
@@ -432,9 +432,9 @@ const singular = (v: string) =>
 export function guessStatus(value: string): AssetStatus | null {
   const v = norm(value)
   if (!v) return null
-  for (const [code, label] of Object.entries(ASSET_STATUS_LABELS) as [AssetStatus, string][]) {
-    if (norm(label) === v) return code
-  }
+  // The company's word or SAN's (labels.ts), then the everyday synonyms.
+  const known = codeFor('status', v)
+  if (known) return known as AssetStatus
   for (const [code, words] of Object.entries(STATUS_WORDS) as [AssetStatus, string[]][]) {
     if (words.includes(v)) return code
   }
@@ -444,8 +444,10 @@ export function guessStatus(value: string): AssetStatus | null {
 export function guessCondition(value: string): Condition | null {
   const v = norm(value)
   if (!v) return null
+  const known = codeFor('condition', v)
+  if (known) return known as Condition
   for (const [code, words] of Object.entries(CONDITION_WORDS) as [Condition, string[]][]) {
-    if (norm(CONDITION_LABELS[code]) === v || words.includes(v)) return code
+    if (words.includes(v)) return code
   }
   return null
 }

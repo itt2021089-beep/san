@@ -13,6 +13,7 @@ import {
 } from 'lucide-react'
 
 import type { UserRole } from '@/lib/db'
+import { ALL_ON, type Feature, type Features } from '@/lib/features'
 
 export type NavItem = {
   to: string
@@ -21,6 +22,8 @@ export type NavItem = {
   short?: string
   icon: LucideIcon
   adminOnly?: boolean
+  /** Hidden while this feature is off (Settings → Features). */
+  feature?: Feature
   /** Shows the open-fault count next to it. */
   badge?: 'openFaults'
 }
@@ -43,8 +46,14 @@ export const NAV_GROUPS: NavGroup[] = [
         icon: ArrowLeftRight,
         adminOnly: true,
       },
-      { to: '/faults', label: 'Faults', icon: Wrench, badge: 'openFaults' },
-      { to: '/service', label: 'Service jobs', icon: ClipboardList },
+      {
+        to: '/faults',
+        label: 'Faults',
+        icon: Wrench,
+        badge: 'openFaults',
+        feature: 'faults',
+      },
+      { to: '/service', label: 'Service jobs', icon: ClipboardList, feature: 'service' },
     ],
   },
   {
@@ -52,7 +61,7 @@ export const NAV_GROUPS: NavGroup[] = [
     items: [
       { to: '/assets', label: 'Assets', icon: Boxes },
       { to: '/people', label: 'People', icon: Users },
-      { to: '/stock', label: 'Stock', icon: Package },
+      { to: '/stock', label: 'Stock', icon: Package, feature: 'stock' },
     ],
   },
   {
@@ -65,22 +74,27 @@ export const NAV_GROUPS: NavGroup[] = [
   },
 ]
 
-/** The menu as this person sees it: admin-only pages left out for a viewer. */
-export function navFor(role: UserRole | undefined): NavGroup[] {
+/**
+ * The menu as this person sees it: admin-only pages left out for a viewer, and the pages of a
+ * feature the company turned off left out for everyone.
+ */
+export function navFor(role: UserRole | undefined, features: Features = ALL_ON): NavGroup[] {
   return NAV_GROUPS.map((g) => ({
     ...g,
-    items: g.items.filter((i) => !i.adminOnly || role === 'admin'),
+    items: g.items.filter(
+      (i) => (!i.adminOnly || role === 'admin') && (!i.feature || features[i.feature]),
+    ),
   })).filter((g) => g.items.length > 0)
 }
 
 /**
- * The phone's bottom bar: four pages plus "More". Sahan gets Issue; a viewer, who cannot
+ * The phone's bottom bar: four pages plus "More". The admin gets Issue; a viewer, who cannot
  * issue, gets People in that place.
  */
-export function phoneBarFor(role: UserRole | undefined): string[] {
-  return role === 'admin'
-    ? ['/', '/assets', '/issue', '/faults']
-    : ['/', '/assets', '/people', '/faults']
+export function phoneBarFor(role: UserRole | undefined, features: Features = ALL_ON): string[] {
+  // With faults off, its place goes to People (admin) or Reports (viewer).
+  const last = features.faults ? '/faults' : role === 'admin' ? '/people' : '/reports'
+  return role === 'admin' ? ['/', '/assets', '/issue', last] : ['/', '/assets', '/people', last]
 }
 
 /**

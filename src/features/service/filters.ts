@@ -1,5 +1,6 @@
 import { COMMON, SERVICE_JOB_TYPE_LABELS, labelOf } from '@/lib/constants'
 import { formatDate, moneyLabel } from '@/lib/format'
+import { departmentWord } from '@/lib/labels'
 
 import type { ServiceJobRow } from './api'
 
@@ -34,7 +35,7 @@ export function serviceColumns() {
     'Vendor',
     'Type',
     'Asset Tag',
-    'Department',
+    departmentWord(),
     'Work Done',
     moneyLabel('Cost'),
     'Next Due',

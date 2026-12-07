@@ -1,6 +1,6 @@
-import { CONDITION_LABELS, labelOf } from '@/lib/constants'
 import type { Category } from '@/lib/db'
 import { formatDate, moneyLabel } from '@/lib/format'
+import { conditionLabel } from '@/lib/labels'
 
 /** A Spare asset, with the purchase details the Stock page shows. */
 export type EquipmentRow = {
@@ -111,6 +111,6 @@ export function equipmentRow(r: EquipmentRow): (string | number)[] {
     formatDate(r.purchase_date),
     r.purchase_price ?? '',
     formatDate(r.warranty_until),
-    labelOf(CONDITION_LABELS, r.condition),
+    conditionLabel(r.condition),
   ]
 }

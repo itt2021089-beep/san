@@ -13,6 +13,7 @@ import { DATE_FORMAT_LABELS, STAFF_ID_TYPE_LABELS } from '@/lib/constants'
 import type { Organization } from '@/lib/db'
 import { errorMessage } from '@/lib/errors'
 import { supabase } from '@/lib/supabase'
+import { useFeatures } from '@/features/org/useOrg'
 import { suggestCompanyCode, suggestShortName } from '@/features/setup/guess'
 
 import {
@@ -23,6 +24,7 @@ import {
   currencyLabel,
   currencyOptions,
   DEFAULT_ACKNOWLEDGEMENT,
+  DEFAULT_CLEARANCE_ACKNOWLEDGEMENT,
   LOGO_MAX_BYTES,
   LOGO_MAX_SIDE_PX,
   logoPath,
@@ -109,6 +111,7 @@ export function CompanyForm({
 }) {
   const save = useSaveOrganization()
   const codeLocked = useCompanyCodeLocked().data === true
+  const features = useFeatures()
   const timezones = useMemo(() => timezoneOptions(), [])
   const schema = useMemo(() => companySchema(timezones), [timezones])
   const currencies = currencyOptions(org.currency_code)
@@ -353,7 +356,7 @@ export function CompanyForm({
           </section>
         )}
 
-        {show('handover') && (
+        {show('handover') && features.handover && (
           <section className="grid gap-4 sm:grid-cols-2">
             <h2 className="font-medium sm:col-span-2">Handover form</h2>
             <Field label="Form title" htmlFor="org-ho-title" error={errors.handover_title?.message}>
@@ -396,6 +399,70 @@ export function CompanyForm({
                   </Button>
                 </div>
               )}
+            </Field>
+          </section>
+        )}
+
+        {show('handover') && (
+          <section className="grid gap-4 sm:grid-cols-2">
+            <h2 className="font-medium sm:col-span-2">Leaver clearance sheet</h2>
+            <Field
+              label="Sheet title"
+              htmlFor="org-cl-title"
+              error={errors.clearance_title?.message}
+              className="sm:col-span-2"
+            >
+              <Input id="org-cl-title" {...register('clearance_title')} />
+            </Field>
+            <Field
+              label="Instructions"
+              htmlFor="org-cl-ack"
+              error={errors.clearance_acknowledgement?.message}
+              hint="One sentence per line, printed under the list of items."
+              className="sm:col-span-2"
+            >
+              <Textarea id="org-cl-ack" rows={3} {...register('clearance_acknowledgement')} />
+              {canEdit && (
+                <div>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    onClick={() => {
+                      setValue(
+                        'clearance_acknowledgement',
+                        DEFAULT_CLEARANCE_ACKNOWLEDGEMENT.join('\n'),
+                        { shouldDirty: true },
+                      )
+                      setSaved(false)
+                    }}
+                  >
+                    Use the standard wording
+                  </Button>
+                </div>
+              )}
+            </Field>
+          </section>
+        )}
+
+        {show('handover') && features.qr_reports && (
+          <section className="grid gap-4 sm:grid-cols-2">
+            <h2 className="font-medium sm:col-span-2">QR labels and fault reports</h2>
+            <Field
+              label="Line under the QR code"
+              htmlFor="org-label-line"
+              error={errors.label_line?.message}
+              hint="Printed on every label. At most 40 characters."
+            >
+              <Input id="org-label-line" maxLength={40} {...register('label_line')} />
+            </Field>
+            <Field
+              label="After a report is sent"
+              htmlFor="org-report-thanks"
+              error={errors.report_thanks?.message}
+              hint="What staff see once their report is in."
+            >
+              <Input id="org-report-thanks" {...register('report_thanks')} />
             </Field>
           </section>
         )}

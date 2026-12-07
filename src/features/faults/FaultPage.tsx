@@ -11,13 +11,13 @@ import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
 import { NativeSelect } from '@/components/ui/native-select'
+import { useFeatures } from '@/features/org/useOrg'
 import { useAuth } from '@/features/auth/useAuth'
 import { usePhotos } from '@/features/photos/api'
 import { PhotoGallery } from '@/features/photos/PhotoGallery'
 import { PhotoUpload } from '@/features/photos/PhotoUpload'
 import { usePeople } from '@/features/people/api'
 import { activeOr, useVendors } from '@/features/lookups/useLookups'
-import { CONDITION_LABELS, FAULT_STATUS_LABELS, labelOf } from '@/lib/constants'
 import { errorMessage } from '@/lib/errors'
 import {
   formatDate,
@@ -27,6 +27,7 @@ import {
   moneyLabel,
   todayInOrg,
 } from '@/lib/format'
+import { conditionLabels, faultStatusLabel, faultStatusLabels } from '@/lib/labels'
 
 import {
   type FaultRow,
@@ -53,6 +54,7 @@ function Detail({ label, children }: { label: string; children: React.ReactNode 
 export function FaultPage() {
   const { no } = useParams()
   const { profile } = useAuth()
+  const features = useFeatures()
   const isAdmin = profile?.role === 'admin'
   const fault = useFault(no)
   const f = fault.data
@@ -154,7 +156,7 @@ export function FaultPage() {
         </p>
       )}
 
-      <FaultPhotos fault={f} isAdmin={isAdmin} />
+      {features.photos && <FaultPhotos fault={f} isAdmin={isAdmin} />}
     </div>
   )
 }
@@ -167,7 +169,7 @@ function FaultReadOnly({ fault: f }: { fault: FaultRow }) {
       </CardHeader>
       <CardContent>
         <dl className="grid grid-cols-2 gap-x-4 gap-y-3 text-sm sm:grid-cols-3">
-          <Detail label="Status">{labelOf(FAULT_STATUS_LABELS, f.status)}</Detail>
+          <Detail label="Status">{faultStatusLabel(f.status)}</Detail>
           <Detail label="Action taken">{f.action_taken}</Detail>
           <Detail label="Vendor">{f.vendor?.name}</Detail>
           <Detail label="Cost">
@@ -240,7 +242,7 @@ function FaultEditor({
               value={status}
               onChange={(e) => setStatus(e.target.value)}
             >
-              {Object.entries(FAULT_STATUS_LABELS).map(([code, label]) => (
+              {Object.entries(faultStatusLabels()).map(([code, label]) => (
                 <option key={code} value={code}>
                   {label}
                 </option>
@@ -372,7 +374,7 @@ function RepairActions({ fault: f }: { fault: FaultRow }) {
                 value={condition}
                 onChange={(e) => setCondition(e.target.value)}
               >
-                {Object.entries(CONDITION_LABELS).map(([code, label]) => (
+                {Object.entries(conditionLabels()).map(([code, label]) => (
                   <option key={code} value={code}>
                     {label}
                   </option>

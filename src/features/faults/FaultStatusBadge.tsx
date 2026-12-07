@@ -1,5 +1,5 @@
-import { FAULT_STATUS_LABELS, labelOf } from '@/lib/constants'
 import { cn } from '@/lib/utils'
+import { faultStatusLabel } from '@/lib/labels'
 
 const STYLE: Record<string, string> = {
   open: 'bg-red-50 text-red-800 border-red-200 dark:bg-red-950 dark:text-red-200 dark:border-red-900',
@@ -18,7 +18,7 @@ export function FaultStatusBadge({ status }: { status: string }) {
         STYLE[status] ?? 'bg-muted',
       )}
     >
-      {labelOf(FAULT_STATUS_LABELS, status)}
+      {faultStatusLabel(status)}
     </span>
   )
 }

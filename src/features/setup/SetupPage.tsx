@@ -11,16 +11,24 @@ import { BlankWorkbookButton } from '@/features/import-export/BlankWorkbookButto
 import { lookupKeys } from '@/features/lookups/useLookups'
 import { orgKeys } from '@/features/org/useOrg'
 import { CompanyForm } from '@/features/settings/CompanyEditor'
+import { FeatureSwitches } from '@/features/settings/FeatureSwitches'
 import { useOrganization } from '@/features/settings/useOrganization'
 import { timezoneOptions } from '@/features/settings/companyForm'
 import type { Organization } from '@/lib/db'
 import { errorMessage } from '@/lib/errors'
+import { featuresOf, type Features, toFeatureColumns } from '@/lib/features'
 import { supabase } from '@/lib/supabase'
 import { cn } from '@/lib/utils'
 
 import { guessRegion, regionUntouched } from './guess'
 import { SetupLists } from './SetupLists'
-import { SETUP_STEPS, setupLaterKey, TEMPLATES, type TemplateKey } from './templates'
+import {
+  SETUP_STEPS,
+  setupLaterKey,
+  TEMPLATE_FEATURES,
+  TEMPLATES,
+  type TemplateKey,
+} from './templates'
 
 /**
  * The setup wizard (docs/BUILD_PLAN.md, phase 3 decisions 1 to 3). One screen per step, each
@@ -32,8 +40,8 @@ export function SetupPage() {
   const [params, setParams] = useSearchParams()
   const navigate = useNavigate()
   const step = Math.min(Math.max(Number(params.get('step')) || 1, 1), SETUP_STEPS.length)
-  const go = (n: number) => {
-    setParams({ step: String(n) })
+  const go = (n: number, extra: Record<string, string> = {}) => {
+    setParams({ step: String(n), ...extra })
     window.scrollTo({ top: 0 })
   }
 
@@ -75,15 +83,25 @@ export function SetupPage() {
 
       {step === 1 && <CompanyStep org={org.data} next={() => go(2)} />}
       {step === 2 && <RegionStep org={org.data} back={() => go(1)} next={() => go(3)} />}
-      {step === 3 && <TemplateStep back={() => go(2)} next={() => go(4)} />}
+      {step === 3 && (
+        <TemplateStep back={() => go(2)} next={(template) => go(4, template ? { template } : {})} />
+      )}
       {step === 4 && (
+        <FeaturesStep
+          org={org.data}
+          template={TEMPLATES.find((t) => t.key === params.get('template'))?.key ?? null}
+          back={() => go(3)}
+          next={() => go(5)}
+        />
+      )}
+      {step === 5 && (
         <>
           <SetupLists />
-          <StepButtons back={() => go(3)} next={() => go(5)} />
+          <StepButtons back={() => go(4)} next={() => go(6)} />
         </>
       )}
-      {step === 5 && <DataStep back={() => go(4)} next={() => go(6)} />}
-      {step === 6 && <DoneStep org={org.data} back={() => go(5)} />}
+      {step === 6 && <DataStep back={() => go(5)} next={() => go(7)} />}
+      {step === 7 && <DoneStep org={org.data} back={() => go(6)} />}
     </div>
   )
 }
@@ -184,7 +202,13 @@ function RegionStep({
   )
 }
 
-function TemplateStep({ back, next }: { back: () => void; next: () => void }) {
+function TemplateStep({
+  back,
+  next,
+}: {
+  back: () => void
+  next: (template?: TemplateKey) => void
+}) {
   const qc = useQueryClient()
   const [key, setKey] = useState<TemplateKey | null>(null)
   const apply = useMutation({
@@ -192,9 +216,9 @@ function TemplateStep({ back, next }: { back: () => void; next: () => void }) {
       const { error } = await supabase.rpc('apply_template', { p_key: k })
       if (error) throw error
     },
-    onSuccess: () => {
+    onSuccess: (_data, k) => {
       void qc.invalidateQueries({ queryKey: lookupKeys.all })
-      next()
+      next(k)
     },
   })
   return (
@@ -234,10 +258,64 @@ function TemplateStep({ back, next }: { back: () => void; next: () => void }) {
         <Button disabled={!key || apply.isPending} onClick={() => key && apply.mutate(key)}>
           {apply.isPending ? 'Adding...' : 'Next'}
         </Button>
-        <Button variant="ghost" onClick={next}>
+        <Button variant="ghost" onClick={() => next()}>
           Skip
         </Button>
       </div>
+    </>
+  )
+}
+
+/**
+ * Which optional parts this company uses. Starts from the kind of place picked on the step
+ * before, or from what is saved when the admin comes back to it.
+ */
+function FeaturesStep({
+  org,
+  template,
+  back,
+  next,
+}: {
+  org: Organization
+  template: TemplateKey | null
+  back: () => void
+  next: () => void
+}) {
+  const qc = useQueryClient()
+  const [value, setValue] = useState<Features>(() =>
+    template ? TEMPLATE_FEATURES[template] : featuresOf(org),
+  )
+  const save = useMutation({
+    mutationFn: async (f: Features) => {
+      const { error } = await supabase
+        .from('organizations')
+        .update(toFeatureColumns(f))
+        .eq('id', org.id)
+      if (error) throw error
+    },
+    onSuccess: () => {
+      void qc.invalidateQueries({ queryKey: orgKeys.all })
+      next()
+    },
+  })
+  return (
+    <>
+      <p className="mb-4 text-sm text-muted-foreground">
+        Untick the parts you don&apos;t need; they disappear from every screen. You can turn any of
+        them on later in Settings → Features.
+      </p>
+      <FeatureSwitches value={value} onChange={setValue} disabled={save.isPending} />
+      {save.error && (
+        <Alert variant="destructive" className="mt-4">
+          <AlertDescription>{errorMessage(save.error)}</AlertDescription>
+        </Alert>
+      )}
+      <StepButtons
+        back={back}
+        next={() => save.mutate(value)}
+        nextLabel={save.isPending ? 'Saving...' : 'Next'}
+        busy={save.isPending}
+      />
     </>
   )
 }

@@ -5,6 +5,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { useAssetFaults } from '@/features/faults/api'
 import { FaultStatusBadge } from '@/features/faults/FaultStatusBadge'
 import { repairSpend } from '@/features/faults/filters'
+import { useFeatures } from '@/features/org/useOrg'
 import { useAssetService } from '@/features/service/api'
 import { SERVICE_JOB_TYPE_LABELS, labelOf } from '@/lib/constants'
 import { formatDate, formatMoney, formatMoneyOrZero } from '@/lib/format'
@@ -17,25 +18,30 @@ import { formatDate, formatMoney, formatMoneyOrZero } from '@/lib/format'
 export function RepairHistory({ assetId, price }: { assetId: string; price: number | null }) {
   const faults = useAssetFaults(assetId)
   const service = useAssetService(assetId)
-  const f = faults.data ?? []
-  const s = service.data ?? []
+  // A part turned off is hidden here too; its rows are still in the database.
+  const on = useFeatures()
+  const f = on.faults ? (faults.data ?? []) : []
+  const s = on.service ? (service.data ?? []) : []
   const spend = repairSpend(
     f,
     s.map((l) => l.cost),
   )
   const empty = !faults.isLoading && !service.isLoading && f.length === 0 && s.length === 0
 
+  if (!on.faults && !on.service) return null
+  const title = on.faults && on.service ? 'Faults and service' : on.faults ? 'Faults' : 'Service'
+
   return (
     <Card>
       <CardHeader>
-        <CardTitle>Faults and service</CardTitle>
+        <CardTitle>{title}</CardTitle>
       </CardHeader>
       <CardContent className="space-y-4">
         <QueryState
           isLoading={faults.isLoading || service.isLoading}
           error={faults.error ?? service.error}
         />
-        {empty && <p className="text-sm text-muted-foreground">No faults or service jobs yet.</p>}
+        {empty && <p className="text-sm text-muted-foreground">No {title.toLowerCase()} yet.</p>}
         {!empty && !faults.isLoading && !service.isLoading && (
           <p className="text-sm">
             <span className="text-muted-foreground">Repair spend so far: </span>

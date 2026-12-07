@@ -1,4 +1,5 @@
-import { CHANGE_TYPE_LABELS, CONDITION_LABELS, labelOf } from '@/lib/constants'
+import { CHANGE_TYPE_LABELS, labelOf } from '@/lib/constants'
+import { conditionLabel } from '@/lib/labels'
 
 import type { TimelineRow } from './api'
 
@@ -28,7 +29,7 @@ export function changeTitle(r: TimelineRow): string {
 /** "Condition Good · with Charger, Mouse · missing Bag" */
 export function changeExtras(r: TimelineRow): string {
   return [
-    r.condition && `Condition ${labelOf(CONDITION_LABELS, r.condition)}`,
+    r.condition && `Condition ${conditionLabel(r.condition)}`,
     r.accessories.length > 0 && `with ${r.accessories.join(', ')}`,
     r.accessories_missing.length > 0 && `missing ${r.accessories_missing.join(', ')}`,
   ]

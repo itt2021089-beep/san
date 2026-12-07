@@ -2,6 +2,7 @@ import { useState } from 'react'
 
 import { Input } from '@/components/ui/input'
 import type { AssetListRow } from '@/features/assets/api'
+import { statusLabel } from '@/lib/labels'
 
 /** Type part of a tag, serial or model; tap to add. Already-picked assets are left out. */
 export function AssetPicker({
@@ -9,7 +10,7 @@ export function AssetPicker({
   assets,
   pickedIds,
   onPick,
-  kind = 'Spare',
+  kind = statusLabel('spare'),
 }: {
   id: string
   assets: AssetListRow[]

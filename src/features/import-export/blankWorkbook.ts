@@ -1,4 +1,4 @@
-import { ASSET_STATUS_LABELS, CONDITION_LABELS } from '@/lib/constants'
+import { conditionLabels, statusLabels } from '@/lib/labels'
 
 /** The sheet SAN hides its dropdown lists on. It is never read back as data. */
 export const CHOICES_SHEET = 'Choices'
@@ -52,8 +52,9 @@ export async function buildBlankWorkbook(lists: BlankLists): Promise<ArrayBuffer
 
   const choices: [string, string[]][] = [
     ['Category', lists.categories],
-    ['Status', Object.values(ASSET_STATUS_LABELS)],
-    ['Condition', Object.values(CONDITION_LABELS)],
+    // In the company's own words (Settings → Wording); import reads them back.
+    ['Status', Object.values(statusLabels())],
+    ['Condition', Object.values(conditionLabels())],
     ['Department', lists.departments],
   ]
   const ref = (name: string) => {

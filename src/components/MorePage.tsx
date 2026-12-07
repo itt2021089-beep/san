@@ -3,6 +3,7 @@ import { Link } from 'react-router'
 
 import { useAuth } from '@/features/auth/useAuth'
 import { useNavCounts } from '@/features/dashboard/useDashboard'
+import { useFeatures } from '@/features/org/useOrg'
 import { USER_ROLE_LABELS } from '@/lib/constants'
 
 import { navFor } from './nav'
@@ -14,11 +15,12 @@ import { Button } from './ui/button'
 export function MorePage() {
   const { profile, signOut } = useAuth()
   const counts = useNavCounts()
+  const features = useFeatures()
 
   return (
     <div className="mx-auto max-w-lg">
       <PageHeader title="Menu" />
-      {navFor(profile?.role).map((g) => (
+      {navFor(profile?.role, features).map((g) => (
         <section key={g.title ?? 'top'} className="mb-4">
           {g.title && (
             <h2 className="mb-1 px-1 text-xs font-medium tracking-wide text-muted-foreground uppercase">

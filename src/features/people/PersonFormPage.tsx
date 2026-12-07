@@ -20,6 +20,7 @@ import { todayInOrg } from '@/lib/format'
 import { tidyName } from '@/lib/names'
 import { staffIdLabel, staffIdProblem, staffIdRule, tidyStaffId } from '@/lib/staffId'
 import { supabase } from '@/lib/supabase'
+import { departmentWord } from '@/lib/labels'
 
 import { peopleKeys, usePerson } from './api'
 
@@ -150,7 +151,7 @@ export function PersonFormPage() {
                 {...register('staff_id')}
               />
             </Field>
-            <Field label="Department" htmlFor="department_id">
+            <Field label={departmentWord()} htmlFor="department_id">
               <NativeSelect id="department_id" {...register('department_id')}>
                 <option value="">None</option>
                 {activeOr(departments.data, person.data?.department_id).map((d) => (

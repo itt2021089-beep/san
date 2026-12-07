@@ -24,6 +24,7 @@ import {
   stripMoney,
   todayInOrg,
 } from '@/lib/format'
+import { departmentWord } from '@/lib/labels'
 
 import { useRecordServiceJob } from './api'
 import {
@@ -315,17 +316,19 @@ function ServiceJobForm({
               ))}
             </NativeSelect>
             <NativeSelect
-              aria-label="Department"
+              aria-label={departmentWord()}
               value={pickDepartment}
               onChange={(e) => setPickDepartment(e.target.value)}
             >
-              <option value="">Any department</option>
+              <option value="">Any {departmentWord().toLowerCase()}</option>
               {activeOr(departments.data).map((d) => (
                 <option key={d.id} value={d.id}>
                   {d.name}
                 </option>
               ))}
-              <option value="common">{COMMON} (no department)</option>
+              <option value="common">
+                {COMMON} (no {departmentWord().toLowerCase()})
+              </option>
             </NativeSelect>
             <Button
               type="button"

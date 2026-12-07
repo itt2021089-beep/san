@@ -24,9 +24,11 @@ import {
   TableRow,
 } from '@/components/ui/table'
 import { useAuth } from '@/features/auth/useAuth'
+import { useFeatures } from '@/features/org/useOrg'
 import { SetupBanner } from '@/features/setup/SetupBanner'
 import { formatDate, todayInOrg } from '@/lib/format'
 import { cn } from '@/lib/utils'
+import { departmentWord, statusLabel } from '@/lib/labels'
 
 import { CategoryIcon } from './categoryIcon'
 import {
@@ -36,6 +38,7 @@ import {
   dueLabel,
   type EquipmentCard,
   equipmentCards,
+  forFeatures,
   sortDue,
 } from './panels'
 import { departmentGrid, useDashboard } from './useDashboard'
@@ -96,7 +99,7 @@ function EquipmentCardView({ c }: { c: EquipmentCard }) {
   // The bar splits everything counted in the total the same way as the numbers: the company
   // colour for in use, grey for spare, amber only for the ones away at repair.
   const segments = [
-    { n: c.inUse, cls: 'bg-primary', label: 'In use' },
+    { n: c.inUse, cls: 'bg-primary', label: statusLabel('in_use') },
     { n: c.spare, cls: 'bg-muted-foreground/35', label: 'Spare, ready' },
     { n: c.repair, cls: 'bg-amber-500', label: 'Spare, at repair' },
   ].filter((x) => x.n > 0)
@@ -119,10 +122,10 @@ function EquipmentCardView({ c }: { c: EquipmentCard }) {
       <CardContent className="space-y-3 px-5">
         <div className="flex divide-x">
           <Count label="Total" n={c.total} to={list} />
-          <Count label="In use" n={c.inUse} to={`${list}&status=in_use`} accent />
+          <Count label={statusLabel('in_use')} n={c.inUse} to={`${list}&status=in_use`} accent />
           {/* Spare counts the ones at repair too: they are not with anyone, and come back. */}
           <Count
-            label="Spare"
+            label={statusLabel('spare')}
             n={c.spare + c.repair}
             to={`${list}&status=spare`}
             note={c.repair > 0 ? `${c.spare} ready · ${c.repair} at repair` : undefined}
@@ -170,7 +173,9 @@ function EquipmentCardView({ c }: { c: EquipmentCard }) {
  * The full reminder list is folded away at the bottom; the list at the top groups it.
  */
 export function DashboardPage() {
-  const { data, isLoading, error } = useDashboard()
+  const { data: all, isLoading, error } = useDashboard()
+  const features = useFeatures()
+  const data = all && forFeatures(all, features)
   const { profile } = useAuth()
   const dueRef = useRef<HTMLDetailsElement>(null)
 
@@ -247,11 +252,13 @@ export function DashboardPage() {
 
       <section className="space-y-3">
         <SectionHeading
-          title="By department"
+          title={`By ${departmentWord().toLowerCase()}`}
           link={{ to: '/assets?group=department', label: 'Grouped list' }}
         />
         {grid.departments.length === 0 ? (
-          <p className="text-sm text-muted-foreground">No assets are with a department yet.</p>
+          <p className="text-sm text-muted-foreground">
+            No assets are with a {departmentWord().toLowerCase()} yet.
+          </p>
         ) : (
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
             {grid.departments.map((d) => {
@@ -358,6 +365,7 @@ function DuePanel({
   due: DueRow[]
   windowDays: number
 }) {
+  const features = useFeatures()
   const rows = sortDue(due)
   return (
     <details ref={detailsRef} id="due-soon" className="group rounded-xl border bg-card shadow-sm">
@@ -369,7 +377,9 @@ function DuePanel({
       <div className="px-4 pb-4">
         {rows.length === 0 ? (
           <p className="text-sm text-muted-foreground">
-            No warranty ends and no service is due in the next {windowDays} days.
+            {features.service
+              ? `No warranty ends and no service is due in the next ${windowDays} days.`
+              : `No warranty ends in the next ${windowDays} days.`}
           </p>
         ) : (
           <Table>

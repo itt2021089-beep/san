@@ -18,7 +18,7 @@ import {
 } from '@/components/ui/table'
 import { useAuth } from '@/features/auth/useAuth'
 import { useCategories, useDepartments } from '@/features/lookups/useLookups'
-import { ASSET_STATUS_LABELS, COMMON } from '@/lib/constants'
+import { COMMON } from '@/lib/constants'
 import { downloadWorkbook, exportFileName } from '@/lib/excel'
 import { orgSettings, todayInOrg } from '@/lib/format'
 import { cn } from '@/lib/utils'
@@ -36,6 +36,7 @@ import {
 } from './filters'
 import { staffIdLabel } from '@/lib/staffId'
 import { fileNamePart } from '@/features/org/useOrg'
+import { departmentWord, departmentWordPlural, statusLabel, statusLabels } from '@/lib/labels'
 
 const URL_FILTERS = ['category', 'status', 'department'] as const
 
@@ -53,7 +54,7 @@ function AssetTable({ rows, hide }: { rows: AssetListRow[]; hide?: GroupBy }) {
           {hide !== 'status' && <TableHead>Status</TableHead>}
           {hide !== 'person' && <TableHead>Assigned To</TableHead>}
           {hide !== 'department' && (
-            <TableHead className="hidden lg:table-cell">Department</TableHead>
+            <TableHead className="hidden lg:table-cell">{departmentWord()}</TableHead>
           )}
           {hide === 'person' && <TableHead className="hidden sm:table-cell">Accessories</TableHead>}
         </TableRow>
@@ -224,27 +225,33 @@ export function AssetsListPage() {
           value={filters.status}
           onChange={(e) => setFilter('status', e.target.value)}
         >
-          <option value="active">Active (not Retired / Disposed)</option>
+          <option value="active">
+            Active (not {statusLabel('retired')} / {statusLabel('disposed')})
+          </option>
           <option value="all">All statuses</option>
-          <option value="needs_repair">Faulty or Under Repair</option>
-          {Object.entries(ASSET_STATUS_LABELS).map(([code, label]) => (
+          <option value="needs_repair">
+            {statusLabel('faulty')} or {statusLabel('under_repair')}
+          </option>
+          {Object.entries(statusLabels()).map(([code, label]) => (
             <option key={code} value={code}>
               {label}
             </option>
           ))}
         </NativeSelect>
         <NativeSelect
-          aria-label="Department"
+          aria-label={departmentWord()}
           value={filters.department}
           onChange={(e) => setFilter('department', e.target.value)}
         >
-          <option value="">All departments</option>
+          <option value="">All {departmentWordPlural().toLowerCase()}</option>
           {departments.data?.map((d) => (
             <option key={d.id} value={d.id}>
               {d.name}
             </option>
           ))}
-          <option value="common">{COMMON} (no department)</option>
+          <option value="common">
+            {COMMON} (no {departmentWord().toLowerCase()})
+          </option>
         </NativeSelect>
       </div>
 

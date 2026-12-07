@@ -1,6 +1,8 @@
 import { useQuery } from '@tanstack/react-query'
 
 import type { DateFormat, Organization, StaffIdType } from '@/lib/db'
+import { featuresOf, type Features } from '@/lib/features'
+import { readLabels } from '@/lib/labels'
 import type { OrgSettings } from '@/lib/format'
 import { supabase } from '@/lib/supabase'
 
@@ -54,6 +56,9 @@ export function toOrgSettings(o: Organization): OrgSettings {
     dateFormat: o.date_format as DateFormat,
     timeZone: o.timezone,
     staffIdType: o.staff_id_type as StaffIdType,
+    labels: readLabels(o.labels),
+    departmentWord: o.department_word,
+    departmentWordPlural: o.department_word_plural,
   }
 }
 
@@ -75,4 +80,9 @@ export function companyLine(o: Pick<Organization, 'name' | 'handover_company_lin
 /** A file-name-safe version of the short name: "Acme Ltd." -> "Acme_Ltd". */
 export function fileNamePart(shortName: string): string {
   return shortName.replace(/[^A-Za-z0-9]+/g, '_').replace(/^_+|_+$/g, '') || 'Company'
+}
+
+/** Which optional parts this company uses (Settings → Features). Inside OrgGate only. */
+export function useFeatures(): Features {
+  return featuresOf(useCompany())
 }

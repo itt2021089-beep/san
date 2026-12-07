@@ -36,6 +36,7 @@ import {
   toAddAssetsArgs,
 } from './assetForm'
 import { useCompany } from '@/features/org/useOrg'
+import { departmentWord } from '@/lib/labels'
 
 type Output = z.output<typeof addAssetsSchema>
 
@@ -283,12 +284,14 @@ export function AddAssetPage() {
         <Card>
           <CardContent className="grid gap-4 sm:grid-cols-2">
             <Field
-              label="Department"
+              label={departmentWord()}
               htmlFor="department_id"
               hint="Who it serves. Leave Common if it is not for one department; issuing it sets this."
             >
               <NativeSelect id="department_id" {...register('department_id')}>
-                <option value="">{COMMON} (no department)</option>
+                <option value="">
+                  {COMMON} (no {departmentWord().toLowerCase()})
+                </option>
                 {activeOr(departments.data).map((d) => (
                   <option key={d.id} value={d.id}>
                     {d.name}

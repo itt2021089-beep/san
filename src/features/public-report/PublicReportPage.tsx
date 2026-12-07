@@ -28,6 +28,9 @@ type PublicAsset = {
   company_short_name: string
   logo_path: string | null
   main_colour: string
+  qr_reports: boolean
+  photos: boolean
+  report_thanks: string
 }
 type Lookup =
   | { state: 'loading' }
@@ -157,7 +160,7 @@ export function PublicReportPage({ tag }: { tag: string }) {
       {lookup.state === 'ok' && faultNo && (
         <section className="space-y-3 rounded-xl border bg-card p-5 text-center" aria-live="polite">
           <CheckCircle2 className="mx-auto size-10 text-green-600" />
-          <h2 className="text-lg font-semibold">Thank you. IT has been told.</h2>
+          <h2 className="text-lg font-semibold">{lookup.asset.report_thanks}</h2>
           <p>
             Your report number is <span className="font-mono text-lg font-semibold">{faultNo}</span>
           </p>
@@ -177,115 +180,124 @@ export function PublicReportPage({ tag }: { tag: string }) {
                 .join(' · ')}
             </p>
           </section>
-          <form
-            className="grid gap-4"
-            noValidate
-            onSubmit={(e) => {
-              e.preventDefault()
-              void send(true)
-            }}
-          >
-            <Field label="Your name" htmlFor="reporter-name">
-              <Input
-                id="reporter-name"
-                className="h-11 text-base"
-                autoComplete="name"
-                maxLength={NAME_MAX}
-                value={name}
-                onChange={(e) => setName(e.target.value)}
-              />
-            </Field>
-            <Field label="What is wrong?" htmlFor="report-what" hint="A few words is enough.">
-              <Textarea
-                id="report-what"
-                className="text-base"
-                rows={4}
-                maxLength={DESCRIPTION_MAX}
-                value={description}
-                onChange={(e) => setDescription(e.target.value)}
-              />
-            </Field>
-            <div className="space-y-2">
-              <input
-                ref={fileInput}
-                type="file"
-                accept="image/*"
-                capture="environment"
-                hidden
-                aria-label="Add a photo"
-                onChange={(e) => {
-                  const f = e.target.files?.[0] ?? null
-                  const bad = f ? checkPhotoFile(f) : null
-                  setProblem(bad)
-                  setPhotoFailed(false)
-                  setPhoto(bad ? null : f)
-                  e.target.value = ''
-                }}
-              />
-              {photo ? (
-                <p className="flex items-center justify-between gap-2 rounded-lg border p-3 text-sm">
-                  <span className="truncate">Photo added: {photo.name}</span>
-                  <button
-                    type="button"
-                    aria-label="Remove the photo"
-                    className="rounded-full border p-1"
-                    onClick={() => {
-                      setPhoto(null)
+          {!lookup.asset.qr_reports ? (
+            // The company turned QR reports off: the label still names the item.
+            <p role="status" className="rounded-lg border p-4">
+              Report problems with this item to IT directly.
+            </p>
+          ) : (
+            <form
+              className="grid gap-4"
+              noValidate
+              onSubmit={(e) => {
+                e.preventDefault()
+                void send(true)
+              }}
+            >
+              <Field label="Your name" htmlFor="reporter-name">
+                <Input
+                  id="reporter-name"
+                  className="h-11 text-base"
+                  autoComplete="name"
+                  maxLength={NAME_MAX}
+                  value={name}
+                  onChange={(e) => setName(e.target.value)}
+                />
+              </Field>
+              <Field label="What is wrong?" htmlFor="report-what" hint="A few words is enough.">
+                <Textarea
+                  id="report-what"
+                  className="text-base"
+                  rows={4}
+                  maxLength={DESCRIPTION_MAX}
+                  value={description}
+                  onChange={(e) => setDescription(e.target.value)}
+                />
+              </Field>
+              {lookup.asset.photos && (
+                <div className="space-y-2">
+                  <input
+                    ref={fileInput}
+                    type="file"
+                    accept="image/*"
+                    capture="environment"
+                    hidden
+                    aria-label="Add a photo"
+                    onChange={(e) => {
+                      const f = e.target.files?.[0] ?? null
+                      const bad = f ? checkPhotoFile(f) : null
+                      setProblem(bad)
                       setPhotoFailed(false)
+                      setPhoto(bad ? null : f)
+                      e.target.value = ''
                     }}
-                  >
-                    <X className="size-4" />
-                  </button>
-                </p>
-              ) : (
-                <Button
-                  type="button"
-                  variant="outline"
-                  className="h-11 w-full"
-                  onClick={() => fileInput.current?.click()}
-                >
-                  <Camera /> Add a photo (optional)
-                </Button>
-              )}
-            </div>
-            {problem && (
-              <p
-                role="alert"
-                className="rounded-lg border border-destructive/40 p-3 text-sm text-destructive"
-              >
-                {problem}
-              </p>
-            )}
-            {photoFailed && (
-              <div
-                role="alert"
-                className="space-y-2 rounded-lg border border-destructive/40 p-3 text-sm"
-              >
-                <p className="text-destructive">The photo did not upload.</p>
-                <div className="flex gap-2">
-                  <Button
-                    type="button"
-                    variant="outline"
-                    disabled={sending}
-                    onClick={() => void send(true)}
-                  >
-                    Try again
-                  </Button>
-                  <Button
-                    type="button"
-                    variant="outline"
-                    disabled={sending}
-                    onClick={() => void send(false)}
-                  >
-                    Send without the photo
-                  </Button>
+                  />
+                  {photo ? (
+                    <p className="flex items-center justify-between gap-2 rounded-lg border p-3 text-sm">
+                      <span className="truncate">Photo added: {photo.name}</span>
+                      <button
+                        type="button"
+                        aria-label="Remove the photo"
+                        className="rounded-full border p-1"
+                        onClick={() => {
+                          setPhoto(null)
+                          setPhotoFailed(false)
+                        }}
+                      >
+                        <X className="size-4" />
+                      </button>
+                    </p>
+                  ) : (
+                    <Button
+                      type="button"
+                      variant="outline"
+                      className="h-11 w-full"
+                      onClick={() => fileInput.current?.click()}
+                    >
+                      <Camera /> Add a photo (optional)
+                    </Button>
+                  )}
                 </div>
-              </div>
-            )}
-            <Button type="submit" size="lg" className="h-12 text-base" disabled={sending}>
-              {sending ? 'Sending...' : 'Send report'}
-            </Button>
-          </form>
+              )}
+              {problem && (
+                <p
+                  role="alert"
+                  className="rounded-lg border border-destructive/40 p-3 text-sm text-destructive"
+                >
+                  {problem}
+                </p>
+              )}
+              {photoFailed && (
+                <div
+                  role="alert"
+                  className="space-y-2 rounded-lg border border-destructive/40 p-3 text-sm"
+                >
+                  <p className="text-destructive">The photo did not upload.</p>
+                  <div className="flex gap-2">
+                    <Button
+                      type="button"
+                      variant="outline"
+                      disabled={sending}
+                      onClick={() => void send(true)}
+                    >
+                      Try again
+                    </Button>
+                    <Button
+                      type="button"
+                      variant="outline"
+                      disabled={sending}
+                      onClick={() => void send(false)}
+                    >
+                      Send without the photo
+                    </Button>
+                  </div>
+                </div>
+              )}
+              <Button type="submit" size="lg" className="h-12 text-base" disabled={sending}>
+                {sending ? 'Sending...' : 'Send report'}
+              </Button>
+            </form>
+          )}
         </>
       )}
     </main>

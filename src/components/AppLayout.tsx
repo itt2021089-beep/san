@@ -10,7 +10,7 @@ import { BrandMark } from './BrandMark'
 import { isNavActive, navFor, phoneBarFor, type NavItem } from './nav'
 import { Badge } from './ui/badge'
 import { Button } from './ui/button'
-import { useCompany } from '@/features/org/useOrg'
+import { useCompany, useFeatures } from '@/features/org/useOrg'
 
 /** A small red count, e.g. open faults. Nothing when it is 0. */
 function CountBadge({ n, className }: { n: number | undefined; className?: string }) {
@@ -33,9 +33,10 @@ export function AppLayout() {
   const company = useCompany()
   const { pathname } = useLocation()
   const counts = useNavCounts()
-  const groups = navFor(profile?.role)
+  const features = useFeatures()
+  const groups = navFor(profile?.role, features)
   const all = groups.flatMap((g) => g.items)
-  const phoneBar = phoneBarFor(profile?.role)
+  const phoneBar = phoneBarFor(profile?.role, features)
     .map((to) => all.find((i) => i.to === to))
     .filter((i): i is NavItem => !!i)
   const countFor = (i: NavItem) => (i.badge === 'openFaults' ? counts.data?.openFaults : undefined)

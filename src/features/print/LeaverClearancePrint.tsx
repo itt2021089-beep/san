@@ -11,6 +11,7 @@ import { box } from './handoverForm'
 import { clearanceLines, paddedLines } from './clearance'
 import { staffIdLabel } from '@/lib/staffId'
 import { companyLine, useCompany } from '@/features/org/useOrg'
+import { departmentWord } from '@/lib/labels'
 
 const cell = 'border border-black px-1.5 py-1 align-top'
 const label = 'text-[10px] uppercase tracking-wide text-neutral-600'
@@ -61,7 +62,7 @@ export function LeaverClearancePrint() {
             <BrandMark logoPath={company.logo_path} className="size-12" />
             <div>
               <p className="text-lg font-bold tracking-wide">{companyLine(company)}</p>
-              <p className="text-base font-semibold">IT Clearance: leaving the company</p>
+              <p className="text-base font-semibold">{company.clearance_title}</p>
             </div>
           </div>
           <dl className="text-right text-xs">
@@ -84,7 +85,7 @@ export function LeaverClearancePrint() {
             <tbody>
               {[
                 ['Employee name', p.full_name, staffIdLabel(), p.staff_id],
-                ['Department', p.department?.name, 'Designation', p.designation],
+                [departmentWord(), p.department?.name, 'Designation', p.designation],
                 ['Contact no.', p.contact_no, '', ''],
               ].map(([l1, v1, l2, v2]) => (
                 <tr key={l1}>
@@ -150,10 +151,11 @@ export function LeaverClearancePrint() {
               ))}
             </tbody>
           </table>
-          <p className="mt-1 text-[10px] text-neutral-600">
-            Tick Returned for each item and its accessories as they come back. Anything not returned
-            is Missing and is written below.
-          </p>
+          {company.clearance_acknowledgement.map((line) => (
+            <p key={line} className="mt-1 text-[10px] text-neutral-600">
+              {line}
+            </p>
+          ))}
         </section>
 
         <section className="mb-3">

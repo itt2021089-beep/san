@@ -42,6 +42,7 @@ import {
   validateMovement,
 } from './stockForm'
 import { fileNamePart } from '@/features/org/useOrg'
+import { departmentWord } from '@/lib/labels'
 
 export function StockItemPage() {
   const { code } = useParams()
@@ -389,7 +390,7 @@ function RecordStock({ item }: { item: StockItem }) {
                     ))}
                 </NativeSelect>
               </Field>
-              <Field label="Department" htmlFor="move-department">
+              <Field label={departmentWord()} htmlFor="move-department">
                 <NativeSelect
                   id="move-department"
                   value={d.departmentId}

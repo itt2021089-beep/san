@@ -13,6 +13,7 @@ import {
 } from '@/features/lookups/useLookups'
 import { errorMessage } from '@/lib/errors'
 import { supabase } from '@/lib/supabase'
+import { departmentWordPlural } from '@/lib/labels'
 
 import { suggestPrefix } from './guess'
 
@@ -82,7 +83,7 @@ export function SetupLists() {
         takenPrefixes={categories.data.map((c) => c.tag_prefix)}
       />
       <ListSection
-        title="Departments"
+        title={departmentWordPlural()}
         table="departments"
         items={departments.data}
         used={inUse.data.departments}

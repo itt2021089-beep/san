@@ -10,7 +10,8 @@ import { formatDate } from '@/lib/format'
 import { box, formLines, padRows } from './handoverForm'
 import { useHandoverForm } from './useHandoverForm'
 import { staffIdLabel } from '@/lib/staffId'
-import { companyLine, useCompany } from '@/features/org/useOrg'
+import { companyLine, useCompany, useFeatures } from '@/features/org/useOrg'
+import { departmentWord } from '@/lib/labels'
 
 const cell = 'border border-black px-1.5 py-1 align-top'
 const label = 'text-[10px] uppercase tracking-wide text-neutral-600'
@@ -37,6 +38,7 @@ export function HandoverFormPrint() {
   const { formNo } = useParams()
   const { data: f, isLoading, error } = useHandoverForm(formNo)
   const company = useCompany()
+  const photosOn = useFeatures().photos
 
   if (!f) {
     return (
@@ -108,7 +110,7 @@ export function HandoverFormPrint() {
             <tbody>
               {[
                 ['Employee name', e?.full_name, staffIdLabel(), e?.staff_id],
-                ['Department', e?.department?.name, 'Designation', e?.designation],
+                [departmentWord(), e?.department?.name, 'Designation', e?.designation],
                 ['Contact no.', e?.contact_no, '', ''],
               ].map(([l1, v1, l2, v2]) => (
                 <tr key={l1}>
@@ -217,7 +219,7 @@ export function HandoverFormPrint() {
         <section className="mb-3 grid grid-cols-3 gap-2">
           <SignatureColumn title="Employee" name={e?.full_name} />
           <SignatureColumn title="IT (issued / received by)" name={f.itName} />
-          <SignatureColumn title="Head of Department" />
+          <SignatureColumn title={`Head of ${departmentWord()}`} />
         </section>
 
         {/* 8. Footer */}
@@ -227,10 +229,12 @@ export function HandoverFormPrint() {
       </article>
 
       {/* Screen only: the signed paper copy, once someone has photographed it. */}
-      <section className="mx-auto max-w-[210mm] p-3 print:hidden" aria-label="Signed copy">
-        <h2 className="mb-2 text-sm font-medium">Signed copy</h2>
-        <SignedCopy formNo={f.form_no} />
-      </section>
+      {photosOn && (
+        <section className="mx-auto max-w-[210mm] p-3 print:hidden" aria-label="Signed copy">
+          <h2 className="mb-2 text-sm font-medium">Signed copy</h2>
+          <SignedCopy formNo={f.form_no} />
+        </section>
+      )}
     </div>
   )
 }

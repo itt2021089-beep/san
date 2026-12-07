@@ -1,6 +1,7 @@
 import { CheckCircle2, Printer } from 'lucide-react'
 import { Link } from 'react-router'
 
+import { useFeatures } from '@/features/org/useOrg'
 import { SignedCopy } from '@/features/photos/SignedCopy'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
@@ -21,6 +22,7 @@ export function HandoverDone({
   onAgain: () => void
   againLabel: string
 }) {
+  const photosOn = useFeatures().photos
   return (
     <Card className="mx-auto max-w-xl">
       <CardHeader>
@@ -41,10 +43,12 @@ export function HandoverDone({
                 <Printer /> Print handover form
               </Link>
             </Button>
-            <div className="mt-3 border-t pt-3">
-              <p className="mb-1 text-sm">After it is signed, photograph the paper copy.</p>
-              <SignedCopy formNo={formNo} />
-            </div>
+            {photosOn && (
+              <div className="mt-3 border-t pt-3">
+                <p className="mb-1 text-sm">After it is signed, photograph the paper copy.</p>
+                <SignedCopy formNo={formNo} />
+              </div>
+            )}
           </div>
         )}
         <div className="flex flex-wrap gap-2">

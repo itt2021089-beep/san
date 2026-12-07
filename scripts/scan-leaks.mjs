@@ -15,6 +15,7 @@ const FAKE_NIC = [
   /^19990{6}\d{2}$/, // 199900000017
   /^200012345678$/,
   /^200099999999$/,
+  /^200099911111$/, // features.sql, phase 4 (still in the branch history)
   /^901234567[VvXx]$/,
 ]
 

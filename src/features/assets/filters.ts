@@ -1,14 +1,9 @@
-import {
-  ACTIVE_STATUSES,
-  ASSET_STATUS_LABELS,
-  COMMON,
-  CONDITION_LABELS,
-  labelOf,
-} from '@/lib/constants'
+import { ACTIVE_STATUSES, COMMON } from '@/lib/constants'
 import { formatDate } from '@/lib/format'
 
 import type { AssetListRow } from './api'
 import { staffIdLabel } from '@/lib/staffId'
+import { STATUS_ORDER, conditionLabel, departmentWord, statusLabel } from '@/lib/labels'
 
 export type AssetFilters = {
   /** Free text: tag, serial, person, staff ID, make or model. Never put in the URL (it may hold a staff ID). */
@@ -82,7 +77,7 @@ export function assetRegisterColumns() {
     'Condition',
     'Assigned To',
     staffIdLabel(),
-    'Department',
+    departmentWord(),
     'Date Assigned',
     'Specification',
     'Notes',
@@ -98,8 +93,8 @@ export function assetRegisterRow(a: AssetListRow): (string | number)[] {
     a.make ?? '',
     a.model ?? '',
     a.serial_number ?? '',
-    labelOf(ASSET_STATUS_LABELS, a.status),
-    labelOf(CONDITION_LABELS, a.condition),
+    statusLabel(a.status),
+    conditionLabel(a.condition),
     a.employee?.full_name ?? '',
     a.employee?.staff_id ?? '',
     a.department?.name ?? COMMON,
@@ -115,7 +110,9 @@ export function assetRegisterRow(a: AssetListRow): (string | number)[] {
 /** How the Assets list can be split into groups. '' is the plain list. */
 export const GROUP_BY = {
   '': 'None',
-  department: 'Department',
+  get department() {
+    return departmentWord()
+  },
   person: 'Person',
   category: 'Category',
   status: 'Status',
@@ -131,8 +128,6 @@ export type AssetGroup = {
   /** "3 Laptop · 2 Headset", or for a category group "4 In Use · 2 Spare". */
   summary: string
 }
-
-const STATUS_ORDER = Object.keys(ASSET_STATUS_LABELS)
 
 /** Counts like "3 Laptop · 2 Headset", the biggest first. */
 function countsText(values: string[]): string {
@@ -163,7 +158,7 @@ export function groupAssets(rows: AssetListRow[], by: GroupBy): AssetGroup[] {
       case 'category':
         return [String(a.category_id), a.category?.name ?? '', false]
       case 'status':
-        return [a.status, labelOf(ASSET_STATUS_LABELS, a.status), false]
+        return [a.status, statusLabel(a.status), false]
     }
   }
 
@@ -190,9 +185,7 @@ export function groupAssets(rows: AssetListRow[], by: GroupBy): AssetGroup[] {
         by === 'category' || by === 'status'
           ? countsText(
               g.rows.map((a) =>
-                by === 'category'
-                  ? labelOf(ASSET_STATUS_LABELS, a.status)
-                  : (a.category?.name ?? ''),
+                by === 'category' ? statusLabel(a.status) : (a.category?.name ?? ''),
               ),
             )
           : countsText(g.rows.map((a) => a.category?.name ?? '')),

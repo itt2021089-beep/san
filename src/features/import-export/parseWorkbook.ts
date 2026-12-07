@@ -7,16 +7,12 @@
  *
  * Privacy: a warning never contains a staff ID. It points at a row number instead.
  */
-import {
-  ASSET_STATUS_LABELS,
-  CHANGE_TYPE_LABELS,
-  CONDITION_LABELS,
-  FAULT_STATUS_LABELS,
-} from '@/lib/constants'
+import { CHANGE_TYPE_LABELS } from '@/lib/constants'
 import type { AssetStatus, Condition, FaultStatus } from '@/lib/db'
 import { tidyName } from '@/lib/names'
 import { moneyLabel, stripMoney } from '@/lib/format'
 import { normaliseStaffId, staffIdLabel, staffIdRule, tidyStaffId } from '@/lib/staffId'
+import { codeFor, faultStatusLabel } from '@/lib/labels'
 
 export type Row = Record<string, string>
 export type Sheets = Record<string, Row[]>
@@ -324,13 +320,15 @@ export function parseWorkbook(sheets: Sheets): ParseResult {
       else seenSerials.set(serial.toUpperCase(), tag)
     }
 
-    const status = byLabel(ASSET_STATUS_LABELS, clean(r.row['Status'])) ?? 'spare'
-    if (!byLabel(ASSET_STATUS_LABELS, clean(r.row['Status']))) {
+    // The company's word or SAN's, so a file exported before a rename still imports.
+    const known = codeFor('status', clean(r.row['Status'])) as AssetStatus | null
+    const status = known ?? 'spare'
+    if (!known) {
       warn(
         `${tag}: the status "${clean(r.row['Status'])}" is not one we know, so it is imported as Spare.`,
       )
     }
-    const condition = byLabel(CONDITION_LABELS, clean(r.row['Condition'])) ?? 'good'
+    const condition = (codeFor('condition', clean(r.row['Condition'])) as Condition | null) ?? 'good'
 
     const notes = parseNotes(clean(r.row['Notes']))
     const model = clean(r.row['Model'])
@@ -444,12 +442,12 @@ export function parseWorkbook(sheets: Sheets): ParseResult {
     const dateReported = toIsoDate(r['Date Reported'])
     let dateClosed = toIsoDate(r['Date Closed'])
     const statusLabel = clean(r['Status'])
-    let status = byLabel(FAULT_STATUS_LABELS, statusLabel)
+    let status = codeFor('fault_status', statusLabel) as FaultStatus | null
     if (!status) {
       status = dateClosed ? 'closed' : 'open'
       if (statusLabel) {
         warn(
-          `${no}: the status "${statusLabel}" is not one we know, so it is imported as ${FAULT_STATUS_LABELS[status]}.`,
+          `${no}: the status "${statusLabel}" is not one we know, so it is imported as ${faultStatusLabel(status)}.`,
         )
       }
     }

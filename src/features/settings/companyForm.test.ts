@@ -35,6 +35,19 @@ const row: Organization = {
   report_rate_limit: 3,
   report_rate_limit_total: 20,
   setup_completed_at: '2026-11-28T00:00:00Z',
+  feature_faults: true,
+  feature_qr_reports: true,
+  feature_service: true,
+  feature_stock: true,
+  feature_handover: true,
+  feature_photos: true,
+  labels: {},
+  department_word: 'Department',
+  department_word_plural: 'Departments',
+  clearance_title: 'IT Clearance: leaving the company',
+  clearance_acknowledgement: ['Tick Returned.'],
+  label_line: 'Scan to report a problem',
+  report_thanks: 'Thank you. IT has been told.',
   created_at: '2026-11-28T00:00:00Z',
   updated_at: null,
 }
@@ -182,5 +195,25 @@ describe('logo files', () => {
     expect(logoPath(3, 'image/jpeg', id)).toBe(`3/logo/${id}.jpg`)
     expect(logoPath(3, 'image/webp')).toMatch(shape)
     expect(() => logoPath(3, 'image/svg+xml')).toThrow()
+  })
+})
+
+describe('document wording (phase 4)', () => {
+  it('keeps the clearance sheet, label line and thank-you line within the database limits', () => {
+    expect(errorsOf(valid())).toEqual({})
+    expect(errorsOf({ ...valid(), clearance_title: ' ' }).clearance_title).toMatch(/sheet title/)
+    expect(
+      errorsOf({ ...valid(), clearance_acknowledgement: '\n \n' }).clearance_acknowledgement,
+    ).toMatch(/at least one/)
+    expect(errorsOf({ ...valid(), label_line: 'x'.repeat(41) }).label_line).toMatch(/40/)
+    expect(errorsOf({ ...valid(), report_thanks: '' }).report_thanks).toMatch(/thank-you/)
+  })
+
+  it('saves the clearance sentences one per line', () => {
+    const out = schema.parse({
+      ...valid(),
+      clearance_acknowledgement: 'All back.\n\n Signed off. ',
+    })
+    expect(toCompanyUpdate(out).clearance_acknowledgement).toEqual(['All back.', 'Signed off.'])
   })
 })

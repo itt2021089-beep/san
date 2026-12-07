@@ -1,4 +1,6 @@
-import { describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it } from 'vitest'
+
+import { orgSettings, setOrgSettings } from '@/lib/format'
 
 import {
   blankAssetColumns,
@@ -93,4 +95,44 @@ describe('blank workbook', () => {
     })
     expect(r.payload.assets[1]).toMatchObject({ category: 'Monitor', status: 'spare' })
   }, 20_000)
+
+  describe("in the company's own words", () => {
+    const before = orgSettings()
+    afterEach(() => setOrgSettings(before))
+
+    it("offers the renamed words, and reads both them and SAN's back", async () => {
+      setOrgSettings({ ...before, labels: { status: { in_use: 'Issued', spare: 'In store' } } })
+      const { default: ExcelJS } = await import('exceljs')
+      const wb = new ExcelJS.Workbook()
+      await wb.xlsx.load(
+        await buildBlankWorkbook({
+          categories: ['Laptop'],
+          departments: ['IT'],
+          staffIdLabel: 'NIC',
+        }),
+      )
+      const statusColumn = (wb.getWorksheet(CHOICES_SHEET)!.getColumn(2).values as unknown[]).slice(
+        2,
+      )
+      expect(statusColumn).toContain('Issued')
+      expect(statusColumn).not.toContain('In Use')
+
+      const assets = wb.getWorksheet('Assets')!
+      const at = (h: string) => blankAssetColumns('NIC').indexOf(h) + 1
+      assets.getCell(2, at('Category')).value = 'Laptop'
+      assets.getCell(2, at('Status')).value = 'In store'
+      // A file exported before the rename still says SAN's word.
+      assets.getCell(3, at('Category')).value = 'Laptop'
+      assets.getCell(3, at('Status')).value = 'In Use'
+      const sheets = await readWorkbook((await wb.xlsx.writeBuffer()) as ArrayBuffer)
+      const r = buildPayload(sheets, guessMatching(sheets, known), {
+        companyCode: 'ACM',
+        dateFormat: 'DD/MM/YYYY',
+        staffIdType: 'free_text',
+        known,
+        typedIds: {},
+      })
+      expect(r.payload.assets.map((a) => a.status)).toEqual(['spare', 'in_use'])
+    }, 20_000)
+  })
 })

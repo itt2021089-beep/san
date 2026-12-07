@@ -11,16 +11,22 @@ import {
   useStockItems,
   useVendors,
 } from '@/features/lookups/useLookups'
+import { useFeatures } from '@/features/org/useOrg'
 import { VENDOR_KIND_LABELS } from '@/lib/constants'
 import { cn } from '@/lib/utils'
+import { departmentWord, departmentWordPlural } from '@/lib/labels'
 
 import { CategoriesEditor } from './CategoriesEditor'
 import { CompanyEditor } from './CompanyEditor'
+import { FeaturesEditor } from './FeaturesEditor'
 import { ThresholdsEditor } from './ThresholdsEditor'
-import { ListEditor } from './ListEditor'
+import { WordingEditor } from './WordingEditor'
+import { type Column, ListEditor } from './ListEditor'
 
 const TABS = [
   { key: 'company', label: 'Company' },
+  { key: 'features', label: 'Features' },
+  { key: 'wording', label: 'Wording' },
   { key: 'categories', label: 'Categories' },
   { key: 'accessories', label: 'Accessories' },
   { key: 'departments', label: 'Departments' },
@@ -34,6 +40,7 @@ const options = (labels: Record<string, string>) =>
 export function SettingsPage() {
   const { profile } = useAuth()
   const canEdit = profile?.role === 'admin'
+  const features = useFeatures()
   const [params, setParams] = useSearchParams()
   const tab = TABS.find((t) => t.key === params.get('tab'))?.key ?? 'company'
 
@@ -43,9 +50,16 @@ export function SettingsPage() {
   const departments = useDepartments()
   const vendors = useVendors()
   // The company and thresholds tabs load their own rows, so they have no query to show here.
-  const active = { company: null, categories, accessories, departments, vendors, thresholds: null }[
-    tab
-  ]
+  const active = {
+    company: null,
+    features: null,
+    wording: null,
+    categories,
+    accessories,
+    departments,
+    vendors,
+    thresholds: null,
+  }[tab]
 
   return (
     <div>
@@ -69,7 +83,7 @@ export function SettingsPage() {
             )}
             onClick={() => setParams({ tab: t.key }, { replace: true })}
           >
-            {t.label}
+            {t.key === 'departments' ? departmentWordPlural() : t.label}
           </button>
         ))}
       </div>
@@ -78,6 +92,8 @@ export function SettingsPage() {
         <CardContent>
           {active && <QueryState isLoading={active.isLoading} error={active.error} />}
           {tab === 'company' && <CompanyEditor canEdit={canEdit} />}
+          {tab === 'features' && <FeaturesEditor canEdit={canEdit} />}
+          {tab === 'wording' && <WordingEditor canEdit={canEdit} />}
           {tab === 'thresholds' && <ThresholdsEditor canEdit={canEdit} />}
           {tab === 'categories' && categories.data && (
             <CategoriesEditor rows={categories.data} canEdit={canEdit} />
@@ -85,8 +101,9 @@ export function SettingsPage() {
           {tab === 'accessories' && accessories.data && (
             <>
               <p className="mb-3 text-sm text-muted-foreground">
-                Ticked when a laptop or desktop is issued. One linked to a stock item takes 1 from
-                stock when ticked at issue and puts 1 back when returned (see the Stock page).
+                Ticked when a laptop or desktop is issued.
+                {features.stock &&
+                  ' One linked to a stock item takes 1 from stock when ticked at issue and puts 1 back when returned (see the Stock page).'}
               </p>
               <ListEditor
                 table="accessory_types"
@@ -95,16 +112,21 @@ export function SettingsPage() {
                 rows={accessories.data}
                 columns={[
                   { key: 'name', label: 'Accessory', required: true },
-                  {
-                    key: 'stock_item_id',
-                    label: 'Stock item',
-                    type: 'select',
-                    options: (stock.data ?? []).map((s) => ({
-                      value: String(s.id),
-                      label: `${s.name} (${s.item_code})`,
-                    })),
-                    show: (r) => stock.data?.find((s) => s.id === r.stock_item_id)?.name ?? '',
-                  },
+                  ...(!features.stock
+                    ? []
+                    : ([
+                        {
+                          key: 'stock_item_id',
+                          label: 'Stock item',
+                          type: 'select',
+                          options: (stock.data ?? []).map((s) => ({
+                            value: String(s.id),
+                            label: `${s.name} (${s.item_code})`,
+                          })),
+                          show: (r) =>
+                            stock.data?.find((s) => s.id === r.stock_item_id)?.name ?? '',
+                        },
+                      ] satisfies Column[])),
                 ]}
               />
             </>
@@ -115,7 +137,7 @@ export function SettingsPage() {
               noun="department"
               canEdit={canEdit}
               rows={departments.data}
-              columns={[{ key: 'name', label: 'Department', required: true }]}
+              columns={[{ key: 'name', label: departmentWord(), required: true }]}
             />
           )}
           {tab === 'vendors' && vendors.data && (

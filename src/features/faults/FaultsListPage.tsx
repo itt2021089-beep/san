@@ -21,7 +21,6 @@ import { useAuth } from '@/features/auth/useAuth'
 import { AssetPicker } from '@/features/issue/AssetPicker'
 import { useCategories } from '@/features/lookups/useLookups'
 import { ACTIVE_STATUSES } from '@/lib/constants'
-import { FAULT_STATUS_LABELS } from '@/lib/constants'
 import { downloadWorkbook, exportFileName } from '@/lib/excel'
 import { formatDate, formatMoney, orgSettings, todayInOrg } from '@/lib/format'
 
@@ -29,6 +28,7 @@ import { reporterName, useFaults } from './api'
 import { FaultStatusBadge } from './FaultStatusBadge'
 import { EMPTY_FAULT_FILTERS, faultColumns, faultRow, filterFaults, isNewFromQr } from './filters'
 import { fileNamePart } from '@/features/org/useOrg'
+import { faultStatusLabels } from '@/lib/labels'
 
 /** A report a staff member sent from a QR label that nobody has opened yet. */
 function QrBadge() {
@@ -137,7 +137,7 @@ export function FaultsListPage() {
         >
           <option value="open">Not closed</option>
           <option value="new_qr">New from QR</option>
-          {Object.entries(FAULT_STATUS_LABELS).map(([code, label]) => (
+          {Object.entries(faultStatusLabels()).map(([code, label]) => (
             <option key={code} value={code}>
               {label}
             </option>

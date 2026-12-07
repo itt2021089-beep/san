@@ -6,8 +6,10 @@ import {
   type DueRow,
   dueLabel,
   equipmentCards,
+  forFeatures,
   sortDue,
 } from './panels'
+import { ALL_ON } from '@/lib/features'
 
 describe('dueLabel', () => {
   it('says what is coming, in words', () => {
@@ -47,6 +49,29 @@ describe('attentionItems', () => {
     stockToReorder: [],
     openFaults: [],
   }
+
+  it('leaves out the parts the company turned off', () => {
+    const d: AttentionInput = {
+      totals: { in_use_without_holder: 0, open_faults: 2, open_qr_faults: 1 },
+      due: [due('BGE-LAP-001', 'warranty', 5), due('BGE-ACU-001', 'service', -3)],
+      categories: [],
+      stockToReorder: [
+        { stock_item_id: 1, item_code: 'CON-001', name: 'Mouse', qty_on_hand: 0, reorder_level: 2 },
+      ],
+      openFaults: [{ status: 'open' }, { status: 'with_vendor' }],
+    }
+    expect(attentionItems(forFeatures(d, ALL_ON))).toHaveLength(4)
+    const off = forFeatures(d, {
+      ...ALL_ON,
+      faults: false,
+      qr_reports: false,
+      service: false,
+      stock: false,
+    })
+    expect(attentionItems(off).map((i) => i.text)).toEqual([
+      'BGE-LAP-001: Warranty ends in 5 days (02/11/2026)',
+    ])
+  })
 
   it('is empty when nothing needs doing', () => {
     expect(attentionItems(empty)).toEqual([])

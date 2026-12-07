@@ -424,10 +424,33 @@ setup_completed_at        timestamptz            -- null = the admin is taken th
                                                  -- wizard; the phase 3 migration filled it for
                                                  -- every company that already had an asset or
                                                  -- a person
+-- Phase 4 (20261207010000_features_and_wording.sql). Off means hidden, never deleted.
+feature_faults            boolean not null default true    -- Faults page, Log a fault, reminders
+feature_qr_reports        boolean not null default true    -- QR fault reports; check: needs
+                                                           -- feature_faults
+feature_service           boolean not null default true    -- service jobs
+feature_stock             boolean not null default true    -- consumables, and stock moves at
+                                                           -- issue / return
+feature_handover          boolean not null default true    -- HO- handover forms
+feature_photos            boolean not null default true    -- asset and report photos
+labels                    jsonb not null default '{}'      -- only renamed words:
+                          -- {"status": {"in_use": "Issued"}, "condition": {...},
+                          --  "fault_status": {...}}; keys must be real codes, each word 1–30
+                          -- chars, trimmed, and no two codes in a list share a word (case
+                          -- ignored, defaults included). Change Log types are never renamed.
+department_word           text not null default 'Department'    -- 1–30 chars; Class, Ward, ...
+department_word_plural    text not null default 'Departments'   -- 1–30 chars
+clearance_title           text not null default 'IT Clearance: leaving the company'  -- 1–100
+clearance_acknowledgement text[] not null        -- 1–12 sentences, each 1–300 chars
+label_line                text not null default 'Scan to report a problem'   -- 1–40 chars, under
+                                                                             -- the QR code
+report_thanks             text not null default 'Thank you. IT has been told.'  -- 1–200 chars,
+                                                 -- the public page after a report
 created_at                timestamptz not null default now()
 updated_at                timestamptz            -- set by the trigger on every update
 (phase 1's organizations_one_row index is gone: one row per company.)
-trigger organizations_validate (security definer): a real timezone, no blank sentence, and a
+trigger organizations_validate (security definer): a real timezone, no blank sentence (handover
+  or clearance), labels shaped as above (`_check_labels`, SAN's words from `_default_labels()`), and a
   new logo_path must be in this company's own folder and already uploaded to `branding`;
   keeps created_at, sets updated_at.
 trigger organizations_locks (security definer): refuses a new company_code once any asset
@@ -532,18 +555,35 @@ Optional trailing parameters added beyond the signatures below (all default to n
 | `send_for_repair(asset_id, fault_id, vendor_id, date, reason)` / `back_from_repair(asset_id, condition, next_status, date, reason)` | Send: Faulty or Spare → Under Repair (In Use, or anything someone still holds, is refused: return it first, as Faulty), writes `sent_for_repair` with the vendor name in `to_text`, and the fault (if given) goes With Vendor. Back: Under Repair → Spare (fixed: With Vendor faults close on that date) or Faulty (not fixed: they reopen), writes `back_from_repair` with the vendor in `from_text`. Coming back Spare clears any holder (and their department). |
 | `retire_asset(asset_id, reason)` / `dispose_asset(asset_id, reason)` | A reason is required. Clears the person and writes the change row. Retire works from any active status; Dispose from anything but Disposed. |
 | `record_service_job(header jsonb, lines jsonb)` | `header` is `{vendor_id, job_type, service_date, invoice_no, invoice_total, notes}`; `lines` is `[{asset_id, work_done, cost, next_due_date?, notes?, fault_id?}]`. Creates the job and its lines and fills `next_due_date`. A line's `fault_id` links that fault (which must be on the same asset) to the line, closes it on the job date and sets its cost to 0 (rule 7). Retired and Disposed assets are refused. Returns `job_no`. |
-| `get_public_asset(tag)` | **Public (anon and logged in).** Returns only `asset_tag, category, make, model` for an active asset, plus its company's `company_name, company_short_name, logo_path, main_colour` for the page header, or no row (retired, disposed and unknown tags look the same). The tag is trimmed and upper-cased. |
-| `submit_fault_report(tag, reporter_name, description, photo_path)` | **Public (anon only):** a viewer writes nothing, so logged-in users are refused. Tidies the text (control characters out; a description keeps its line breaks) and checks it: name 1–80, description 5–1000. Refuses an unknown or retired tag. Rate limits, checked under one lock per company so two phones cannot slip past together: the asset's company's `report_rate_limit` QR reports per asset per hour, and its `report_rate_limit_total` across its assets; plus a fixed ceiling of 200 QR reports an hour across the whole database (`_qr_hourly_ceiling()`). An optional `photo_path` must be `reports/<uuid>.jpg`, must exist in the bucket, and must not belong to another fault; it is then recorded in `photos` (kind `report`). Inserts a fault with `source = 'qr'`; `holder_employee_id` is filled from the asset. Returns `fault_no`. Every refusal is a short plain sentence with no data in it; a bad input is SQLSTATE `22023` (HTTP 400) and a rate-limit refusal is `PT429` (HTTP 429). |
+| `get_public_asset(tag)` | **Public (anon and logged in).** Returns only `asset_tag, category, make, model` for an active asset, plus its company's `company_name, company_short_name, logo_path, main_colour` for the page header and, since phase 4, `qr_reports`, `photos` (the switches) and `report_thanks`, or no row (retired, disposed and unknown tags look the same). The tag is trimmed and upper-cased. |
+| `submit_fault_report(tag, reporter_name, description, photo_path)` | **Public (anon only):** a viewer writes nothing, so logged-in users are refused. Tidies the text (control characters out; a description keeps its line breaks) and checks it: name 1–80, description 5–1000. Refuses an unknown or retired tag, and refuses when the company has QR reports turned off (phase 4); with photos off the report goes in without its photo. Rate limits, checked under one lock per company so two phones cannot slip past together: the asset's company's `report_rate_limit` QR reports per asset per hour, and its `report_rate_limit_total` across its assets; plus a fixed ceiling of 200 QR reports an hour across the whole database (`_qr_hourly_ceiling()`). An optional `photo_path` must be `reports/<uuid>.jpg`, must exist in the bucket, and must not belong to another fault; it is then recorded in `photos` (kind `report`). Inserts a fault with `source = 'qr'`; `holder_employee_id` is filled from the asset. Returns `fault_no`. Every refusal is a short plain sentence with no data in it; a bad input is SQLSTATE `22023` (HTTP 400) and a rate-limit refusal is `PT429` (HTTP 429). |
 | `import_workbook(payload jsonb)` | **Admin.** Brings the Excel workbook in, in one transaction. Takes names, not ids: `categories`, `employees` (`full_name, staff_id, department`), `assets` (holder by `staff_id`) (with an `accessories` list of names), `change_log` (`to_staff_id`), `faults` (`reported_by_staff_id`, FLT number, tag, reporter by staff ID or typed name, vendor name, status, cost) and `stock` (name, reorder level, quantity received and issued). Safe to re-run: everything is matched on its natural key (tag, staff ID, change number, fault number, name), so a second run updates rather than duplicates; a vendor set in the app survives a row that leaves it blank, and each consumable's opening balance (a `received` and an `issued` movement, reference "Opening balance from Excel") is written once only. Every tag must start with the company's own code. **Since phase 3** (the column-matching import builds the payload from any layout), all optional: `departments` (names made when missing), `employees[].designation / contact_no`, and on assets an empty `asset_tag` (the asset with the same `old_tag` in the same category, if exactly one, keeps its tag; otherwise the category's next tag is given), `old_tag`, `purchase_date`, `purchase_price`, `supplier` (a vendor, made as a supplier if missing) and `warranty_until` (a blank never wipes a value the app holds); `record_received: true` (a sheet with no Change Log) gives each **new** asset a Received row, and an Issued row when someone holds it. Category and department names match ignoring case. It also returns `departments` and `new_tags`. Keeps the workbook's CHG and FLT numbers and dates, writes no change rows of its own, and afterwards moves each category's `next_tag_number` past the numbers used (the CHG and FLT counters move by themselves). Returns the counts: `categories`, `employees`, `assets`, `accessories`, `changes`, `faults` and `stock_items` (opening balances written by this run). The browser parses the file (`src/features/import-export/`); nothing is uploaded. |
 | `ping()` | **Public (anon and logged in).** Returns 1. For a keep-alive job. |
 | `get_branding()` | **Public (anon and logged in).** Takes nothing; returns only `name, short_name, logo_path, main_colour` of the company when the database holds exactly one company, and no row when it holds several (the sign-in page then shows SAN's own name). The app turns `logo_path` into a URL with `storage.from('branding').getPublicUrl()`. |
 
 Internal helpers, callable only from the functions above (no grants): `_require_admin`,
 `_allow_asset_moves` / `_restore_asset_moves`, `_accessory_names`, `_smallint_array`,
-`_status_label`, `_department_name`, `_clean_tag`, `_accessory_stock_out` /
+`_status_label` (the company's word for a status, from `organizations.labels`, for new Change Log text; phase 4), `_department_name`, `_clean_tag`, `_accessory_stock_out` /
 `_accessory_stock_back`, `_end_of_life`, `_take_number` (trigger), `_only_org_id`,
 `_default_org_id`, `_qr_hourly_ceiling`, `_template` (a template's lists as jsonb),
 `_apply_template`.
+
+### Feature switches (phase 4)
+
+Off means hidden, never deleted: no row is removed or changed when a switch flips. What SQL
+enforces whatever a screen shows (`20261207020000_feature_rules.sql`):
+
+- `feature_guard` (trigger, before insert) refuses a NEW row in a part that is off, with
+  "Turn on <feature> in Settings → Features first.": `fault_log` (Faults), `service_jobs`
+  (Service jobs), `stock_movements` (Stock), `handover_forms` (Handover forms), `photos`
+  (Photos). So `record_service_job`, a fault at return, an issue / return / transfer with a
+  form, and a typed fault are refused, and nothing moves.
+- `_accessory_stock_out` / `_accessory_stock_back` move no stock when Stock is off; the
+  accessory is still recorded on the asset and the type keeps its stock link.
+- `get_public_asset` returns the QR and photo switches; `submit_fault_report` refuses when QR
+  reports are off and drops the photo when photos are off.
+- `_feature_on(org, feature)` reads a switch; neither it nor `feature_guard` can be called
+  through the API.
 
 ## Views (all `with (security_invoker = true)`)
 
