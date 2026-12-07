@@ -169,8 +169,9 @@ To run a real company's copy, see [docs/SELF_HOST.md](docs/SELF_HOST.md).
    public.
 2. **Many companies** in one database, with tests proving none can see another. Done.
 3. **Setup wizard**, industry templates and Excel column matching. Done.
-4. **Features on or off**, and your own wording for documents and labels. Built, in review.
-5. **Public demo** with a sandbox company for each visitor, and a case-study page.
+4. **Features on or off**, and your own wording for documents and labels. Done.
+5. **Public demo** with a sandbox company for each visitor, and a case-study page. Planned,
+   waiting for approval.
 
 Details in [docs/BUILD_PLAN.md](docs/BUILD_PLAN.md).
 
