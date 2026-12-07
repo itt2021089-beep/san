@@ -82,8 +82,8 @@ begin
   perform pg_temp.check(
     (select string_agg(column_name, ',') from (select unnest(proargnames) as column_name from pg_proc
      where proname = 'get_public_asset') x where column_name <> 'p_tag')
-    = 'asset_tag,category,make,model,company_name,company_short_name,logo_path,main_colour',
-    'the public asset has the four asset columns and its company''s branding, no names');
+    = 'asset_tag,category,make,model,company_name,company_short_name,logo_path,main_colour,qr_reports,photos,report_thanks',
+    'the public asset has the four asset columns and its company''s branding and switches, no names');
 
   perform pg_temp.check(ping() = 1, 'ping answers 1');
 

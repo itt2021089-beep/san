@@ -48,6 +48,15 @@ declare
   viewer_id uuid := 'f4000000-0000-0000-0000-000000000002';
   o organizations;
   n integer;
+  lap   smallint := (select id from categories where tag_prefix = 'LAP');
+  mouse smallint := (select id from accessory_types where name = 'Mouse');
+  stock bigint;
+  e1    uuid;
+  tags  text[];
+  l1    uuid;
+  l2    uuid;
+  form  text;
+  r     record;
 begin
   -- ---- Defaults: everything on, SAN's words -------------------------------------------------
   perform pg_temp.act_as(admin_id);
@@ -122,6 +131,91 @@ begin
     $q$update organizations set clearance_acknowledgement = '{}' where id = current_org_id()$q$,
     '%clearance_acknowledgement_check%', 'at least one clearance sentence');
 
+  -- ---- Rules follow the switches (step 2) ---------------------------------------------------
+  update organizations set feature_faults = true, feature_qr_reports = true, feature_service = true,
+    feature_stock = true, feature_handover = true, feature_photos = true, labels = '{}'
+    where id = current_org_id();
+  insert into stock_items (name) values ('Feature test mouse') returning id into stock;
+  insert into stock_movements (stock_item_id, movement_type, qty_change, reference)
+    values (stock, 'received', 5, 'Test');
+  update accessory_types set stock_item_id = stock where id = mouse;
+  insert into employees (full_name, staff_id) values ('Feature Person', '200099911111')
+    returning id into e1;
+  tags := add_assets(lap, 2, '{}');
+  l1 := (select id from assets where asset_tag = tags[1]);
+  l2 := (select id from assets where asset_tag = tags[2]);
+
+  -- Stock off: the mouse goes with the laptop, and no stock moves either way.
+  update organizations set feature_stock = false where id = current_org_id();
+  perform issue_assets(e1, jsonb_build_array(jsonb_build_object('asset_id', l1, 'accessory_type_ids', jsonb_build_array(mouse))));
+  perform pg_temp.check((select qty_on_hand from stock_items where id = stock) = 5, 'stock off: issuing moves no stock');
+  perform pg_temp.check(exists (select 1 from asset_accessories where asset_id = l1 and accessory_type_id = mouse),
+    'stock off: the accessory is still recorded');
+  perform return_assets(jsonb_build_array(jsonb_build_object('asset_id', l1, 'accessories_returned', jsonb_build_array(mouse))));
+  perform pg_temp.check((select qty_on_hand from stock_items where id = stock) = 5, 'stock off: returning moves no stock');
+  perform pg_temp.check((select stock_item_id from accessory_types where id = mouse) = stock,
+    'stock off: the link is kept for later');
+  perform pg_temp.expect_error(format($q$insert into stock_movements (stock_item_id, movement_type, qty_change) values (%s, 'received', 1)$q$, stock),
+    'Turn on Stock in Settings%', 'stock off: receiving stock is refused');
+  update organizations set feature_stock = true where id = current_org_id();
+  perform issue_assets(e1, jsonb_build_array(jsonb_build_object('asset_id', l1, 'accessory_type_ids', jsonb_build_array(mouse))));
+  perform pg_temp.check((select qty_on_hand from stock_items where id = stock) = 4, 'stock back on: issuing moves stock again');
+
+  -- Handover forms off: asking for one is refused, and nothing moves.
+  update organizations set feature_handover = false where id = current_org_id();
+  perform pg_temp.expect_error(format($q$select issue_assets(%L, jsonb_build_array(jsonb_build_object('asset_id', %L)), null, null, true)$q$, e1, l2),
+    'Turn on Handover forms in Settings%', 'handover off: no form at issue');
+  perform pg_temp.check((select status from assets where id = l2) = 'spare', 'handover off: the refused issue moved nothing');
+  form := issue_assets(e1, jsonb_build_array(jsonb_build_object('asset_id', l2)));
+  perform pg_temp.check(form is null, 'handover off: issuing without a form still works');
+  update organizations set feature_handover = true where id = current_org_id();
+
+  -- Faults off: a fault, typed or at return, is refused; QR reports go with it.
+  update organizations set feature_qr_reports = false, feature_faults = false where id = current_org_id();
+  perform pg_temp.expect_error(format($q$insert into fault_log (asset_id, description) values (%L, 'Broken screen')$q$, l1),
+    'Turn on Faults in Settings%', 'faults off: logging a fault is refused');
+  perform pg_temp.expect_error(format($q$select return_assets(jsonb_build_array(jsonb_build_object('asset_id', %L, 'fault_description', 'Broken screen')))$q$, l2),
+    'Turn on Faults in Settings%', 'faults off: no fault at return');
+
+  -- Service off.
+  update organizations set feature_service = false where id = current_org_id();
+  perform pg_temp.expect_error(format($q$select record_service_job('{}', jsonb_build_array(jsonb_build_object('asset_id', %L, 'work_done', 'Cleaned')))$q$, l1),
+    'Turn on Service jobs in Settings%', 'service off: a service job is refused');
+
+  -- Photos off.
+  update organizations set feature_photos = false where id = current_org_id();
+  perform pg_temp.expect_error(format($q$insert into photos (entity_type, entity_id, kind, storage_path) values ('asset', %L, 'asset', current_org_id() || '/assets/x/front.jpg')$q$, l1),
+    'Turn on Photos in Settings%', 'photos off: a photo is refused');
+
+  -- Off means hidden: nothing was deleted.
+  perform pg_temp.check((select count(*) from stock_movements where stock_item_id = stock) = 2,
+    'turning features off deleted nothing');
+
+  -- The public page: QR reports off, so it says so and a report is refused.
+  perform pg_temp.act_as(null);
+  select * into r from get_public_asset(tags[1]);
+  perform pg_temp.check(r.qr_reports = false and r.photos = false and r.report_thanks is not null,
+    'the public page learns the switches');
+  perform pg_temp.expect_error(format($q$select submit_fault_report(%L, 'Test Reporter', 'Screen flickers')$q$, tags[1]),
+    'Problems with this item are reported to IT directly%', 'QR reports off: a report is refused');
+  perform pg_temp.act_as(admin_id);
+  update organizations set feature_faults = true, feature_qr_reports = true where id = current_org_id();
+  perform pg_temp.act_as(null);
+  perform pg_temp.check(submit_fault_report(tags[1], 'Test Reporter', 'Screen flickers') like 'FLT-%',
+    'QR reports on: a report goes in');
+  perform pg_temp.act_as(admin_id);
+
+  -- New Change Log text uses the company's word for a status.
+  update organizations set labels = '{"status": {"spare": "In store", "faulty": "Broken"}}'
+    where id = current_org_id();
+  perform return_assets(jsonb_build_array(jsonb_build_object('asset_id', l2)));
+  perform change_asset_status(l2, 'faulty', 'Test: dropped');
+  perform pg_temp.check((select from_text || ' > ' || to_text from change_log
+                         where asset_id = l2 order by id desc limit 1) = 'In store > Broken',
+'Status Changed text uses the company''s words');
+  update organizations set labels = '{}', feature_service = true, feature_photos = true
+    where id = current_org_id();
+
   -- ---- Only the admin changes them ----------------------------------------------------------
   perform pg_temp.act_as(viewer_id);
   update organizations set feature_photos = false, department_word = 'Ward'
@@ -136,6 +230,14 @@ begin
   perform pg_temp.check((select feature_photos and department_word = 'Class' from organizations
                          where id = (select organization_id from profiles where id = admin_id)),
     'the viewer''s and visitor''s changes didn''t land');
+
+  -- ---- Another company's switches don't matter here -----------------------------------------
+  update organizations set feature_faults = false, feature_qr_reports = false, feature_photos = false
+    where id = create_organization('Other Example Ltd', 'Other', 'OTX');
+  perform pg_temp.act_as(admin_id);
+  insert into fault_log (asset_id, description) values (l1, 'Fan noise');
+  perform pg_temp.check(found, 'another company''s switches don''t affect this one');
+  reset role;
 
   raise notice 'Features: all checks passed.';
 end $$;

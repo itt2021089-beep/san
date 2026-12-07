@@ -425,6 +425,9 @@ const PUBLIC_ASSET_COLUMNS = [
   'main_colour',
   'make',
   'model',
+  'photos',
+  'qr_reports',
+  'report_thanks',
 ]
 
 describe('1. logged out: the QR report functions', () => {
@@ -457,7 +460,7 @@ describe('1. logged out: the QR report functions', () => {
     else expect(data).toHaveLength(0)
   })
 
-  it('get_public_asset gives tag, category, make, model and the branding only, or nothing', async () => {
+  it('get_public_asset gives tag, category, make, model, the branding and the switches only, or nothing', async () => {
     const unknown = await anon.rpc('get_public_asset', { p_tag: 'BGE-NOPE-999' })
     expect(unknown.error).toBeNull()
     expect(unknown.data).toEqual([])

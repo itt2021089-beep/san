@@ -1457,6 +1457,10 @@ export type Database = {
         }
         Returns: undefined
       }
+      _feature_on: {
+        Args: { p_feature: string; p_org: number }
+        Returns: boolean
+      }
       _only_org_id: { Args: Record<PropertyKey, never>; Returns: number }
       _org_today: { Args: { p_at?: string; p_org: number }; Returns: string }
       _qr_hourly_ceiling: { Args: Record<PropertyKey, never>; Returns: number }
@@ -1541,6 +1545,9 @@ export type Database = {
           main_colour: string
           make: string
           model: string
+          photos: boolean
+          qr_reports: boolean
+          report_thanks: string
         }[]
       }
       import_workbook: { Args: { p_payload: Json }; Returns: Json }
