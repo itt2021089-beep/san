@@ -23,6 +23,11 @@ migration files after it:
   `create_organization` takes one.
 - `20261205080000_import_any_layout.sql` (phase 3): `import_workbook` takes any layout's
   payload (new tags with the old one kept, departments, purchase details, Received rows).
+- `20261207030000_wider_ids.sql` (phase 5): categories, departments and accessory types (and
+  every column pointing at them) have `integer` ids, not `smallint`.
+- `20261207040000_demo_sandboxes.sql` (phase 5): `private.instance_settings`, sandbox companies
+  (`organizations.is_sandbox`, `expires_at`), `start_demo`, `set_demo_role` and
+  `_load_example_data`. See [The public demo](#the-public-demo-phase-5).
 
 Notation used below:
 
@@ -67,6 +72,29 @@ One database holds any number of companies, each walled off from the others.
   hand, like any user, with `profiles.organization_id` set to the new id.
 - `supabase/tests/tenancy.sql` proves the wall: two companies, every table and view, every
   action, storage and the QR page.
+
+## The public demo (phase 5)
+
+The demo is the same code as every copy, switched on in two places, both off by default: the
+database (`private.instance_settings.demo_enabled`, set in the SQL editor) and the build
+(`VITE_DEMO=true`). Either alone does nothing.
+
+```
+private.instance_settings   -- one row (id = true); schema private, not reachable through the API
+demo_enabled        boolean not null default false
+demo_hourly_limit   integer not null default 60    -- new sandboxes an hour, across the database
+demo_max_sandboxes  integer not null default 300   -- sandboxes at once
+demo_hours          integer not null default 24    -- how long a sandbox lives
+```
+
+- **A sandbox** is a company with `is_sandbox` and `expires_at`, made by `start_demo` for an
+  anonymous visitor (Supabase anonymous sign-in, `auth.users.is_anonymous`), who becomes its
+  admin. It is walled off like any company (`supabase/tests/demo.sql`, `tenancy.sql`).
+- **Locked in a sandbox:** photos (`feature_photos` stays false) and the logo, and the storage
+  policies refuse uploads (`_in_sandbox()`), so the free storage can't fill up.
+- **Example data:** `_load_example_data()` fills the caller's empty company with the made-up
+  example (15 people, 40 assets and their Change Log) through the same functions as the app.
+  `supabase/demo.sql` and `start_demo('filled')` both use it. No API grant.
 
 ### org_counters
 ```
@@ -446,6 +474,11 @@ label_line                text not null default 'Scan to report a problem'   -- 
                                                                              -- the QR code
 report_thanks             text not null default 'Thank you. IT has been told.'  -- 1–200 chars,
                                                  -- the public page after a report
+-- Phase 5 (20261207040000_demo_sandboxes.sql): demo sandboxes.
+is_sandbox                boolean not null default false  -- made by start_demo only
+expires_at                timestamptz            -- set exactly when is_sandbox (check
+                                                 -- organizations_sandbox_expiry); the app has no
+                                                 -- grant on either column
 created_at                timestamptz not null default now()
 updated_at                timestamptz            -- set by the trigger on every update
 (phase 1's organizations_one_row index is gone: one row per company.)
@@ -456,6 +489,8 @@ trigger organizations_validate (security definer): a real timezone, no blank sen
 trigger organizations_locks (security definer): refuses a new company_code once any asset
   exists (tags are printed on labels), and a new staff_id_type that an existing staff ID does
   not fit as stored ("Correct those IDs first").
+trigger organizations_sandbox_guard: in a sandbox, feature_photos stays false and no logo_path
+  is set; outside the definer functions nobody changes is_sandbox or expires_at.
 audited (audit_log), like the other settings tables.
 ```
 Phase 1's migration inserts one neutral row ("My company", code `ORG`, USD, UTC); `seed.sql` sets
@@ -542,6 +577,8 @@ Optional trailing parameters added beyond the signatures below (all default to n
 | `org_today(at timestamptz default now())` | **Logged in** (and inside the definer functions). The date at `at` in the caller's company's timezone (with no session: the only company's). `org_timezone()` returns that timezone name. Both security definer; they read only `organizations.timezone`. `_org_today(org, at)` is the same for a given company (a QR report's); a signed-in caller gets only their own company's timezone from it, else UTC. |
 | `current_org_id()` | **Logged in.** The signed-in user's company (`profiles.organization_id`), or null. Every policy uses it. |
 | `create_organization(name, short_name, company_code, template default 'office')` | **Nobody through the API** (no grant: run it in the SQL editor). Adds a company with the template's categories, departments and accessory types, and its counters, and returns its id. The code must be 2 to 5 letters and not used by another company. |
+| `start_demo(kind)` | **An anonymous visitor with no profile, only while the demo is on.** Makes a sandbox company (code `DM` + 3 letters, "Demo company", the office template, photos off, `expires_at` = now + `demo_hours`) with the caller as its admin; `'filled'` loads the example and marks setup done, `'empty'` leaves the setup wizard to do. Refuses past `demo_hourly_limit` or `demo_max_sandboxes` ("The demo is busy"). Returns the company id. |
+| `set_demo_role(role)` | **A demo visitor, in their own sandbox.** Sets their own role to `admin` or `viewer` ("View as a manager"). |
 | `apply_template(key)` | **Admin.** Adds an industry template's lists (see [Industry templates](#industry-templates)) to the caller's company. Only adds: a category whose name or prefix is already there, or a department or accessory type whose name is (ignoring case), is left alone, and nothing is removed or brought back. Returns `{categories, departments, accessory_types}`, the numbers added. |
 | `company_code_locked()` | **Admin and viewers.** True once any asset exists, so Settings → Company shows the code as locked. |
 | `normalise_staff_id(type, value)`, `staff_id_rule(type)` | Logged in. The tidied staff ID for an ID type (null if it doesn't fit), and the plain-words rule used in the error message. The message never contains the ID. |
@@ -612,6 +649,7 @@ and cannot be written, through tables, views, functions or storage.
 | `import_mappings` (read, insert, update) | ✅ | ❌ | ❌ |
 | insert / delete on `organizations` | ❌ (`create_organization` in the SQL editor makes a row; none is ever removed) | ❌ | ❌ |
 | execute `create_organization` | ❌ | ❌ | ❌ |
+| execute `start_demo`, `set_demo_role` | only an anonymous demo visitor (signed in), and only while the demo is on / in their sandbox | ❌ | ❌ |
 | delete | only unused lookup rows (vendor, accessory type) | ❌ | ❌ |
 | change_log, audit_log, handover_forms, asset_accessories | insert through the RPCs (audit_log: through its trigger); change_log, audit_log and handover_forms are never updated or deleted | ❌ | ❌ |
 | execute write RPCs | ✅ | ❌ (raises `not allowed`) | ❌ |

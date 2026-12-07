@@ -465,6 +465,43 @@ begin
 end $$;
 
 -- ---------------------------------------------------------------------------
+-- Phase 5: two demo sandboxes beside A and B. Neither sees the other, A or B, nor they it.
+-- ---------------------------------------------------------------------------
+update private.instance_settings set demo_enabled = true;
+insert into auth.users (id, is_anonymous) values
+  ('d0000000-0000-0000-0000-000000000001', true), ('d0000000-0000-0000-0000-000000000002', true);
+
+do $$
+declare
+  a_org integer := (select v::int from ids where k = 'a_org');
+  b_org integer := (select v::int from ids where k = 'b_org');
+  s1 integer; s2 integer; v record;
+begin
+  perform pg_temp.act_as('d0000000-0000-0000-0000-000000000001');
+  s1 := start_demo('filled');
+  perform pg_temp.act_as('d0000000-0000-0000-0000-000000000002');
+  s2 := start_demo('empty');
+  for v in select * from pg_temp.visible(a_org) union all select * from pg_temp.visible(b_org)
+           union all select * from pg_temp.visible(s1) loop
+    perform pg_temp.check(v.n = 0, format('sandbox 2 sees no %s of A, B or sandbox 1', v.tbl));
+  end loop;
+  perform pg_temp.act_as('d0000000-0000-0000-0000-000000000001');
+  for v in select * from pg_temp.visible(a_org) union all select * from pg_temp.visible(b_org)
+           union all select * from pg_temp.visible(s2) loop
+    perform pg_temp.check(v.n = 0, format('sandbox 1 sees no %s of A, B or sandbox 2', v.tbl));
+  end loop;
+  perform pg_temp.act_as('b0000000-0000-0000-0000-00000000000a');
+  for v in select * from pg_temp.visible(s1) union all select * from pg_temp.visible(s2) loop
+    perform pg_temp.check(v.n = 0, format('B sees no %s of either sandbox', v.tbl));
+  end loop;
+  perform pg_temp.act_as('a0000000-0000-0000-0000-00000000000a');
+  for v in select * from pg_temp.visible(s1) union all select * from pg_temp.visible(s2) loop
+    perform pg_temp.check(v.n = 0, format('A sees no %s of either sandbox', v.tbl));
+  end loop;
+  reset role;
+end $$;
+
+-- ---------------------------------------------------------------------------
 -- Catalogue: every table in public carries a not-null organization_id (organizations is the
 -- company itself) and has RLS on, every policy compares with current_org_id() (except "read
 -- your own profile"), and every foreign key between company tables has two columns.
