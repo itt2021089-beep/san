@@ -140,7 +140,7 @@ export function ImportPage() {
             <div className="flex flex-wrap gap-2">
               {fromSetup && (
                 <Button asChild>
-                  <Link to="/setup?step=6">Back to setup</Link>
+                  <Link to="/setup?step=7">Back to setup</Link>
                 </Button>
               )}
               <Button variant={fromSetup ? 'outline' : 'default'} asChild>
