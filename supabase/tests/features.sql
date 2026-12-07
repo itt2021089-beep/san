@@ -139,7 +139,7 @@ begin
   insert into stock_movements (stock_item_id, movement_type, qty_change, reference)
     values (stock, 'received', 5, 'Test');
   update accessory_types set stock_item_id = stock where id = mouse;
-  insert into employees (full_name, staff_id) values ('Feature Person', '200099911111')
+  insert into employees (full_name, staff_id) values ('Feature Person', '199900000041')
     returning id into e1;
   tags := add_assets(lap, 2, '{}');
   l1 := (select id from assets where asset_tag = tags[1]);

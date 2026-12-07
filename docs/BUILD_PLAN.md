@@ -2,7 +2,7 @@
 
 Phase 1 plan approved by Sahan on 28/11/2026. Phase 2 plan approved on 05/12/2026, built and merged the
 same day. Phase 3 plan approved on 05/12/2026 ("start phase 3"), built and merged the same day.
-Phase 4 plan proposed on 07/12/2026, waiting for approval.
+Phase 4 plan approved on 07/12/2026 ("Approved, start building") and built the same day, in review.
 
 **SAN** is the general product built from Phoenix Inventory, for any company's IT and asset
 tracking. Agreed on 28/11/2026:
@@ -15,7 +15,7 @@ The five phases:
 1. **Clean repo, Phoenix's details become settings** (done).
 2. **Many companies**, with tests proving none can see another (done).
 3. **Setup wizard**, industry templates and Excel column matching (done).
-4. **Features on or off**, and document and vocabulary wording.
+4. **Features on or off**, and document and vocabulary wording (built, in review).
 5. **Public demo** with sandbox companies, and a case-study page.
 
 The Phoenix app, its repo and its two Supabase projects don't change at any point.
@@ -574,7 +574,7 @@ Each step is one commit (or a small run) with lint, tests and build green; any m
 
 ---
 
-## Phase 4 goal (plan proposed 07/12/2026, waiting for Sahan's OK)
+## Phase 4 goal (plan approved 07/12/2026)
 
 **A company sees only the parts of SAN it uses, in its own words.** Today every copy shows
 faults, service jobs, stock, handover forms and photos whether it wants them or not, and every
@@ -587,17 +587,17 @@ and "Class". Phase 4 adds two things, both in Settings and both with no code cha
    department, and the fixed sentences on the printed documents and the QR label.
 
 **Phase 4 is done when:**
-- [ ] Turning a feature off removes it from the menu, Home, the asset and person pages, Excel
+- [x] Turning a feature off removes it from the menu, Home, the asset and person pages, Excel
       export and the setup wizard, and nothing about it shows anywhere. Its data is kept, never
       deleted: turning it back on shows everything as it was.
-- [ ] With QR reports off, the public page says "Report problems to IT directly" and
+- [x] With QR reports off, the public page says "Report problems to IT directly" and
       `submit_fault_report` refuses, enforced in SQL, not just hidden.
-- [ ] Renaming a status (for example In Use → Issued) changes it on every screen, badge, filter,
+- [x] Renaming a status (for example In Use → Issued) changes it on every screen, badge, filter,
       printout and Excel export. Excel import accepts both the company's word and SAN's default.
-- [ ] Renaming "Department" (for example to "Class") changes the word everywhere it's shown.
-- [ ] The leaver clearance sheet, the QR label line and the public report page's sentences come
+- [x] Renaming "Department" (for example to "Class") changes the word everywhere it's shown.
+- [x] The leaver clearance sheet, the QR label line and the public report page's sentences come
       from the company settings, like the handover form already does.
-- [ ] Lint, unit tests, build, every SQL suite (`tenancy.sql` included), `npm run test:rls`
+- [x] Lint, unit tests, build, every SQL suite (`tenancy.sql` included), `npm run test:rls`
       and the leak scan pass, locally and in CI.
 
 ---
@@ -675,24 +675,38 @@ No new dependencies.
 Each step is one commit (or a small run) with lint, tests and build green; any migration gets
 `docs/SCHEMA.md` and the generated types in the same commit, and the RLS checklist is run.
 
-1. [ ] **Schema.** The six `feature_*` columns, `labels jsonb`, `department_word`,
+1. [x] **Schema.** The six `feature_*` columns, `labels jsonb`, `department_word`,
    `department_word_plural`, `clearance_title`, `clearance_acknowledgement`, `label_line`,
    `report_thanks`, with checks and grants; SQL suite `features.sql`: checks, only the admin
    changes them, another company's switches don't matter.
-2. [ ] **Rules in SQL.** The public functions, stock moves and write RPCs respect the switches
+2. [x] **Rules in SQL.** The public functions, stock moves and write RPCs respect the switches
    (decision 3); `features.sql` covers each one, `tenancy.sql` stays green.
-3. [ ] **Features in the app.** `useFeature(name)`, menu, Home, asset and person pages, issue /
+3. [x] **Features in the app.** `useFeature(name)`, menu, Home, asset and person pages, issue /
    return / transfer, Excel export, the "turned off" route line; Settings → Features tab; unit
    tests for the menu and Home with switches off.
-4. [ ] **Wizard step** "What do you need?" with template defaults.
-5. [ ] **Labels.** `src/lib/labels.ts`, every screen moved to it, the guard test; Settings →
+4. [x] **Wizard step** "What do you need?" with template defaults.
+5. [x] **Labels.** `src/lib/labels.ts`, every screen moved to it, the guard test; Settings →
    Wording tab for status, condition, fault status and the department word, with a preview.
-6. [ ] **Documents and the public page.** Clearance sheet, QR label line, thank-you line;
+6. [x] **Documents and the public page.** Clearance sheet, QR label line, thank-you line;
    print pages read them.
-7. [ ] **Excel.** Export in the company's words; both imports accept company words and
+7. [x] **Excel.** Export in the company's words; both imports accept company words and
    defaults; round-trip test with a renamed status.
-8. [ ] **Docs.** SCHEMA, USER_GUIDE (what viewers see when something is off), SELF_HOST step 6,
+8. [x] **Docs.** SCHEMA, USER_GUIDE (what viewers see when something is off), SELF_HOST step 6,
    README (features and roadmap), and this plan ticked.
+
+**How phase 4 was built, where it differs from the steps above:**
+- One guard trigger (`feature_guard`) on the five tables of the optional parts refuses new rows
+  in a part that's off, instead of a check inside each write function; `record_service_job`, a
+  fault at return and a form at issue / return / transfer are refused through it.
+- `useFeatures()` (all six at once) instead of `useFeature(name)`; `FeatureRoute` wraps the
+  routes of faults, service jobs, stock and the handover print page.
+- `get_public_asset` returns `qr_reports`, `photos` and `report_thanks`; `label_line` stays
+  off the public page (it is printed on the label, signed in).
+- The default clearance wording is what the sheet printed before ("IT Clearance: leaving the
+  company" and its one instruction), so nothing changes until a company edits it.
+- New "Status Changed" rows use the company's word (`_status_label` reads `organizations.labels`);
+  old rows keep theirs.
+- With faults off, the phone bar gives Faults' place to People (admin) or Reports (viewer).
 
 ## Not in phase 4
 - Renaming Change Log types (decision 7) or the role names Admin / Viewer.

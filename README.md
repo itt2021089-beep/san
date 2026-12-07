@@ -55,6 +55,10 @@ contains no Phoenix data.
   choices for next time. Columns it has no place for go into Notes, never lost. No spreadsheet?
   Download a blank one with your lists as dropdowns.
 - **Excel export** on every list.
+- **Only the parts you use:** faults, QR reports, service jobs, stock, handover forms and photos
+  can each be turned off in Settings → Features. Off means hidden, never deleted.
+- **Your own words:** rename statuses ("Issued" instead of "In Use"), conditions, fault statuses
+  and the word for a department (Class, Ward, Branch) in Settings → Wording.
 - **Roles:** one admin who edits; viewers who read everything and print, but change nothing.
 - **Installable** as an app on a laptop or phone (PWA). Phone-first where IT works on their feet.
 
@@ -70,9 +74,12 @@ Everything company-specific is in **Settings → Company**, with no code change:
 | Timezone and date format | Europe/London, DD/MM/YYYY |
 | Staff ID type | Sri Lankan NIC, employee number, passport number or free text |
 | Handover form wording | title, company line, acknowledgement sentences |
+| Leaver clearance sheet, QR label line, report thank-you line | "Leaving checklist", "Property of Acme IT" |
 
-Departments, categories (with their tag prefix and minimum spares), accessory types and vendors
-are lists you edit in the other Settings tabs, and stock items live on the Stock page.
+Settings → Features turns optional parts on or off, and Settings → Wording holds your own words
+for statuses, conditions, fault statuses and departments. Departments, categories (with their
+tag prefix and minimum spares), accessory types and vendors are lists you edit in the other
+Settings tabs, and stock items live on the Stock page.
 
 ## How it is built
 
@@ -162,8 +169,7 @@ To run a real company's copy, see [docs/SELF_HOST.md](docs/SELF_HOST.md).
    public.
 2. **Many companies** in one database, with tests proving none can see another. Done.
 3. **Setup wizard**, industry templates and Excel column matching. Done.
-4. **Features on or off**, and your own wording for documents and labels. Planned,
-   waiting for approval.
+4. **Features on or off**, and your own wording for documents and labels. Built, in review.
 5. **Public demo** with a sandbox company for each visitor, and a case-study page.
 
 Details in [docs/BUILD_PLAN.md](docs/BUILD_PLAN.md).

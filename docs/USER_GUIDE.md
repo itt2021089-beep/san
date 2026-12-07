@@ -37,6 +37,15 @@ The left menu (on a phone: the bar at the bottom, and **More** for the rest) is 
 ## What you will not see
 - Buttons like Issue, Return, Add, Edit, Log a fault or More actions. They are for IT only.
 - Importing from Excel, which is IT-only.
+- Parts of SAN your company doesn't use. IT can turn off faults, QR reports, service jobs, stock,
+  handover forms or photos; they then disappear from the menu, Home, the item pages and Excel. An
+  old link to one of them says it is turned off. Nothing recorded is lost: when IT turns a part
+  back on, everything is there again.
+
+## Words on the screens
+Your company may use its own words: "Issued" instead of In Use, "In store" instead of Spare, or
+"Class" instead of Department. They are the same things, and Excel files use the same words. The
+history (Change Log) keeps the words it was written with.
 
 ## Something looks wrong?
 Tell your IT admin. If a page will not load, check the internet connection first: the page says "Could not reach the server" when that is the problem.
