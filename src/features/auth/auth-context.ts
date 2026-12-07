@@ -1,6 +1,7 @@
 import { createContext } from 'react'
 
-import type { Profile } from '@/lib/db'
+import type { Profile, UserRole } from '@/lib/db'
+import type { DemoKind } from '@/lib/demo'
 
 export type AuthState = {
   /** Still working out who the user is. Nothing should be decided while this is true. */
@@ -8,6 +9,8 @@ export type AuthState = {
   /** Null when nobody is logged in. */
   userId: string | null
   email: string | null
+  /** A demo visitor (Supabase anonymous sign-in), phase 5. */
+  isAnonymous: boolean
   /**
    * Null when the logged-in user has no `profiles` row. That is not an error: it means
    * "no profile, no access" (CLAUDE.md), and the app shows the ask-IT screen.
@@ -23,6 +26,10 @@ export type AuthState = {
   retryProfile: () => void
   signIn: (email: string, password: string) => Promise<void>
   signOut: () => Promise<void>
+  /** Demo build only: sign in anonymously if needed and make a sandbox company. */
+  startDemo: (kind: DemoKind) => Promise<void>
+  /** Demo visitor only: admin or viewer in their own sandbox ("View as a manager"). */
+  setDemoRole: (role: UserRole) => Promise<void>
 }
 
 export const AuthContext = createContext<AuthState | null>(null)

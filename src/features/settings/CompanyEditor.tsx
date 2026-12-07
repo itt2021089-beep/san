@@ -249,7 +249,11 @@ export function CompanyForm({
               label="Logo"
               htmlFor="org-logo"
               error={logoError ?? undefined}
-              hint="PNG, JPEG or WebP. It is shrunk to 512 px and shows on the sign-in and QR report pages too."
+              hint={
+                org.is_sandbox
+                  ? 'Logos are off in the demo.'
+                  : 'PNG, JPEG or WebP. It is shrunk to 512 px and shows on the sign-in and QR report pages too.'
+              }
               className="sm:col-span-2"
             >
               <div className="flex flex-wrap items-center gap-3">
@@ -264,7 +268,7 @@ export function CompanyForm({
                     No logo: SAN&apos;s own shows.
                   </span>
                 )}
-                {canEdit && (
+                {canEdit && !org.is_sandbox && (
                   <>
                     <Input
                       id="org-logo"

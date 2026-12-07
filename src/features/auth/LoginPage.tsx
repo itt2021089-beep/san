@@ -14,6 +14,10 @@ import { Label } from '@/components/ui/label'
 import { useAuth } from './useAuth'
 import { useBranding } from '@/features/org/useOrg'
 import { applyMainColour } from '@/features/org/brand'
+import { DemoStart } from '@/features/demo/DemoStart'
+import { demoBuild } from '@/lib/demo'
+
+const DEMO = demoBuild()
 
 const schema = z.object({
   email: z.email('Enter a valid email address'),
@@ -29,6 +33,10 @@ export function LoginPage() {
   const { userId, loading, signIn } = useAuth()
   const location = useLocation()
   const [failed, setFailed] = useState<string | null>(null)
+  // While a demo company is being made the visitor is signed in but has no profile yet.
+  const [demoBusy, setDemoBusy] = useState(false)
+  // A new demo company opens at Home (or the setup wizard), not where an old session was.
+  const [demoStarted, setDemoStarted] = useState(false)
 
   const {
     register,
@@ -36,9 +44,9 @@ export function LoginPage() {
     formState: { errors, isSubmitting },
   } = useForm<Values>({ resolver: zodResolver(schema), defaultValues: { email: '', password: '' } })
 
-  if (!loading && userId) {
+  if (!loading && userId && !demoBusy) {
     const from = (location.state as { from?: string } | null)?.from
-    return <Navigate to={from && from !== '/login' ? from : '/'} replace />
+    return <Navigate to={from && from !== '/login' && !demoStarted ? from : '/'} replace />
   }
 
   async function onSubmit(values: Values) {
@@ -57,9 +65,17 @@ export function LoginPage() {
         <CardHeader>
           <BrandMark logoPath={branding.data?.logoPath} className="mb-1 size-14" />
           <CardTitle>{branding.data?.name ?? 'Sign in'}</CardTitle>
-          <CardDescription>Sign in to continue.</CardDescription>
+          <CardDescription>
+            {DEMO ? 'Try the demo, or sign in.' : 'Sign in to continue.'}
+          </CardDescription>
         </CardHeader>
-        <CardContent>
+        <CardContent className="grid gap-6">
+          {DEMO && (
+            <>
+              <DemoStart onBusy={setDemoBusy} onStarted={() => setDemoStarted(true)} />
+              <div className="border-t" />
+            </>
+          )}
           <form className="grid gap-4" onSubmit={handleSubmit(onSubmit)} noValidate>
             <div className="grid gap-2">
               <Label htmlFor="email">Email</Label>

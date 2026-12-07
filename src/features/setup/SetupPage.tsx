@@ -16,6 +16,8 @@ import { useOrganization } from '@/features/settings/useOrganization'
 import { timezoneOptions } from '@/features/settings/companyForm'
 import type { Organization } from '@/lib/db'
 import { errorMessage } from '@/lib/errors'
+import { DemoBanner } from '@/features/demo/DemoBanner'
+import { sandboxFeatures } from '@/lib/demo'
 import { featuresOf, type Features, toFeatureColumns } from '@/lib/features'
 import { supabase } from '@/lib/supabase'
 import { cn } from '@/lib/utils'
@@ -53,56 +55,62 @@ export function SetupPage() {
   }
 
   return (
-    <div className="mx-auto min-h-dvh max-w-2xl px-4 py-6 sm:py-10">
-      <header className="mb-6 flex items-center justify-between gap-3">
-        <div className="flex items-center gap-2">
-          <BrandMark className="size-8" />
-          <span className="font-semibold">Set up SAN</span>
-        </div>
-        <Button variant="ghost" size="sm" onClick={later}>
-          Finish later
-        </Button>
-      </header>
+    <>
+      <DemoBanner />
+      <div className="mx-auto min-h-dvh max-w-2xl px-4 py-6 sm:py-10">
+        <header className="mb-6 flex items-center justify-between gap-3">
+          <div className="flex items-center gap-2">
+            <BrandMark className="size-8" />
+            <span className="font-semibold">Set up SAN</span>
+          </div>
+          <Button variant="ghost" size="sm" onClick={later}>
+            Finish later
+          </Button>
+        </header>
 
-      <ol className="mb-6 flex gap-1" aria-label="Steps">
-        {SETUP_STEPS.map((title, i) => (
-          <li
-            key={title}
-            title={title}
-            aria-current={i + 1 === step ? 'step' : undefined}
-            className={cn('h-1.5 flex-1 rounded-full', i + 1 <= step ? 'bg-primary' : 'bg-muted')}
-          >
-            <span className="sr-only">{title}</span>
-          </li>
-        ))}
-      </ol>
-      <p className="text-sm text-muted-foreground">
-        Step {step} of {SETUP_STEPS.length}
-      </p>
-      <h1 className="mb-4 text-xl font-semibold">{SETUP_STEPS[step - 1]}</h1>
+        <ol className="mb-6 flex gap-1" aria-label="Steps">
+          {SETUP_STEPS.map((title, i) => (
+            <li
+              key={title}
+              title={title}
+              aria-current={i + 1 === step ? 'step' : undefined}
+              className={cn('h-1.5 flex-1 rounded-full', i + 1 <= step ? 'bg-primary' : 'bg-muted')}
+            >
+              <span className="sr-only">{title}</span>
+            </li>
+          ))}
+        </ol>
+        <p className="text-sm text-muted-foreground">
+          Step {step} of {SETUP_STEPS.length}
+        </p>
+        <h1 className="mb-4 text-xl font-semibold">{SETUP_STEPS[step - 1]}</h1>
 
-      {step === 1 && <CompanyStep org={org.data} next={() => go(2)} />}
-      {step === 2 && <RegionStep org={org.data} back={() => go(1)} next={() => go(3)} />}
-      {step === 3 && (
-        <TemplateStep back={() => go(2)} next={(template) => go(4, template ? { template } : {})} />
-      )}
-      {step === 4 && (
-        <FeaturesStep
-          org={org.data}
-          template={TEMPLATES.find((t) => t.key === params.get('template'))?.key ?? null}
-          back={() => go(3)}
-          next={() => go(5)}
-        />
-      )}
-      {step === 5 && (
-        <>
-          <SetupLists />
-          <StepButtons back={() => go(4)} next={() => go(6)} />
-        </>
-      )}
-      {step === 6 && <DataStep back={() => go(5)} next={() => go(7)} />}
-      {step === 7 && <DoneStep org={org.data} back={() => go(6)} />}
-    </div>
+        {step === 1 && <CompanyStep org={org.data} next={() => go(2)} />}
+        {step === 2 && <RegionStep org={org.data} back={() => go(1)} next={() => go(3)} />}
+        {step === 3 && (
+          <TemplateStep
+            back={() => go(2)}
+            next={(template) => go(4, template ? { template } : {})}
+          />
+        )}
+        {step === 4 && (
+          <FeaturesStep
+            org={org.data}
+            template={TEMPLATES.find((t) => t.key === params.get('template'))?.key ?? null}
+            back={() => go(3)}
+            next={() => go(5)}
+          />
+        )}
+        {step === 5 && (
+          <>
+            <SetupLists />
+            <StepButtons back={() => go(4)} next={() => go(6)} />
+          </>
+        )}
+        {step === 6 && <DataStep back={() => go(5)} next={() => go(7)} />}
+        {step === 7 && <DoneStep org={org.data} back={() => go(6)} />}
+      </div>
+    </>
   )
 }
 
@@ -289,7 +297,7 @@ function FeaturesStep({
     mutationFn: async (f: Features) => {
       const { error } = await supabase
         .from('organizations')
-        .update(toFeatureColumns(f))
+        .update(toFeatureColumns(sandboxFeatures(f, org.is_sandbox)))
         .eq('id', org.id)
       if (error) throw error
     },
@@ -304,7 +312,12 @@ function FeaturesStep({
         Untick the parts you don&apos;t need; they disappear from every screen. You can turn any of
         them on later in Settings → Features.
       </p>
-      <FeatureSwitches value={value} onChange={setValue} disabled={save.isPending} />
+      <FeatureSwitches
+        value={value}
+        onChange={setValue}
+        disabled={save.isPending}
+        sandbox={org.is_sandbox}
+      />
       {save.error && (
         <Alert variant="destructive" className="mt-4">
           <AlertDescription>{errorMessage(save.error)}</AlertDescription>

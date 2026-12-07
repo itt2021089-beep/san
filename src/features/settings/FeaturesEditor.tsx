@@ -6,6 +6,7 @@ import { Button } from '@/components/ui/button'
 import { dashboardKeys } from '@/features/dashboard/useDashboard'
 import { orgKeys, useCompany } from '@/features/org/useOrg'
 import { errorMessage } from '@/lib/errors'
+import { sandboxFeatures } from '@/lib/demo'
 import { featuresOf, type Features, FEATURES, toFeatureColumns } from '@/lib/features'
 import { supabase } from '@/lib/supabase'
 
@@ -22,6 +23,7 @@ export function FeaturesEditor({ canEdit }: { canEdit: boolean }) {
     <FeaturesForm
       key={JSON.stringify(stored)}
       orgId={company.id}
+      sandbox={company.is_sandbox}
       stored={stored}
       canEdit={canEdit}
       saved={saved}
@@ -32,12 +34,14 @@ export function FeaturesEditor({ canEdit }: { canEdit: boolean }) {
 
 function FeaturesForm({
   orgId,
+  sandbox,
   stored,
   canEdit,
   saved,
   setSaved,
 }: {
   orgId: number
+  sandbox: boolean
   stored: Features
   canEdit: boolean
   saved: boolean
@@ -49,7 +53,7 @@ function FeaturesForm({
     mutationFn: async (f: Features) => {
       const { error } = await supabase
         .from('organizations')
-        .update(toFeatureColumns(f))
+        .update(toFeatureColumns(sandboxFeatures(f, sandbox)))
         .eq('id', orgId)
       if (error) throw error
     },
@@ -76,6 +80,7 @@ function FeaturesForm({
       </p>
       <FeatureSwitches
         value={value}
+        sandbox={sandbox}
         disabled={!canEdit || save.isPending}
         onChange={(next) => {
           setSaved(false)

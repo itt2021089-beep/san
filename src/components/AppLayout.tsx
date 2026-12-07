@@ -11,6 +11,7 @@ import { isNavActive, navFor, phoneBarFor, type NavItem } from './nav'
 import { Badge } from './ui/badge'
 import { Button } from './ui/button'
 import { useCompany, useFeatures } from '@/features/org/useOrg'
+import { DemoBanner } from '@/features/demo/DemoBanner'
 
 /** A small red count, e.g. open faults. Nothing when it is 0. */
 function CountBadge({ n, className }: { n: number | undefined; className?: string }) {
@@ -104,6 +105,7 @@ export function AppLayout() {
       </aside>
 
       <div className="flex min-w-0 flex-1 flex-col">
+        <DemoBanner />
         {/* Phone header: the role badge and sign-out live on the More page instead. */}
         <header className="flex items-center gap-2 border-b bg-card px-4 py-3 md:hidden">
           <BrandMark logoPath={company.logo_path} className="size-7" />
