@@ -1582,6 +1582,10 @@ export type Database = {
       org_timezone: { Args: Record<PropertyKey, never>; Returns: string }
       org_today: { Args: { p_at?: string }; Returns: string }
       ping: { Args: Record<PropertyKey, never>; Returns: number }
+      purge_demo_sandboxes: {
+        Args: Record<PropertyKey, never>
+        Returns: number
+      }
       record_service_job: {
         Args: { p_header: Json; p_lines: Json }
         Returns: string

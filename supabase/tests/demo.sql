@@ -5,7 +5,8 @@
 -- With the demo off (every self-hosted copy) start_demo refuses. With it on, each anonymous
 -- visitor gets one sandbox company of their own, as its admin, and sees nothing of another
 -- sandbox or of a real company, nor they of it. A sandbox can't turn photos on, set a logo,
--- upload, or stop being a sandbox; the ceilings hold.
+-- upload, or stop being a sandbox; the ceilings hold; and the cleanup removes only expired
+-- sandboxes.
 --
 -- One transaction, rolled back. Fake people only.
 
@@ -198,15 +199,70 @@ do $$ begin
 end $$;
 
 -- ---------------------------------------------------------------------------
+-- Cleanup: only expired sandboxes go, with everything in them and their visitors.
+-- ---------------------------------------------------------------------------
+insert into auth.users (id, is_anonymous, created_at) values
+  ('d0000000-0000-0000-0000-0000000000f1', true, now() - interval '2 days'),
+  ('d0000000-0000-0000-0000-0000000000f2', true, now());
+
+do $$
+declare
+  a  integer := (select v from ids where k = 'a_org');
+  o1 integer := (select v from ids where k = 'o1');
+  o2 integer := (select v from ids where k = 'o2');
+  a_rows bigint := pg_temp.seen(a);
+  o2_rows bigint := pg_temp.seen(o2);
+begin
+  perform pg_temp.check(not has_function_privilege('authenticated', 'public.purge_demo_sandboxes()', 'execute')
+    and not has_function_privilege('anon', 'public.purge_demo_sandboxes()', 'execute')
+    and not has_function_privilege('authenticated', 'private.set_demo(boolean)', 'execute'),
+    'nobody purges or switches the demo through the API');
+  update private.instance_settings set demo_enabled = false;
+  perform pg_temp.expect_error('select purge_demo_sandboxes()', '%demo is off%', 'the purge refuses while the demo is off');
+
+  perform private.set_demo(true);
+  perform pg_temp.check(exists (select 1 from cron.job where jobname = 'san-purge-demo' and command like '%purge_demo_sandboxes%'),
+    'turning the demo on schedules the hourly purge');
+  -- A table added later must be added to the purge too.
+  perform pg_temp.check(not exists (
+      select 1 from pg_class c where c.relnamespace = 'public'::regnamespace and c.relkind = 'r'
+        and (select prosrc from pg_proc where oid = 'public.purge_demo_sandboxes()'::regprocedure)
+            !~ ('delete from public[.]' || c.relname || '[[:space:]]')),
+    'the purge names every table');
+  perform pg_temp.check(purge_demo_sandboxes() = 0 and pg_temp.seen(o1) > 0, 'nothing has expired yet: nothing goes');
+
+  update organizations set expires_at = now() - interval '1 minute' where id = o1;
+  perform pg_temp.check(purge_demo_sandboxes() = 1, 'one expired sandbox removed');
+  perform pg_temp.check(pg_temp.seen(o1) = 0, 'every row of it, in every table');
+  perform pg_temp.check(pg_temp.seen(o2) = o2_rows and pg_temp.seen(a) = a_rows,
+    'the other sandbox and the real company are untouched');
+  perform pg_temp.check(not exists (select 1 from auth.users where id in ('d0000000-0000-0000-0000-000000000001',
+                                                                          'd0000000-0000-0000-0000-0000000000f1'))
+    and (select count(*) from auth.users where id in ('d0000000-0000-0000-0000-000000000002',
+         'd0000000-0000-0000-0000-0000000000f2', 'a0000000-0000-0000-0000-00000000000a')) = 3,
+    'its visitor and old unused anonymous accounts go; others and real accounts stay');
+  perform pg_temp.check(not private.purging(a) and not private.purging(o2) and not private.purging(o1),
+    'outside the purge, the append-only and audit rules apply to every company again');
+
+  -- A real company is never purged, even with an old expiry somehow set.
+  perform pg_temp.check(not (select is_sandbox from organizations where id = a), 'the real company is not a sandbox');
+
+  perform private.set_demo(false);
+  perform pg_temp.check(not exists (select 1 from cron.job where jobname = 'san-purge-demo'),
+    'turning it off removes the schedule');
+  update private.instance_settings set demo_enabled = true;
+end $$;
+
+-- ---------------------------------------------------------------------------
 -- Ceilings.
 -- ---------------------------------------------------------------------------
-update private.instance_settings set demo_hourly_limit = 2;
+update private.instance_settings set demo_hourly_limit = 1;
 do $$ begin
   perform pg_temp.act_as('d0000000-0000-0000-0000-000000000003');
   perform pg_temp.expect_error($q$select start_demo('empty')$q$, '%busy%', 'no more than the hourly ceiling');
   reset role;
 end $$;
-update private.instance_settings set demo_hourly_limit = 60, demo_max_sandboxes = 2;
+update private.instance_settings set demo_hourly_limit = 60, demo_max_sandboxes = 1;
 do $$ begin
   perform pg_temp.act_as('d0000000-0000-0000-0000-000000000003');
   perform pg_temp.expect_error($q$select start_demo('empty')$q$, '%busy%', 'no more than the ceiling at once');

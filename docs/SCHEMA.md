@@ -28,6 +28,8 @@ migration files after it:
 - `20261207040000_demo_sandboxes.sql` (phase 5): `private.instance_settings`, sandbox companies
   (`organizations.is_sandbox`, `expires_at`), `start_demo`, `set_demo_role` and
   `_load_example_data`. See [The public demo](#the-public-demo-phase-5).
+- `20261207050000_demo_cleanup.sql` (phase 5): `purge_demo_sandboxes()`, run hourly by pg_cron,
+  and `private.set_demo(on)`, which switches the demo and its schedule together.
 
 Notation used below:
 
@@ -95,6 +97,17 @@ demo_hours          integer not null default 24    -- how long a sandbox lives
 - **Example data:** `_load_example_data()` fills the caller's empty company with the made-up
   example (15 people, 40 assets and their Change Log) through the same functions as the app.
   `supabase/demo.sql` and `start_demo('filled')` both use it. No API grant.
+- **Switching it on or off:** `select private.set_demo(true);` in the SQL editor sets
+  `demo_enabled`, creates the `pg_cron` extension if needed and schedules job `san-purge-demo`
+  (minute 7 of every hour); `private.set_demo(false)` turns it off and removes the job.
+- **Cleanup, the one place SAN deletes data.** `purge_demo_sandboxes()` removes every company
+  with `is_sandbox` and `expires_at` in the past: its rows in every table, its visitors'
+  anonymous accounts (`auth.users`, which takes their profiles), and anonymous accounts that
+  never made a sandbox and are older than `demo_hours`. Fenced: it refuses while the demo is
+  off, nobody can call it through the API, and the app can't set `is_sandbox` or
+  `expires_at`. While it runs (`san.purging`), `stock_movements_append_only` and
+  `write_audit_log` let deletes through, and only for rows of an expired (or just removed)
+  sandbox (`private.purging(org)`). `demo.sql` checks it names every table in `public`.
 
 ### org_counters
 ```
@@ -578,6 +591,7 @@ Optional trailing parameters added beyond the signatures below (all default to n
 | `current_org_id()` | **Logged in.** The signed-in user's company (`profiles.organization_id`), or null. Every policy uses it. |
 | `create_organization(name, short_name, company_code, template default 'office')` | **Nobody through the API** (no grant: run it in the SQL editor). Adds a company with the template's categories, departments and accessory types, and its counters, and returns its id. The code must be 2 to 5 letters and not used by another company. |
 | `start_demo(kind)` | **An anonymous visitor with no profile, only while the demo is on.** Makes a sandbox company (code `DM` + 3 letters, "Demo company", the office template, photos off, `expires_at` = now + `demo_hours`) with the caller as its admin; `'filled'` loads the example and marks setup done, `'empty'` leaves the setup wizard to do. Refuses past `demo_hourly_limit` or `demo_max_sandboxes` ("The demo is busy"). Returns the company id. |
+| `purge_demo_sandboxes()` | **Nobody through the API** (pg_cron, as the owner, while the demo is on). Removes expired sandboxes; returns how many. |
 | `set_demo_role(role)` | **A demo visitor, in their own sandbox.** Sets their own role to `admin` or `viewer` ("View as a manager"). |
 | `apply_template(key)` | **Admin.** Adds an industry template's lists (see [Industry templates](#industry-templates)) to the caller's company. Only adds: a category whose name or prefix is already there, or a department or accessory type whose name is (ignoring case), is left alone, and nothing is removed or brought back. Returns `{categories, departments, accessory_types}`, the numbers added. |
 | `company_code_locked()` | **Admin and viewers.** True once any asset exists, so Settings → Company shows the code as locked. |
