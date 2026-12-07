@@ -3,7 +3,8 @@
 Phase 1 plan approved by Sahan on 28/11/2026. Phase 2 plan approved on 05/12/2026, built and merged the
 same day. Phase 3 plan approved on 05/12/2026 ("start phase 3"), built and merged the same day.
 Phase 4 plan approved on 07/12/2026 ("Approved, start building"), built and merged the same day.
-Phase 5 plan proposed on 07/12/2026, waiting for approval.
+Phase 5 plan approved on 07/12/2026 ("Approved, start building"), steps 1 to 6 built the same day;
+putting the demo online (step 7) is the owner's.
 
 **SAN** is the general product built from Phoenix Inventory, for any company's IT and asset
 tracking. Agreed on 28/11/2026:
@@ -718,7 +719,7 @@ Each step is one commit (or a small run) with lint, tests and build green; any m
 
 ---
 
-## Phase 5 goal (plan proposed 07/12/2026, waiting for Sahan's OK)
+## Phase 5 goal (approved 07/12/2026)
 
 **Anyone can try SAN in a minute, without an account, and see why it exists.** Today trying SAN
 means cloning the repo and running Docker. Phase 5 adds:
@@ -733,15 +734,15 @@ The demo is the same code as every self-hosted copy, switched on by one database
 one build setting. A self-hosted copy never shows a demo button and can't make sandboxes.
 
 **Phase 5 is done when:**
-- [ ] "Try the demo" on the sign-in page of the demo build makes a sandbox company and opens it,
+- [x] "Try the demo" on the sign-in page of the demo build makes a sandbox company and opens it,
       signed in, in a few seconds, with no email, password or card.
-- [ ] A visitor is the admin of their sandbox and of nothing else; `tenancy.sql` and a new
+- [x] A visitor is the admin of their sandbox and of nothing else; `tenancy.sql` and a new
       `demo.sql` suite prove a sandbox can't read or change another sandbox or a real company.
-- [ ] In a copy where the demo is off (every self-hosted copy), no demo button shows and the
+- [x] In a copy where the demo is off (every self-hosted copy), no demo button shows and the
       sandbox function refuses, enforced in SQL.
-- [ ] Sandboxes older than 24 hours are removed with everything in them, and there's a ceiling
+- [x] Sandboxes older than 24 hours are removed with everything in them, and there's a ceiling
       on how many can be made per hour and how many exist at once.
-- [ ] The case-study page is public, plain and has no Phoenix data: no names, numbers or
+- [x] The case-study page is public, plain and has no Phoenix data: no names, numbers or
       screenshots from it.
 - [ ] Lint, unit tests, build, every SQL suite, `npm run test:rls` and the leak scan pass,
       locally and in CI.
@@ -808,20 +809,23 @@ No new dependencies.
 Each step is one commit (or a small run) with lint, tests and build green; any migration gets
 `docs/SCHEMA.md` and the generated types in the same commit, and the RLS checklist is run.
 
-1. [ ] **Wider ids.** `categories`, `departments`, `accessory_types` (and every column pointing
+1. [x] **Wider ids.** `categories`, `departments`, `accessory_types` (and every column pointing
    at them) from `smallint` to `integer`; all suites green.
-2. [ ] **Instance settings and sandboxes.** `instance_settings`, `organizations.is_sandbox` and
+2. [x] **Instance settings and sandboxes.** `instance_settings`, `organizations.is_sandbox` and
    `expires_at`, the example data as a function, `start_demo`, `set_demo_role`, the locks
    (photos, logo); SQL suite `demo.sql`; `tenancy.sql` gains two sandboxes.
-3. [ ] **Cleanup.** `purge_demo_sandboxes()` and its `pg_cron` schedule (only when the demo is
+3. [x] **Cleanup.** `purge_demo_sandboxes()` and its `pg_cron` schedule (only when the demo is
    on); `demo.sql` proves it removes only expired sandboxes, with their users and rows.
-4. [ ] **Demo in the app.** `VITE_DEMO`, the two buttons on the sign-in page, anonymous sign-in,
+4. [x] **Demo in the app.** `VITE_DEMO`, the two buttons on the sign-in page, anonymous sign-in,
    the banner with "Start over" and "View as a manager"; local Supabase config turns anonymous
    sign-in on for development only; unit tests.
-5. [ ] **Case-study page** `/about`, linked from the sign-in page and the README.
-6. [ ] **Docs.** `docs/DEMO.md` (the cloud checklist: new Supabase account and project,
+5. [x] **Case-study page** `/about`, linked from the sign-in page and the README.
+6. [x] **Docs.** `docs/DEMO.md` (the cloud checklist: new Supabase account and project,
    migrations, `demo_enabled`, anonymous sign-in, pg_cron, Cloudflare Pages with `VITE_DEMO`),
-   SCHEMA, README (features, roadmap, demo link placeholder), this plan ticked.
+   SCHEMA, README (features, roadmap, demo link placeholder), this plan ticked. `npm run smoke`
+   gained `SMOKE_DEMO=1` for the demo project, whose sign-ups must stay on for anonymous visitors
+   (every other provider off instead), and its tag-lookup allow-list now has the phase 4 report
+   switches (`qr_reports`, `photos`, `report_thanks`).
 7. [ ] **You:** follow `docs/DEMO.md` to put it online, then `npm run smoke` against it. I can
    walk you through it, but I won't sign in to or change any cloud account.
 

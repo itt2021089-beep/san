@@ -79,7 +79,7 @@ One database holds any number of companies, each walled off from the others.
 
 The demo is the same code as every copy, switched on in two places, both off by default: the
 database (`private.instance_settings.demo_enabled`, set in the SQL editor) and the build
-(`VITE_DEMO=true`). Either alone does nothing.
+(`VITE_DEMO=true`). Either alone does nothing. Putting it online: [DEMO.md](DEMO.md).
 
 ```
 private.instance_settings   -- one row (id = true); schema private, not reachable through the API

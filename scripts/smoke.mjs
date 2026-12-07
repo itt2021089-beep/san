@@ -7,6 +7,7 @@
  *   npm run smoke                       (reads VITE_SUPABASE_URL and VITE_SUPABASE_PUBLISHABLE_KEY
  *                                        from the environment or .env.local)
  *   SMOKE_URL=https://xxxx.supabase.co SMOKE_KEY=sb_publishable_... npm run smoke
+ *   SMOKE_DEMO=1 npm run smoke         (the public demo project: docs/DEMO.md)
  *
  * It never writes anything: every write it tries is one that must be refused, and the report
  * function is only sent input that must be rejected. It never prints a key or a row.
@@ -95,8 +96,8 @@ check(openFns.length === 0, `${Object.keys(writes).length} write functions refus
 const none = await call('/rest/v1/rpc/get_public_asset', { method: 'POST', body: JSON.stringify({ p_tag: 'BGE-NOPE-999' }) })
 check(none.status === 200 && empty(none), 'an unknown tag shows nothing')
 const probe = await call('/rest/v1/rpc/get_public_asset', { method: 'POST', body: JSON.stringify({ p_tag: 'BGE-LAP-001' }) })
-const leaked = Array.isArray(probe.json) ? probe.json.flatMap((row) => Object.keys(row)).filter((k) => !['asset_tag', 'category', 'make', 'model', 'company_name', 'company_short_name', 'logo_path', 'main_colour'].includes(k)) : []
-check(probe.status === 200 && leaked.length === 0, 'a tag lookup returns only tag, category, make, model and the company branding')
+const leaked = Array.isArray(probe.json) ? probe.json.flatMap((row) => Object.keys(row)).filter((k) => !['asset_tag', 'category', 'make', 'model', 'company_name', 'company_short_name', 'logo_path', 'main_colour', 'qr_reports', 'photos', 'report_thanks'].includes(k)) : []
+check(probe.status === 200 && leaked.length === 0, 'a tag lookup returns only tag, category, make, model, the company branding and its report switches')
 const bad = await call('/rest/v1/rpc/submit_fault_report', { method: 'POST', body: JSON.stringify({ p_tag: 'BGE-NOPE-999', p_reporter_name: ' ', p_description: 'smoke test, must be rejected' }) })
 check(bad.status >= 400 && bad.status < 500, 'a bad report is rejected, in a plain sentence, and nothing is filed')
 check(!/permission|relation|column|violates|SQLSTATE|auth\.uid/i.test(String(bad.json?.message ?? '')), 'the rejection reveals nothing technical')
@@ -105,7 +106,7 @@ check(!/permission|relation|column|violates|SQLSTATE|auth\.uid/i.test(String(bad
 // only its four public fields.
 const brand = await call('/rest/v1/rpc/get_branding', { method: 'POST', body: '{}' })
 const brandRows = Array.isArray(brand.json) ? brand.json : []
-const brandExtra = brandRows.flatMap((row) => Object.keys(row)).filter((k) => !['name', 'short_name', 'logo_path', 'main_colour'].includes(k))
+const brandExtra = brandRows.flatMap((row) => Object.keys(row)).filter((k) => !['name', 'short_name', 'logo_path', 'main_colour', 'qr_reports', 'photos', 'report_thanks'].includes(k))
 check(brand.status === 200 && brandRows.length <= 1 && brandExtra.length === 0, 'get_branding() returns only name, short name, logo path and colour')
 const orgWrite = await call('/rest/v1/organizations?id=gte.0', { method: 'PATCH', headers: { prefer: 'return=representation' }, body: JSON.stringify({ name: 'smoke' }) })
 check(refused(orgWrite) || empty(orgWrite), 'a stranger cannot change the company settings')
@@ -131,8 +132,15 @@ check(logoUpload === 400 || logoUpload === 401 || logoUpload === 403, `a strange
 
 // 6. Sign-ups are closed (read from the public auth settings; this creates nothing).
 const auth = await call('/auth/v1/settings')
-if (auth.status === 200 && auth.json && 'disable_signup' in auth.json) check(auth.json.disable_signup === true, 'public sign-ups are disabled')
-else fail('could not read the auth settings to confirm sign-ups are disabled')
+// The public demo (SMOKE_DEMO=1, docs/DEMO.md) must leave sign-ups on for anonymous visitors,
+// so there the email, phone and every other provider must be off instead: only anonymous users.
+const demo = process.env.SMOKE_DEMO === '1'
+if (!(auth.status === 200 && auth.json && 'disable_signup' in auth.json)) fail('could not read the auth settings to confirm sign-ups are disabled')
+else if (!demo) check(auth.json.disable_signup === true, 'public sign-ups are disabled')
+else {
+  const open = Object.entries(auth.json.external ?? {}).filter(([k, v]) => v === true && k !== 'anonymous_users').map(([k]) => k)
+  check(open.length === 0, `demo: no sign-in but anonymous is on${open.length ? ` (on: ${open.join(', ')})` : ''}`)
+}
 
 console.log(failures ? `\n${failures} problem(s). Do not go live until they are fixed.` : '\nAll clear: a stranger sees nothing and can change nothing.')
 process.exit(failures ? 1 : 0)

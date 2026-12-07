@@ -4,6 +4,9 @@
 companies: who holds which laptop, headset or AC unit, faults and repairs, service jobs, stock,
 handover forms and QR labels. Staff scan an item's QR label to report a problem, with no login.
 
+**Try it:** the public demo (address to come) gives you a made-up company of your own, with no
+account, removed after 24 hours.
+
 It is for a small company (tens of staff, not thousands) with one IT person who keeps the
 records, and a boss or HR who want to look things up and print reports without being able to
 break anything.
@@ -64,6 +67,9 @@ in the app (linked from the sign-in page). It names no company and shows no real
   and the word for a department (Class, Ward, Branch) in Settings → Wording.
 - **Roles:** one admin who edits; viewers who read everything and print, but change nothing.
 - **Installable** as an app on a laptop or phone (PWA). Phone-first where IT works on their feet.
+- **A public demo mode:** each visitor gets a sandbox company of their own, cleaned up after a
+  day. Off in every copy unless switched on in both the database and the build
+  ([docs/DEMO.md](docs/DEMO.md)).
 
 ## Making it your own
 
@@ -173,8 +179,8 @@ To run a real company's copy, see [docs/SELF_HOST.md](docs/SELF_HOST.md).
 2. **Many companies** in one database, with tests proving none can see another. Done.
 3. **Setup wizard**, industry templates and Excel column matching. Done.
 4. **Features on or off**, and your own wording for documents and labels. Done.
-5. **Public demo** with a sandbox company for each visitor, and a case-study page. Planned,
-   waiting for approval.
+5. **Public demo** with a sandbox company for each visitor, and a case-study page. Built; going
+   online next ([docs/DEMO.md](docs/DEMO.md)).
 
 Details in [docs/BUILD_PLAN.md](docs/BUILD_PLAN.md).
 
