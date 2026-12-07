@@ -197,3 +197,23 @@ describe('logo files', () => {
     expect(() => logoPath(3, 'image/svg+xml')).toThrow()
   })
 })
+
+describe('document wording (phase 4)', () => {
+  it('keeps the clearance sheet, label line and thank-you line within the database limits', () => {
+    expect(errorsOf(valid())).toEqual({})
+    expect(errorsOf({ ...valid(), clearance_title: ' ' }).clearance_title).toMatch(/sheet title/)
+    expect(
+      errorsOf({ ...valid(), clearance_acknowledgement: '\n \n' }).clearance_acknowledgement,
+    ).toMatch(/at least one/)
+    expect(errorsOf({ ...valid(), label_line: 'x'.repeat(41) }).label_line).toMatch(/40/)
+    expect(errorsOf({ ...valid(), report_thanks: '' }).report_thanks).toMatch(/thank-you/)
+  })
+
+  it('saves the clearance sentences one per line', () => {
+    const out = schema.parse({
+      ...valid(),
+      clearance_acknowledgement: 'All back.\n\n Signed off. ',
+    })
+    expect(toCompanyUpdate(out).clearance_acknowledgement).toEqual(['All back.', 'Signed off.'])
+  })
+})

@@ -1,5 +1,6 @@
 import { z } from 'zod'
 
+import { CLEARANCE_ACKNOWLEDGEMENT } from '@/features/print/clearance'
 import { ACKNOWLEDGEMENT } from '@/features/print/handoverForm'
 import { DATE_FORMAT_LABELS, STAFF_ID_TYPE_LABELS } from '@/lib/constants'
 import type { DateFormat, Organization, StaffIdType } from '@/lib/db'
@@ -12,6 +13,8 @@ import type { DateFormat, Organization, StaffIdType } from '@/lib/db'
 
 /** The database's default wording: the sentences the handover form has always printed. */
 export const DEFAULT_ACKNOWLEDGEMENT: readonly string[] = ACKNOWLEDGEMENT
+
+export const DEFAULT_CLEARANCE_ACKNOWLEDGEMENT: readonly string[] = CLEARANCE_ACKNOWLEDGEMENT
 
 export const MAX_SENTENCES = 12
 export const MAX_SENTENCE_LENGTH = 300
@@ -100,6 +103,18 @@ const requiredText = (label: string, max: number) =>
     .min(1, `Enter the ${label}.`)
     .max(max, `Keep the ${label} to ${max} characters.`)
 
+/** One sentence per line: 1 to 12, each at most 300 characters, as the database checks. */
+const sentences = () =>
+  z
+    .string()
+    .transform(splitSentences)
+    .refine((s) => s.length >= 1, 'Write at least one sentence.')
+    .refine((s) => s.length <= MAX_SENTENCES, `At most ${MAX_SENTENCES} sentences.`)
+    .refine(
+      (s) => s.every((line) => line.length <= MAX_SENTENCE_LENGTH),
+      `Keep each sentence to ${MAX_SENTENCE_LENGTH} characters.`,
+    )
+
 export function companySchema(timezones: readonly string[] = timezoneOptions()) {
   return z.object({
     name: requiredText('company name', 100),
@@ -128,15 +143,11 @@ export function companySchema(timezones: readonly string[] = timezoneOptions()) 
     staff_id_type: z.enum(STAFF_ID_TYPES, 'Pick how staff are identified.'),
     handover_title: requiredText('form title', 100),
     handover_company_line: z.string().trim().max(150, 'Keep the company line to 150 characters.'),
-    handover_acknowledgement: z
-      .string()
-      .transform(splitSentences)
-      .refine((s) => s.length >= 1, 'Write at least one sentence.')
-      .refine((s) => s.length <= MAX_SENTENCES, `At most ${MAX_SENTENCES} sentences.`)
-      .refine(
-        (s) => s.every((line) => line.length <= MAX_SENTENCE_LENGTH),
-        `Keep each sentence to ${MAX_SENTENCE_LENGTH} characters.`,
-      ),
+    handover_acknowledgement: sentences(),
+    clearance_title: requiredText('sheet title', 100),
+    clearance_acknowledgement: sentences(),
+    label_line: requiredText('label line', 40),
+    report_thanks: requiredText('thank-you line', 200),
   })
 }
 
@@ -158,6 +169,10 @@ export function toCompanyForm(o: Organization): CompanyValues {
     handover_title: o.handover_title,
     handover_company_line: o.handover_company_line ?? '',
     handover_acknowledgement: o.handover_acknowledgement.join('\n'),
+    clearance_title: o.clearance_title,
+    clearance_acknowledgement: o.clearance_acknowledgement.join('\n'),
+    label_line: o.label_line,
+    report_thanks: o.report_thanks,
   }
 }
 
@@ -186,7 +201,11 @@ export function checkLogoFile(file: { type: string; name?: string }): string | n
   return null
 }
 
-export function logoPath(orgId: number, type: string, random: string = crypto.randomUUID()): string {
+export function logoPath(
+  orgId: number,
+  type: string,
+  random: string = crypto.randomUUID(),
+): string {
   const ext = LOGO_TYPES[type]
   if (!ext) throw new Error('Not a PNG, JPEG or WebP picture.')
   return `${orgId}/logo/${random}.${ext}`

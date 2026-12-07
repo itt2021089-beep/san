@@ -3,6 +3,12 @@ import { conditionLabel } from '@/lib/labels'
 
 export const CLEARANCE_MIN_ROWS = 5
 
+/** The database's default wording for the leaver clearance sheet (Settings → Company). */
+export const CLEARANCE_TITLE = 'IT Clearance: leaving the company'
+export const CLEARANCE_ACKNOWLEDGEMENT: readonly string[] = [
+  'Tick Returned for each item and its accessories as they come back. Anything not returned is Missing and is written below.',
+]
+
 export type ClearanceLine = {
   asset_tag: string
   item: string

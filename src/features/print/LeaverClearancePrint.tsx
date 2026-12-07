@@ -62,7 +62,7 @@ export function LeaverClearancePrint() {
             <BrandMark logoPath={company.logo_path} className="size-12" />
             <div>
               <p className="text-lg font-bold tracking-wide">{companyLine(company)}</p>
-              <p className="text-base font-semibold">IT Clearance: leaving the company</p>
+              <p className="text-base font-semibold">{company.clearance_title}</p>
             </div>
           </div>
           <dl className="text-right text-xs">
@@ -151,10 +151,11 @@ export function LeaverClearancePrint() {
               ))}
             </tbody>
           </table>
-          <p className="mt-1 text-[10px] text-neutral-600">
-            Tick Returned for each item and its accessories as they come back. Anything not returned
-            is Missing and is written below.
-          </p>
+          {company.clearance_acknowledgement.map((line) => (
+            <p key={line} className="mt-1 text-[10px] text-neutral-600">
+              {line}
+            </p>
+          ))}
         </section>
 
         <section className="mb-3">
