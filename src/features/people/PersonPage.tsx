@@ -21,13 +21,13 @@ import {
 } from '@/components/ui/table'
 import { assetKeys } from '@/features/assets/api'
 import { useAuth } from '@/features/auth/useAuth'
-import { CONDITION_LABELS, labelOf } from '@/lib/constants'
 import { errorMessage } from '@/lib/errors'
 import { formatDate, todayInOrg } from '@/lib/format'
 import { supabase } from '@/lib/supabase'
 
 import { peopleKeys, useHoldings, usePerson } from './api'
 import { staffIdLabel } from '@/lib/staffId'
+import { conditionLabel, departmentWord } from '@/lib/labels'
 
 function Detail({ label, children }: { label: string; children: React.ReactNode }) {
   if (!children) return null
@@ -204,7 +204,7 @@ export function PersonPage() {
             <Detail label={staffIdLabel()}>
               <span className="font-mono">{p.staff_id}</span>
             </Detail>
-            <Detail label="Department">{p.department?.name ?? 'None'}</Detail>
+            <Detail label={departmentWord()}>{p.department?.name ?? 'None'}</Detail>
             <Detail label="Contact no.">{p.contact_no}</Detail>
             <Detail label="Joined">{formatDate(p.joined_on)}</Detail>
             <Detail label="Left">{formatDate(p.left_on)}</Detail>
@@ -243,7 +243,7 @@ export function PersonPage() {
                       {[h.category?.name, h.make, h.model].filter(Boolean).join(' · ')}
                     </TableCell>
                     <TableCell className="hidden sm:table-cell">
-                      {labelOf(CONDITION_LABELS, h.condition)}
+                      {conditionLabel(h.condition)}
                     </TableCell>
                     <TableCell>
                       {h.accessories

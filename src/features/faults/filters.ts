@@ -1,5 +1,5 @@
-import { FAULT_STATUS_LABELS, labelOf } from '@/lib/constants'
 import { formatDate, moneyLabel } from '@/lib/format'
+import { faultStatusLabel } from '@/lib/labels'
 
 import { type FaultRow, reporterName } from './api'
 
@@ -102,7 +102,7 @@ export function faultRow(f: FaultRow): (string | number)[] {
     f.action_taken ?? '',
     f.cost,
     formatDate(f.date_closed),
-    labelOf(FAULT_STATUS_LABELS, f.status),
+    faultStatusLabel(f.status),
     f.remarks ?? '',
     f.vendor?.name ?? '',
     f.under_warranty ? 'Yes' : 'No',

@@ -2,6 +2,7 @@ import { formatDate } from '@/lib/format'
 
 import { heldCount, type PersonRow } from './api'
 import { staffIdLabel } from '@/lib/staffId'
+import { departmentWord } from '@/lib/labels'
 
 export type PeopleFilters = {
   /** Name, staff ID, designation or contact. Never put in the URL (it may hold a staff ID). */
@@ -35,7 +36,7 @@ export function peopleColumns() {
   return [
     'Name',
     staffIdLabel(),
-    'Department',
+    departmentWord(),
     'Designation',
     'Contact No.',
     'Status',

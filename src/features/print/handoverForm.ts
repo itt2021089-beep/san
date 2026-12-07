@@ -1,4 +1,4 @@
-import { CONDITION_LABELS, labelOf } from '@/lib/constants'
+import { conditionLabel } from '@/lib/labels'
 
 /** Printed exactly as written (docs/BUILD_PLAN.md, handover form spec, section 5). */
 export const ACKNOWLEDGEMENT = [
@@ -39,7 +39,7 @@ export function formLines(rows: ChangeRow[]): FormLine[] {
       item: r.asset?.category?.name ?? '',
       makeModel: [r.asset?.make, r.asset?.model].filter(Boolean).join(' '),
       serial: r.asset?.serial_number ?? '',
-      condition: labelOf(CONDITION_LABELS, r.condition),
+      condition: conditionLabel(r.condition),
       accessories: r.accessories.join(', '),
     }))
     .sort((a, b) => a.asset_tag.localeCompare(b.asset_tag))

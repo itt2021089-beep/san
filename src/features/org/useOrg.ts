@@ -2,6 +2,7 @@ import { useQuery } from '@tanstack/react-query'
 
 import type { DateFormat, Organization, StaffIdType } from '@/lib/db'
 import { featuresOf, type Features } from '@/lib/features'
+import { readLabels } from '@/lib/labels'
 import type { OrgSettings } from '@/lib/format'
 import { supabase } from '@/lib/supabase'
 
@@ -55,6 +56,9 @@ export function toOrgSettings(o: Organization): OrgSettings {
     dateFormat: o.date_format as DateFormat,
     timeZone: o.timezone,
     staffIdType: o.staff_id_type as StaffIdType,
+    labels: readLabels(o.labels),
+    departmentWord: o.department_word,
+    departmentWordPlural: o.department_word_plural,
   }
 }
 

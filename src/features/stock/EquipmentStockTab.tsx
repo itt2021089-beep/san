@@ -19,11 +19,11 @@ import { useAuth } from '@/features/auth/useAuth'
 import { useCategories } from '@/features/lookups/useLookups'
 import { downloadWorkbook, exportFileName } from '@/lib/excel'
 import { formatDate, formatMoney, orgSettings, todayInOrg } from '@/lib/format'
-import { CONDITION_LABELS, labelOf } from '@/lib/constants'
 
 import { useSpareEquipment } from './equipmentApi'
 import { equipmentColumns, equipmentRow, groupByCategory, matchesEquipment } from './equipmentStock'
 import { fileNamePart } from '@/features/org/useOrg'
+import { conditionLabel } from '@/lib/labels'
 
 /** Spare laptops, headsets and the rest: what can be issued today, with its purchase details. */
 export function EquipmentStockTab() {
@@ -176,7 +176,7 @@ export function EquipmentStockTab() {
                             {formatDate(r.warranty_until)}
                           </TableCell>
                           <TableCell className="hidden sm:table-cell">
-                            {labelOf(CONDITION_LABELS, r.condition)}
+                            {conditionLabel(r.condition)}
                           </TableCell>
                           <TableCell className="text-right">
                             {isAdmin && (

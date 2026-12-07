@@ -9,11 +9,12 @@ import { Input } from '@/components/ui/input'
 import { NativeSelect } from '@/components/ui/native-select'
 import { useFeatures } from '@/features/org/useOrg'
 import { activeOr, useAccessoryTypes, useDepartments } from '@/features/lookups/useLookups'
-import { ASSET_STATUS_LABELS, COMMON, labelOf } from '@/lib/constants'
+import { COMMON } from '@/lib/constants'
 import { errorMessage } from '@/lib/errors'
 import { todayInOrg } from '@/lib/format'
 
 import { useOpenFault } from '@/features/faults/api'
+import { departmentWord, statusLabel } from '@/lib/labels'
 
 import type { AssetDetail } from './api'
 import {
@@ -35,7 +36,9 @@ export function DepartmentPanel({ asset, onDone }: { asset: AssetDetail; onDone:
   return (
     <Card>
       <CardHeader>
-        <CardTitle>Change the department of {asset.asset_tag}</CardTitle>
+        <CardTitle>
+          Change the {departmentWord().toLowerCase()} of {asset.asset_tag}
+        </CardTitle>
       </CardHeader>
       <CardContent>
         <form
@@ -53,13 +56,15 @@ export function DepartmentPanel({ asset, onDone }: { asset: AssetDetail; onDone:
             )
           }}
         >
-          <Field label="Department" htmlFor="dept-department">
+          <Field label={departmentWord()} htmlFor="dept-department">
             <NativeSelect
               id="dept-department"
               value={departmentId}
               onChange={(e) => setDepartmentId(e.target.value)}
             >
-              <option value="">{COMMON} (no department)</option>
+              <option value="">
+                {COMMON} (no {departmentWord().toLowerCase()})
+              </option>
               {activeOr(departments.data, asset.department_id).map((d) => (
                 <option key={d.id} value={d.id}>
                   {d.name}
@@ -85,7 +90,7 @@ export function DepartmentPanel({ asset, onDone }: { asset: AssetDetail; onDone:
           )}
           <div className="flex gap-2 sm:col-span-2">
             <Button type="submit" disabled={departmentId === current || change.isPending}>
-              {change.isPending ? 'Saving...' : 'Change department'}
+              {change.isPending ? 'Saving...' : `Change ${departmentWord().toLowerCase()}`}
             </Button>
             <Button type="button" variant="outline" onClick={onDone}>
               Cancel
@@ -133,7 +138,7 @@ export function StatusPanel({ asset, onDone }: { asset: AssetDetail; onDone: () 
               status === 'lost_stolen' && held
                 ? `It comes off ${asset.employee?.full_name ?? 'its holder'}; the history keeps who had it.`
                 : held
-                  ? 'Faulty or for repair? Use Return: it can take it back as Faulty or Under Repair.'
+                  ? `Faulty or for repair? Use Return: it can take it back as ${statusLabel('faulty')} or ${statusLabel('under_repair')}.`
                   : 'Retire and Dispose are under More actions.'
             }
           >
@@ -144,7 +149,7 @@ export function StatusPanel({ asset, onDone }: { asset: AssetDetail; onDone: () 
             >
               {choices.map((s) => (
                 <option key={s} value={s}>
-                  {labelOf(ASSET_STATUS_LABELS, s)}
+                  {statusLabel(s)}
                 </option>
               ))}
             </NativeSelect>

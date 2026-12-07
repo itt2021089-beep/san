@@ -28,6 +28,7 @@ import { useFeatures } from '@/features/org/useOrg'
 import { SetupBanner } from '@/features/setup/SetupBanner'
 import { formatDate, todayInOrg } from '@/lib/format'
 import { cn } from '@/lib/utils'
+import { departmentWord, statusLabel } from '@/lib/labels'
 
 import { CategoryIcon } from './categoryIcon'
 import {
@@ -98,7 +99,7 @@ function EquipmentCardView({ c }: { c: EquipmentCard }) {
   // The bar splits everything counted in the total the same way as the numbers: the company
   // colour for in use, grey for spare, amber only for the ones away at repair.
   const segments = [
-    { n: c.inUse, cls: 'bg-primary', label: 'In use' },
+    { n: c.inUse, cls: 'bg-primary', label: statusLabel('in_use') },
     { n: c.spare, cls: 'bg-muted-foreground/35', label: 'Spare, ready' },
     { n: c.repair, cls: 'bg-amber-500', label: 'Spare, at repair' },
   ].filter((x) => x.n > 0)
@@ -121,10 +122,10 @@ function EquipmentCardView({ c }: { c: EquipmentCard }) {
       <CardContent className="space-y-3 px-5">
         <div className="flex divide-x">
           <Count label="Total" n={c.total} to={list} />
-          <Count label="In use" n={c.inUse} to={`${list}&status=in_use`} accent />
+          <Count label={statusLabel('in_use')} n={c.inUse} to={`${list}&status=in_use`} accent />
           {/* Spare counts the ones at repair too: they are not with anyone, and come back. */}
           <Count
-            label="Spare"
+            label={statusLabel('spare')}
             n={c.spare + c.repair}
             to={`${list}&status=spare`}
             note={c.repair > 0 ? `${c.spare} ready · ${c.repair} at repair` : undefined}
@@ -251,11 +252,13 @@ export function DashboardPage() {
 
       <section className="space-y-3">
         <SectionHeading
-          title="By department"
+          title={`By ${departmentWord().toLowerCase()}`}
           link={{ to: '/assets?group=department', label: 'Grouped list' }}
         />
         {grid.departments.length === 0 ? (
-          <p className="text-sm text-muted-foreground">No assets are with a department yet.</p>
+          <p className="text-sm text-muted-foreground">
+            No assets are with a {departmentWord().toLowerCase()} yet.
+          </p>
         ) : (
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
             {grid.departments.map((d) => {

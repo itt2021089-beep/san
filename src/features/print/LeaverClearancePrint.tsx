@@ -11,6 +11,7 @@ import { box } from './handoverForm'
 import { clearanceLines, paddedLines } from './clearance'
 import { staffIdLabel } from '@/lib/staffId'
 import { companyLine, useCompany } from '@/features/org/useOrg'
+import { departmentWord } from '@/lib/labels'
 
 const cell = 'border border-black px-1.5 py-1 align-top'
 const label = 'text-[10px] uppercase tracking-wide text-neutral-600'
@@ -84,7 +85,7 @@ export function LeaverClearancePrint() {
             <tbody>
               {[
                 ['Employee name', p.full_name, staffIdLabel(), p.staff_id],
-                ['Department', p.department?.name, 'Designation', p.designation],
+                [departmentWord(), p.department?.name, 'Designation', p.designation],
                 ['Contact no.', p.contact_no, '', ''],
               ].map(([l1, v1, l2, v2]) => (
                 <tr key={l1}>

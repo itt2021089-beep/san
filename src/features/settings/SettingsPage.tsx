@@ -14,16 +14,19 @@ import {
 import { useFeatures } from '@/features/org/useOrg'
 import { VENDOR_KIND_LABELS } from '@/lib/constants'
 import { cn } from '@/lib/utils'
+import { departmentWord, departmentWordPlural } from '@/lib/labels'
 
 import { CategoriesEditor } from './CategoriesEditor'
 import { CompanyEditor } from './CompanyEditor'
 import { FeaturesEditor } from './FeaturesEditor'
 import { ThresholdsEditor } from './ThresholdsEditor'
+import { WordingEditor } from './WordingEditor'
 import { type Column, ListEditor } from './ListEditor'
 
 const TABS = [
   { key: 'company', label: 'Company' },
   { key: 'features', label: 'Features' },
+  { key: 'wording', label: 'Wording' },
   { key: 'categories', label: 'Categories' },
   { key: 'accessories', label: 'Accessories' },
   { key: 'departments', label: 'Departments' },
@@ -50,6 +53,7 @@ export function SettingsPage() {
   const active = {
     company: null,
     features: null,
+    wording: null,
     categories,
     accessories,
     departments,
@@ -79,7 +83,7 @@ export function SettingsPage() {
             )}
             onClick={() => setParams({ tab: t.key }, { replace: true })}
           >
-            {t.label}
+            {t.key === 'departments' ? departmentWordPlural() : t.label}
           </button>
         ))}
       </div>
@@ -89,6 +93,7 @@ export function SettingsPage() {
           {active && <QueryState isLoading={active.isLoading} error={active.error} />}
           {tab === 'company' && <CompanyEditor canEdit={canEdit} />}
           {tab === 'features' && <FeaturesEditor canEdit={canEdit} />}
+          {tab === 'wording' && <WordingEditor canEdit={canEdit} />}
           {tab === 'thresholds' && <ThresholdsEditor canEdit={canEdit} />}
           {tab === 'categories' && categories.data && (
             <CategoriesEditor rows={categories.data} canEdit={canEdit} />
@@ -132,7 +137,7 @@ export function SettingsPage() {
               noun="department"
               canEdit={canEdit}
               rows={departments.data}
-              columns={[{ key: 'name', label: 'Department', required: true }]}
+              columns={[{ key: 'name', label: departmentWord(), required: true }]}
             />
           )}
           {tab === 'vendors' && vendors.data && (

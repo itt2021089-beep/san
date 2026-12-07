@@ -26,9 +26,10 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { useAuth } from '@/features/auth/useAuth'
 import { useCategories } from '@/features/lookups/useLookups'
 import { useFeatures } from '@/features/org/useOrg'
-import { COMMON, CONDITION_LABELS, labelOf } from '@/lib/constants'
+import { COMMON } from '@/lib/constants'
 import { customFieldsOf } from '@/lib/db'
 import { formatDate, formatDateTime, formatMoney } from '@/lib/format'
+import { conditionLabel, departmentWord } from '@/lib/labels'
 
 import { useAsset, useTimeline } from './api'
 import {
@@ -189,7 +190,7 @@ export function AssetPage() {
                       ? []
                       : [
                           {
-                            label: 'Change department',
+                            label: `Change ${departmentWord().toLowerCase()}`,
                             icon: <Building2 />,
                             onSelect: () => setPanel('department'),
                           },
@@ -235,7 +236,9 @@ export function AssetPage() {
         </div>
       )}
 
-      {panel === 'fault' && features.faults && <OpenFaultPanel asset={a} onDone={() => setPanel(null)} />}
+      {panel === 'fault' && features.faults && (
+        <OpenFaultPanel asset={a} onDone={() => setPanel(null)} />
+      )}
       {panel === 'department' && <DepartmentPanel asset={a} onDone={() => setPanel(null)} />}
       {panel === 'status' && <StatusPanel asset={a} onDone={() => setPanel(null)} />}
       {panel === 'accessories' && <AccessoriesPanel asset={a} onDone={() => setPanel(null)} />}
@@ -246,7 +249,7 @@ export function AssetPage() {
       <Card>
         <CardContent>
           <dl className="grid grid-cols-2 gap-x-4 gap-y-3 text-sm sm:grid-cols-3">
-            <Detail label="Condition">{labelOf(CONDITION_LABELS, a.condition)}</Detail>
+            <Detail label="Condition">{conditionLabel(a.condition)}</Detail>
             <Detail label="Serial number">
               {a.serial_number && <span className="font-mono">{a.serial_number}</span>}
             </Detail>

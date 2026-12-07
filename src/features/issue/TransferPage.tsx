@@ -13,6 +13,7 @@ import { useAssetList } from '@/features/assets/api'
 import { heldCount, type PersonRow, useHoldings, usePeople } from '@/features/people/api'
 import { errorMessage } from '@/lib/errors'
 import { todayInOrg } from '@/lib/format'
+import { departmentWord } from '@/lib/labels'
 
 import { HandoverDone } from './HandoverDone'
 import { HandoverTabs } from './HandoverTabs'
@@ -74,7 +75,14 @@ function TransferForm({
     e.preventDefault()
     if (!from || !to || !assetIds.length) return
     transfer.mutate(
-      { fromId: from.id, toId: to.id, assetIds, makeForm: makeForm && features.handover, date, reason },
+      {
+        fromId: from.id,
+        toId: to.id,
+        assetIds,
+        makeForm: makeForm && features.handover,
+        date,
+        reason,
+      },
       {
         onSuccess: (formNo) =>
           setDone({
@@ -192,7 +200,8 @@ function TransferForm({
               />
               {to && (
                 <p className="text-sm text-muted-foreground">
-                  Department becomes {to.department?.name ?? 'Common (no department)'}.
+                  {departmentWord()} becomes{' '}
+                  {to.department?.name ?? `Common (no ${departmentWord().toLowerCase()})`}.
                 </p>
               )}
               <div className="grid gap-4 sm:grid-cols-2">

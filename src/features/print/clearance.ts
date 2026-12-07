@@ -1,5 +1,5 @@
-import { CONDITION_LABELS, labelOf } from '@/lib/constants'
 import type { Holding } from '@/features/people/api'
+import { conditionLabel } from '@/lib/labels'
 
 export const CLEARANCE_MIN_ROWS = 5
 
@@ -21,7 +21,7 @@ export function clearanceLines(holdings: Holding[]): ClearanceLine[] {
       item: h.category?.name ?? '',
       makeModel: [h.make, h.model].filter(Boolean).join(' '),
       serial: h.serial_number ?? '',
-      condition: labelOf(CONDITION_LABELS, h.condition),
+      condition: conditionLabel(h.condition),
       accessories: h.accessories
         .map((a) => a.accessory_types?.name)
         .filter(Boolean)

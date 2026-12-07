@@ -1,5 +1,5 @@
-import { ASSET_STATUS_LABELS, labelOf } from '@/lib/constants'
 import { cn } from '@/lib/utils'
+import { statusLabel } from '@/lib/labels'
 
 const STATUS_STYLE: Record<string, string> = {
   in_use:
@@ -24,7 +24,7 @@ export function StatusBadge({ status }: { status: string }) {
         STATUS_STYLE[status] ?? 'bg-muted',
       )}
     >
-      {labelOf(ASSET_STATUS_LABELS, status)}
+      {statusLabel(status)}
     </span>
   )
 }

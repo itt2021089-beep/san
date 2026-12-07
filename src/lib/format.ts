@@ -1,4 +1,5 @@
 import type { DateFormat, StaffIdType } from './db'
+import type { CompanyLabels } from './labels'
 
 /**
  * The company settings every formatter and label follows (organizations row, step 3).
@@ -15,6 +16,10 @@ export type OrgSettings = {
   dateFormat: DateFormat
   timeZone: string
   staffIdType: StaffIdType
+  /** The company's renamed labels (src/lib/labels.ts reads them). */
+  labels: CompanyLabels
+  departmentWord: string
+  departmentWordPlural: string
 }
 
 export const DEFAULT_ORG_SETTINGS: OrgSettings = {
@@ -24,6 +29,9 @@ export const DEFAULT_ORG_SETTINGS: OrgSettings = {
   dateFormat: 'DD/MM/YYYY',
   timeZone: 'UTC',
   staffIdType: 'free_text',
+  labels: {},
+  departmentWord: 'Department',
+  departmentWordPlural: 'Departments',
 }
 
 let current: OrgSettings = DEFAULT_ORG_SETTINGS

@@ -15,10 +15,10 @@ import { activeOr, useAccessoryTypes } from '@/features/lookups/useLookups'
 import { type PersonRow, usePeople } from '@/features/people/api'
 import { useFeatures } from '@/features/org/useOrg'
 import { useStockList } from '@/features/stock/api'
-import { CONDITION_LABELS } from '@/lib/constants'
 import type { Condition } from '@/lib/db'
 import { errorMessage } from '@/lib/errors'
 import { todayInOrg } from '@/lib/format'
+import { conditionLabels } from '@/lib/labels'
 
 import { AssetPicker } from './AssetPicker'
 import { type IssueLine, issueItems, spareShortcuts, stockNeeded } from './handover'
@@ -151,7 +151,7 @@ function IssueForm({
   const stockItemOf = (typeId: number) =>
     !features.stock
       ? null
-      : accessoryTypes.data?.find((t) => t.id === typeId)?.stock_item_id ?? null
+      : (accessoryTypes.data?.find((t) => t.id === typeId)?.stock_item_id ?? null)
   const stockById = new Map(features.stock ? (stock.data ?? []).map((s) => [s.id, s]) : [])
   const need = stockNeeded(
     lines.map((l) => ({
@@ -312,7 +312,7 @@ function IssueForm({
                       value={l.condition}
                       onChange={(e) => setLine(i, { condition: e.target.value as Condition })}
                     >
-                      {Object.entries(CONDITION_LABELS).map(([v, label]) => (
+                      {Object.entries(conditionLabels()).map(([v, label]) => (
                         <option key={v} value={v}>
                           {label}
                         </option>

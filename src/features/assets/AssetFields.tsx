@@ -5,12 +5,12 @@ import { Input } from '@/components/ui/input'
 import { NativeSelect } from '@/components/ui/native-select'
 import { Textarea } from '@/components/ui/textarea'
 import { activeOr, useVendors } from '@/features/lookups/useLookups'
-import { CONDITION_LABELS } from '@/lib/constants'
 import type { CustomField } from '@/lib/db'
 
 import { useMakesModels } from './api'
 import type { AssetDetailsValues } from './assetForm'
 import { moneyLabel } from '@/lib/format'
+import { conditionLabels } from '@/lib/labels'
 
 // The fields Add and Edit share. Both forms' values include these keys.
 type Shared = Omit<AssetDetailsValues, 'serial_number'>
@@ -82,7 +82,7 @@ export function AssetFields({
       <div className="grid gap-4 sm:grid-cols-2">
         <Field label="Condition" htmlFor="condition">
           <NativeSelect id="condition" {...register('condition')}>
-            {Object.entries(CONDITION_LABELS).map(([code, label]) => (
+            {Object.entries(conditionLabels()).map(([code, label]) => (
               <option key={code} value={code}>
                 {label}
               </option>

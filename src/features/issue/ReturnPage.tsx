@@ -19,10 +19,10 @@ import {
   useHoldings,
   usePeople,
 } from '@/features/people/api'
-import { CONDITION_LABELS } from '@/lib/constants'
 import type { Condition } from '@/lib/db'
 import { errorMessage } from '@/lib/errors'
 import { todayInOrg } from '@/lib/format'
+import { conditionLabels } from '@/lib/labels'
 
 import {
   missingSummary,
@@ -297,7 +297,7 @@ function ReturnForm({
                               setLine(h.id, { condition: e.target.value as Condition })
                             }
                           >
-                            {Object.entries(CONDITION_LABELS).map(([v, label]) => (
+                            {Object.entries(conditionLabels()).map(([v, label]) => (
                               <option key={v} value={v}>
                                 {label}
                               </option>
