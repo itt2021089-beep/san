@@ -9,6 +9,7 @@ import { AddAssetPage } from '@/features/assets/AddAssetPage'
 import { AssetPage } from '@/features/assets/AssetPage'
 import { AssetsListPage } from '@/features/assets/AssetsListPage'
 import { EditAssetPage } from '@/features/assets/EditAssetPage'
+import { AboutPage } from '@/features/about/AboutPage'
 import { AuthProvider } from '@/features/auth/AuthProvider'
 import { LoginPage } from '@/features/auth/LoginPage'
 import { NoAccessPage } from '@/features/auth/NoAccessPage'
@@ -60,6 +61,7 @@ export default function App() {
         <AuthProvider>
           <Routes>
             <Route path="/login" element={<LoginPage />} />
+            <Route path="/about" element={<AboutPage />} />
             <Route path="/no-access" element={<NoAccessPage />} />
 
             <Route element={<RequireAuth />}>

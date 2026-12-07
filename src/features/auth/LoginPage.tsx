@@ -1,7 +1,7 @@
 import { zodResolver } from '@hookform/resolvers/zod'
 import { useEffect, useState } from 'react'
 import { useForm } from 'react-hook-form'
-import { Navigate, useLocation } from 'react-router'
+import { Link, Navigate, useLocation } from 'react-router'
 import { z } from 'zod'
 
 import { BrandMark } from '@/components/BrandMark'
@@ -117,6 +117,11 @@ export function LoginPage() {
               Forgotten your password? Ask your IT admin to reset it.
             </p>
           </form>
+          <p className="text-sm text-muted-foreground">
+            <Link to="/about" className="underline">
+              About this app
+            </Link>
+          </p>
         </CardContent>
       </Card>
     </div>

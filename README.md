@@ -33,6 +33,9 @@ SAN is the same app with everything that was Phoenix's (name, logo, tag format, 
 timezone, ID type, form wording) turned into company settings, so any company can use it. It
 contains no Phoenix data.
 
+The short version, for someone who will not read the code, is the case-study page at `/about`
+in the app (linked from the sign-in page). It names no company and shows no real data.
+
 ## Features
 
 - **Assets** with tags like `ACM-LAP-001`, status (In Use, Spare, Under Repair, Faulty,
