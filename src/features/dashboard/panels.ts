@@ -1,3 +1,4 @@
+import type { Features } from '@/lib/features'
 import type { Tables } from '@/lib/database.types'
 import { formatDate } from '@/lib/format'
 
@@ -177,4 +178,18 @@ export function equipmentCards(rows: CategoryRow[]): EquipmentCard[] {
       }
     })
     .sort((a, b) => b.total - a.total || a.name.localeCompare(b.name))
+}
+
+/**
+ * Home without the parts the company turned off: no faults with Faults off, no service
+ * reminders with Service jobs off, no reorder lines with Stock off. Warranties always stay.
+ */
+export function forFeatures<T extends AttentionInput>(d: T, f: Features): T {
+  return {
+    ...d,
+    totals: d.totals && !f.faults ? { ...d.totals, open_faults: 0, open_qr_faults: 0 } : d.totals,
+    openFaults: f.faults ? d.openFaults : [],
+    due: f.service ? d.due : d.due.filter((r) => r.kind === 'warranty'),
+    stockToReorder: f.stock ? d.stockToReorder : [],
+  }
 }

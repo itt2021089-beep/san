@@ -12,6 +12,7 @@ import {
   TableHeader,
   TableRow,
 } from '@/components/ui/table'
+import { useFeatures } from '@/features/org/useOrg'
 import { useAuth } from '@/features/auth/useAuth'
 import { usePhotos } from '@/features/photos/api'
 import { PhotoGallery } from '@/features/photos/PhotoGallery'
@@ -27,6 +28,7 @@ export function ServiceJobPage() {
   const job = useServiceJob(no)
   const { profile } = useAuth()
   const isAdmin = profile?.role === 'admin'
+  const features = useFeatures()
   const j = job.data
   const invoicePhotos = usePhotos('service_job', j ? String(j.id) : undefined)
 
@@ -152,7 +154,7 @@ export function ServiceJobPage() {
           </Table>
         </CardContent>
       </Card>
-      {(isAdmin || !!invoicePhotos.data?.length) && (
+      {features.photos && (isAdmin || !!invoicePhotos.data?.length) && (
         <Card>
           <CardHeader>
             <CardTitle>Invoice photo</CardTitle>

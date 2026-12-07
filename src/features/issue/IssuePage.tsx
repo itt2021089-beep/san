@@ -13,6 +13,7 @@ import { NativeSelect } from '@/components/ui/native-select'
 import { type AssetListRow, useAssetList } from '@/features/assets/api'
 import { activeOr, useAccessoryTypes } from '@/features/lookups/useLookups'
 import { type PersonRow, usePeople } from '@/features/people/api'
+import { useFeatures } from '@/features/org/useOrg'
 import { useStockList } from '@/features/stock/api'
 import { CONDITION_LABELS } from '@/lib/constants'
 import type { Condition } from '@/lib/db'
@@ -116,6 +117,7 @@ function IssueForm({
   const accessoryTypes = useAccessoryTypes()
   const stock = useStockList()
   const issue = useIssue()
+  const features = useFeatures()
 
   const activePeople = people.filter((p) => p.status === 'active')
   const spares = assets.filter((a) => a.status === 'spare')
@@ -145,9 +147,12 @@ function IssueForm({
     setLines(lines.map((l, j) => (j === i ? { ...l, ...patch } : l)))
 
   // Stock: how many each stock-linked accessory has left, and whether this issue needs more.
+  // With Stock off nothing is counted (and SQL moves no stock).
   const stockItemOf = (typeId: number) =>
-    accessoryTypes.data?.find((t) => t.id === typeId)?.stock_item_id ?? null
-  const stockById = new Map((stock.data ?? []).map((s) => [s.id, s]))
+    !features.stock
+      ? null
+      : accessoryTypes.data?.find((t) => t.id === typeId)?.stock_item_id ?? null
+  const stockById = new Map(features.stock ? (stock.data ?? []).map((s) => [s.id, s]) : [])
   const need = stockNeeded(
     lines.map((l) => ({
       accessoryTypeIds: l.accessoryTypeIds,
@@ -180,7 +185,7 @@ function IssueForm({
         items: issueItems(lines),
         date,
         reason,
-        makeForm,
+        makeForm: makeForm && features.handover,
       },
       {
         onSuccess: (formNo) => {
@@ -374,15 +379,17 @@ function IssueForm({
                 onChange={(e) => setReason(e.target.value)}
               />
             </Field>
-            <label className="flex items-center gap-2 text-sm sm:col-span-2">
-              <input
-                type="checkbox"
-                className="size-4"
-                checked={makeForm}
-                onChange={(e) => setMakeForm(e.target.checked)}
-              />
-              Make a handover form (HO number) to print and sign
-            </label>
+            {features.handover && (
+              <label className="flex items-center gap-2 text-sm sm:col-span-2">
+                <input
+                  type="checkbox"
+                  className="size-4"
+                  checked={makeForm}
+                  onChange={(e) => setMakeForm(e.target.checked)}
+                />
+                Make a handover form (HO number) to print and sign
+              </label>
+            )}
           </CardContent>
         </Card>
 

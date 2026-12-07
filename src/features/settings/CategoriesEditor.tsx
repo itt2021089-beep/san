@@ -24,7 +24,7 @@ import { supabase } from '@/lib/supabase'
 
 import { type Draft, draftToRow, toDraft } from './categoryDraft'
 import { keyFromLabel } from './customFieldsEditor'
-import { useCompany } from '@/features/org/useOrg'
+import { useCompany, useFeatures } from '@/features/org/useOrg'
 
 const FIELD_TYPES: CustomField['type'][] = ['text', 'number', 'date', 'boolean', 'select']
 const FIELD_TYPE_LABELS: Record<CustomField['type'], string> = {
@@ -37,6 +37,7 @@ const FIELD_TYPE_LABELS: Record<CustomField['type'], string> = {
 
 export function CategoriesEditor({ rows, canEdit }: { rows: Category[]; canEdit: boolean }) {
   const company = useCompany()
+  const serviceOn = useFeatures().service
   const qc = useQueryClient()
   const [editing, setEditing] = useState<number | 'new' | null>(null)
   const [draft, setDraft] = useState<Draft>(toDraft(null))
@@ -128,18 +129,20 @@ export function CategoriesEditor({ rows, canEdit }: { rows: Category[]; canEdit:
             onChange={(e) => set({ min_spares: e.target.value })}
           />
         </Field>
-        <Field
-          label="Service interval (days)"
-          htmlFor="cat-interval"
-          hint="Blank: no routine service."
-        >
-          <Input
-            id="cat-interval"
-            inputMode="numeric"
-            value={draft.service_interval_days}
-            onChange={(e) => set({ service_interval_days: e.target.value })}
-          />
-        </Field>
+        {serviceOn && (
+          <Field
+            label="Service interval (days)"
+            htmlFor="cat-interval"
+            hint="Blank: no routine service."
+          >
+            <Input
+              id="cat-interval"
+              inputMode="numeric"
+              value={draft.service_interval_days}
+              onChange={(e) => set({ service_interval_days: e.target.value })}
+            />
+          </Field>
+        )}
       </div>
 
       <div className="grid gap-2">
@@ -261,7 +264,9 @@ export function CategoriesEditor({ rows, canEdit }: { rows: Category[]; canEdit:
             <TableHead>Prefix</TableHead>
             <TableHead className="hidden md:table-cell">Next tag</TableHead>
             <TableHead className="text-right">Min spares</TableHead>
-            <TableHead className="hidden text-right md:table-cell">Service every</TableHead>
+            {serviceOn && (
+              <TableHead className="hidden text-right md:table-cell">Service every</TableHead>
+            )}
             <TableHead className="hidden lg:table-cell">Extra fields</TableHead>
             <TableHead>Active</TableHead>
             {canEdit && <TableHead className="w-0" />}
@@ -286,9 +291,11 @@ export function CategoriesEditor({ rows, canEdit }: { rows: Category[]; canEdit:
                   {company.company_code}-{c.tag_prefix}-{String(c.next_tag_number).padStart(3, '0')}
                 </TableCell>
                 <TableCell className="text-right tabular-nums">{c.min_spares}</TableCell>
-                <TableCell className="hidden text-right tabular-nums md:table-cell">
-                  {c.service_interval_days ? `${c.service_interval_days} days` : ''}
-                </TableCell>
+                {serviceOn && (
+                  <TableCell className="hidden text-right tabular-nums md:table-cell">
+                    {c.service_interval_days ? `${c.service_interval_days} days` : ''}
+                  </TableCell>
+                )}
                 <TableCell className="hidden text-xs lg:table-cell">
                   {customFieldsOf(c)
                     .map((f) => f.label)

@@ -24,6 +24,7 @@ import {
   TableRow,
 } from '@/components/ui/table'
 import { useAuth } from '@/features/auth/useAuth'
+import { useFeatures } from '@/features/org/useOrg'
 import { SetupBanner } from '@/features/setup/SetupBanner'
 import { formatDate, todayInOrg } from '@/lib/format'
 import { cn } from '@/lib/utils'
@@ -36,6 +37,7 @@ import {
   dueLabel,
   type EquipmentCard,
   equipmentCards,
+  forFeatures,
   sortDue,
 } from './panels'
 import { departmentGrid, useDashboard } from './useDashboard'
@@ -170,7 +172,9 @@ function EquipmentCardView({ c }: { c: EquipmentCard }) {
  * The full reminder list is folded away at the bottom; the list at the top groups it.
  */
 export function DashboardPage() {
-  const { data, isLoading, error } = useDashboard()
+  const { data: all, isLoading, error } = useDashboard()
+  const features = useFeatures()
+  const data = all && forFeatures(all, features)
   const { profile } = useAuth()
   const dueRef = useRef<HTMLDetailsElement>(null)
 
@@ -358,6 +362,7 @@ function DuePanel({
   due: DueRow[]
   windowDays: number
 }) {
+  const features = useFeatures()
   const rows = sortDue(due)
   return (
     <details ref={detailsRef} id="due-soon" className="group rounded-xl border bg-card shadow-sm">
@@ -369,7 +374,9 @@ function DuePanel({
       <div className="px-4 pb-4">
         {rows.length === 0 ? (
           <p className="text-sm text-muted-foreground">
-            No warranty ends and no service is due in the next {windowDays} days.
+            {features.service
+              ? `No warranty ends and no service is due in the next ${windowDays} days.`
+              : `No warranty ends in the next ${windowDays} days.`}
           </p>
         ) : (
           <Table>

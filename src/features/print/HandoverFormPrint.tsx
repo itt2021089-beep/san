@@ -10,7 +10,7 @@ import { formatDate } from '@/lib/format'
 import { box, formLines, padRows } from './handoverForm'
 import { useHandoverForm } from './useHandoverForm'
 import { staffIdLabel } from '@/lib/staffId'
-import { companyLine, useCompany } from '@/features/org/useOrg'
+import { companyLine, useCompany, useFeatures } from '@/features/org/useOrg'
 
 const cell = 'border border-black px-1.5 py-1 align-top'
 const label = 'text-[10px] uppercase tracking-wide text-neutral-600'
@@ -37,6 +37,7 @@ export function HandoverFormPrint() {
   const { formNo } = useParams()
   const { data: f, isLoading, error } = useHandoverForm(formNo)
   const company = useCompany()
+  const photosOn = useFeatures().photos
 
   if (!f) {
     return (
@@ -227,10 +228,12 @@ export function HandoverFormPrint() {
       </article>
 
       {/* Screen only: the signed paper copy, once someone has photographed it. */}
-      <section className="mx-auto max-w-[210mm] p-3 print:hidden" aria-label="Signed copy">
-        <h2 className="mb-2 text-sm font-medium">Signed copy</h2>
-        <SignedCopy formNo={f.form_no} />
-      </section>
+      {photosOn && (
+        <section className="mx-auto max-w-[210mm] p-3 print:hidden" aria-label="Signed copy">
+          <h2 className="mb-2 text-sm font-medium">Signed copy</h2>
+          <SignedCopy formNo={f.form_no} />
+        </section>
+      )}
     </div>
   )
 }

@@ -5,6 +5,7 @@ import { Link } from 'react-router'
 import { PageHeader } from '@/components/PageHeader'
 import { QueryState } from '@/components/QueryState'
 import { Button } from '@/components/ui/button'
+import { useFeatures } from '@/features/org/useOrg'
 import { useServiceJobs } from '@/features/service/api'
 import { SERVICE_JOB_TYPE_LABELS, labelOf } from '@/lib/constants'
 import { downloadWorkbook, exportFileName } from '@/lib/excel'
@@ -18,10 +19,17 @@ const money = (n: number | null | undefined) => formatMoneyOrZero(n ?? 0)
 
 /** Service history by vendor, on screen and in an Excel file. Everyone who can log in may read it. */
 export function ReportsPage() {
+  const features = useFeatures()
   return (
     <div>
       <PageHeader title="Reports" />
-      <VendorsReport />
+      {features.service ? (
+        <VendorsReport />
+      ) : (
+        <Empty>
+          No reports yet: the one report here is service history, and Service jobs are turned off.
+        </Empty>
+      )}
     </div>
   )
 }

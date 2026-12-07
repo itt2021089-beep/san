@@ -8,6 +8,7 @@ import { Alert, AlertDescription } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
+import { useFeatures } from '@/features/org/useOrg'
 import { useAssetList } from '@/features/assets/api'
 import { heldCount, type PersonRow, useHoldings, usePeople } from '@/features/people/api'
 import { errorMessage } from '@/lib/errors'
@@ -64,6 +65,7 @@ function TransferForm({
   const [date, setDate] = useState(todayInOrg())
   const [reason, setReason] = useState('')
   const [makeForm, setMakeForm] = useState(true)
+  const features = useFeatures()
   const [done, setDone] = useState<{ formNo: string | null; tags: string[] } | null>(null)
   const holdings = useHoldings(from?.id)
   const held = holdings.data ?? []
@@ -72,7 +74,7 @@ function TransferForm({
     e.preventDefault()
     if (!from || !to || !assetIds.length) return
     transfer.mutate(
-      { fromId: from.id, toId: to.id, assetIds, makeForm, date, reason },
+      { fromId: from.id, toId: to.id, assetIds, makeForm: makeForm && features.handover, date, reason },
       {
         onSuccess: (formNo) =>
           setDone({
@@ -210,15 +212,17 @@ function TransferForm({
                   />
                 </Field>
               </div>
-              <label className="flex items-center gap-2 text-sm">
-                <input
-                  type="checkbox"
-                  className="size-4"
-                  checked={makeForm}
-                  onChange={(e) => setMakeForm(e.target.checked)}
-                />
-                Make a handover form (HO number) to print and sign
-              </label>
+              {features.handover && (
+                <label className="flex items-center gap-2 text-sm">
+                  <input
+                    type="checkbox"
+                    className="size-4"
+                    checked={makeForm}
+                    onChange={(e) => setMakeForm(e.target.checked)}
+                  />
+                  Make a handover form (HO number) to print and sign
+                </label>
+              )}
             </CardContent>
           </Card>
         )}

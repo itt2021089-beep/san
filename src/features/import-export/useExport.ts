@@ -14,7 +14,7 @@ import {
   type DashboardCounts,
   type StockRow,
 } from './exportWorkbook'
-import { fileNamePart } from '@/features/org/useOrg'
+import { fileNamePart, useFeatures } from '@/features/org/useOrg'
 
 const ASSET_SELECT = `
   id, asset_tag, make, model, serial_number, status, condition, date_assigned, specification,
@@ -36,6 +36,7 @@ const CHANGE_SELECT = `
 
 /** The whole workbook, as one download. Everything the viewer can read, nothing more. */
 export function useExportWorkbook() {
+  const features = useFeatures()
   return useMutation({
     mutationFn: async () => {
       const [assets, changes, faults, jobs, stock, movements, totals, categories] =
@@ -85,6 +86,7 @@ export function useExportWorkbook() {
           movements: movements.data ?? [],
           totals: (totals.data ?? null) as DashboardCounts | null,
           categories: categories.data ?? [],
+          features,
         }),
       )
     },

@@ -2,6 +2,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { BrowserRouter, Navigate, Route, Routes, useParams } from 'react-router'
 
 import { AppLayout } from '@/components/AppLayout'
+import { FeatureRoute } from '@/components/FeatureRoute'
 import { MorePage } from '@/components/MorePage'
 import { NotFoundPage } from '@/components/NotFoundPage'
 import { AddAssetPage } from '@/features/assets/AddAssetPage'
@@ -64,7 +65,9 @@ export default function App() {
             <Route element={<RequireAuth />}>
               <Route element={<OrgGate />}>
                 {/* Print pages: A4, no app chrome. Viewers may print too. */}
-                <Route path="print/handover/:formNo" element={<HandoverFormPrint />} />
+                <Route element={<FeatureRoute feature="handover" />}>
+                  <Route path="print/handover/:formNo" element={<HandoverFormPrint />} />
+                </Route>
                 <Route path="print/leaver/:id" element={<LeaverClearancePrint />} />
                 <Route element={<RequireAdmin />}>
                   <Route path="print/labels" element={<LabelsPrintPage />} />
@@ -92,16 +95,27 @@ export default function App() {
                     <Route path="issue" element={<IssuePage />} />
                     <Route path="return" element={<ReturnPage />} />
                     <Route path="transfer" element={<TransferPage />} />
-                    <Route path="service/new" element={<NewServiceJobPage />} />
-                    <Route path="stock/receive" element={<ReceiveStockPage />} />
                   </Route>
-                  <Route path="faults" element={<FaultsListPage />} />
-                  <Route path="faults/:no" element={<FaultPage />} />
-                  <Route path="service" element={<ServiceListPage />} />
-                  <Route path="service/:no" element={<ServiceJobPage />} />
-                  <Route path="stock" element={<StockListPage />} />
+                  {/* A feature turned off in Settings → Features shows one line on its pages. */}
+                  <Route element={<FeatureRoute feature="faults" />}>
+                    <Route path="faults" element={<FaultsListPage />} />
+                    <Route path="faults/:no" element={<FaultPage />} />
+                  </Route>
+                  <Route element={<FeatureRoute feature="service" />}>
+                    <Route path="service" element={<ServiceListPage />} />
+                    <Route path="service/:no" element={<ServiceJobPage />} />
+                    <Route element={<RequireAdmin />}>
+                      <Route path="service/new" element={<NewServiceJobPage />} />
+                    </Route>
+                  </Route>
+                  <Route element={<FeatureRoute feature="stock" />}>
+                    <Route path="stock" element={<StockListPage />} />
+                    <Route path="stock/:code" element={<StockItemPage />} />
+                    <Route element={<RequireAdmin />}>
+                      <Route path="stock/receive" element={<ReceiveStockPage />} />
+                    </Route>
+                  </Route>
                   <Route path="reports" element={<ReportsPage />} />
-                  <Route path="stock/:code" element={<StockItemPage />} />
                   <Route path="*" element={<NotFoundPage />} />
                 </Route>
               </Route>

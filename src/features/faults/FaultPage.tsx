@@ -11,6 +11,7 @@ import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
 import { NativeSelect } from '@/components/ui/native-select'
+import { useFeatures } from '@/features/org/useOrg'
 import { useAuth } from '@/features/auth/useAuth'
 import { usePhotos } from '@/features/photos/api'
 import { PhotoGallery } from '@/features/photos/PhotoGallery'
@@ -53,6 +54,7 @@ function Detail({ label, children }: { label: string; children: React.ReactNode 
 export function FaultPage() {
   const { no } = useParams()
   const { profile } = useAuth()
+  const features = useFeatures()
   const isAdmin = profile?.role === 'admin'
   const fault = useFault(no)
   const f = fault.data
@@ -154,7 +156,7 @@ export function FaultPage() {
         </p>
       )}
 
-      <FaultPhotos fault={f} isAdmin={isAdmin} />
+      {features.photos && <FaultPhotos fault={f} isAdmin={isAdmin} />}
     </div>
   )
 }

@@ -6,6 +6,7 @@
  */
 import { type FaultRow } from '@/features/faults/api'
 import { faultColumns, faultRow } from '@/features/faults/filters'
+import { ALL_ON, type Features } from '@/lib/features'
 import type { ServiceJobRow } from '@/features/service/api'
 import { serviceColumns, serviceRows } from '@/features/service/filters'
 import { assetRegisterRow, assetRegisterColumns } from '@/features/assets/filters'
@@ -141,8 +142,16 @@ export function buildSheets(data: {
   movements?: { stock_item_id: number; qty_change: number }[]
   totals: DashboardCounts | null
   categories: CategorySummaryRow[]
+  /** Sheets of a feature the company turned off are left out. */
+  features?: Features
 }): Sheet[] {
-  return [
+  const on = data.features ?? ALL_ON
+  const off = new Set([
+    !on.faults && 'Fault Log',
+    !on.service && 'Service Log',
+    !on.stock && 'Consumables',
+  ])
+  const sheets: Sheet[] = [
     {
       name: 'Asset Register',
       columns: assetRegisterColumns(),
@@ -173,4 +182,5 @@ export function buildSheets(data: {
       rows: dashboardRows(data.totals, data.categories),
     },
   ]
+  return sheets.filter((s) => !off.has(s.name))
 }

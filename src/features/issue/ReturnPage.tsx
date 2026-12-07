@@ -10,6 +10,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
 import { NativeSelect } from '@/components/ui/native-select'
 import { Textarea } from '@/components/ui/textarea'
+import { useFeatures } from '@/features/org/useOrg'
 import { type AssetListRow, useAssetList } from '@/features/assets/api'
 import {
   heldCount,
@@ -136,6 +137,7 @@ function ReturnForm({
   const [remarks, setRemarks] = useState('')
   const [date, setDate] = useState(todayInOrg())
   const [makeForm, setMakeForm] = useState(!unheld)
+  const features = useFeatures()
   const [done, setDone] = useState<{
     formNo: string | null
     tags: string[]
@@ -185,7 +187,7 @@ function ReturnForm({
         returnCondition,
         dataBackedUp,
         remarks: [remarks.trim(), missing].filter(Boolean).join('. '),
-        makeForm: makeForm && !!person,
+        makeForm: makeForm && !!person && features.handover,
         date,
       },
       {
@@ -353,7 +355,7 @@ function ReturnForm({
                             </div>
                           </fieldset>
                         )}
-                        {l.nextStatus !== 'spare' && (
+                        {l.nextStatus !== 'spare' && features.faults && (
                           <Field
                             label="What's wrong"
                             htmlFor={`fd-${h.id}`}
@@ -438,7 +440,7 @@ function ReturnForm({
                   onChange={(e) => setRemarks(e.target.value)}
                 />
               </Field>
-              {person && (
+              {person && features.handover && (
                 <label className="flex items-center gap-2 text-sm sm:col-span-2">
                   <input
                     type="checkbox"

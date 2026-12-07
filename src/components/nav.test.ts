@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest'
 
+import { ALL_ON } from '@/lib/features'
+
 import { isNavActive, navFor, phoneBarFor } from './nav'
 
 const paths = (role: 'admin' | 'viewer') => navFor(role).flatMap((g) => g.items.map((i) => i.to))
@@ -22,6 +24,24 @@ describe('navFor', () => {
   it('puts Faults on the phone bar for both roles, and Issue only for the admin', () => {
     expect(phoneBarFor('admin')).toEqual(['/', '/assets', '/issue', '/faults'])
     expect(phoneBarFor('viewer')).toEqual(['/', '/assets', '/people', '/faults'])
+  })
+})
+
+describe('features turned off', () => {
+  const off = { ...ALL_ON, faults: false, qr_reports: false, service: false, stock: false }
+  it('leaves their pages out of the menu for everyone', () => {
+    for (const role of ['admin', 'viewer'] as const) {
+      const all = navFor(role, off).flatMap((g) => g.items.map((i) => i.to))
+      expect(all).not.toContain('/faults')
+      expect(all).not.toContain('/service')
+      expect(all).not.toContain('/stock')
+      expect(all).toContain('/assets')
+    }
+  })
+
+  it("gives Faults' place on the phone bar to a page that is still there", () => {
+    expect(phoneBarFor('admin', off)).toEqual(['/', '/assets', '/issue', '/people'])
+    expect(phoneBarFor('viewer', off)).toEqual(['/', '/assets', '/people', '/reports'])
   })
 })
 
